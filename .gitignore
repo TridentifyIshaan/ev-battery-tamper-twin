@@ -1,0 +1,24 @@
+# Dataset corpus - ~41 GB each, kept out of version control.
+# Documented in DATASETS.md; obtain from the original sources listed there.
+Datasets/
+Datasets.zip
+*.zip
+
+# Reference papers - third-party copyrighted material, not ours to redistribute.
+Ref Docs/
+
+# Data formats that should never be committed
+*.parquet
+*.mat
+*.h5
+*.hdf5
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
