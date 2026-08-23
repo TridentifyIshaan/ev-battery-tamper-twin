@@ -69,19 +69,15 @@ holds, and that derived features match values the labs computed themselves.
 
 ### Week 5 · 17–23 August 2026
 
-- Redesigned system architecture (revision 2)
-- Physics + chemistry model kept off the data path, so corrupted telemetry cannot shift it
-- Defined 8 components and two XAI layers (real vs. fabricated fault; where and why)
-- Created architecture diagram (SVG + PNG)
-- Catalogued all 14 datasets — 41 GB, 11,452 files
-- Added trust-tier partitioning to keep calibration data out of attack testing
-- Documented Parquet conversion rationale and 5 corpus gaps
-- Fixed 142 filenames with `#` and 741 broken Chinese names blocking the Kaggle upload
-- Repacked and verified the archive — zero mismatches, full CRC pass
-- Built the data loader: all 17 dataset views into one schema (build phase 1 complete)
-- Trust tier enforced in code, not by convention
-- 72 tests passing; Coulombic efficiency validated within 0.5% of lab values
-- Corrected RWTH documentation errors found during testing
-- Merged branches, added `.gitignore`, reclaimed 9.1 GB from `.git`
+Created:
+
+- **`ARCHITECTURE.md`** — system design: 8 components, two XAI layers, evaluation plan, 9-phase build order
+- **`architecture.svg` / `.png`** — system architecture diagram
+- **`DATASETS.md`** — catalogue of all 14 datasets (41 GB, 11,452 files) with verified schemas
+- **Trust-tier scheme (T/F/V/C/X)** — partitions datasets so calibration data stays out of attack testing
+- **Cleaned dataset archive** — ASCII-normalised filenames, CRC-verified, ready for Kaggle
+- **`battery_loader` package** — loads all 17 dataset views into one canonical schema in SI units
+- **Test suite** — 72 tests covering units, schemas, trust-tier enforcement and feature validation
+- **`README.md`** — project overview and loader quickstart
 
 **Next:** `features.py` — SOC, SOH, capacity fade, IR growth, dQ/dV
