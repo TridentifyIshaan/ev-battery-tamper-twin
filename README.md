@@ -69,15 +69,11 @@ holds, and that derived features match values the labs computed themselves.
 
 ### Week 5 · 17–23 August 2026
 
-Created:
-
-- **`ARCHITECTURE.md`** — system design: 8 components, two XAI layers, evaluation plan, 9-phase build order
-- **`architecture.svg` / `.png`** — system architecture diagram
-- **`DATASETS.md`** — catalogue of all 14 datasets (41 GB, 11,452 files) with verified schemas
-- **Trust-tier scheme (T/F/V/C/X)** — partitions datasets so calibration data stays out of attack testing
-- **Cleaned dataset archive** — ASCII-normalised filenames, CRC-verified, ready for Kaggle
-- **`battery_loader` package** — loads all 17 dataset views into one canonical schema in SI units
-- **Test suite** — 72 tests covering units, schemas, trust-tier enforcement and feature validation
-- **`README.md`** — project overview and loader quickstart
+- Compressed dataset from 131GB to 44GB and converted all the file formats into parquet.
+- Created architecture of the project.
+- Created **`DATASETS.md`** — catalogue of all 14 datasets (41 GB, 11,452 files) with verified schemas
+- Created **Trust-tier scheme (T/F/V/C/X)** — partitions datasets so calibration data stays out of attack testing
+- Created **`battery_loader` package** — loads all 17 dataset views into one canonical schema in SI units
+- Created **Test suite** — 72 tests covering units, schemas, trust-tier enforcement and feature validation
 
 **Next:** `features.py` — SOC, SOH, capacity fade, IR growth, dQ/dV
