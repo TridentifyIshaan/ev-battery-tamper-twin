@@ -377,8 +377,13 @@ German columns: `Schritt`, `Zustand`, `Zeit`, `Programmdauer`, `Schrittdauer`, `
 `Zyklusebene`, `Prozedur`, `Prozedurebene`, `AhAkku`, `AhLad`, `AhEla`, `AhStep`, `Energie`,
 `WhStep`, `Spannung` (voltage), `Strom` (current), `Temp1`.
 
-**Loading warning:** `Spannung`, `Strom`, `Temp1`, and all `Ah*` columns are stored as
-**strings** with German comma decimal separators. Parse before use.
+**Loading warnings (both verified against the files, not assumed).** `Spannung`, `Strom`,
+`Temp1`, and all `Ah*` columns are stored as **strings** — but with ordinary dot decimals, so
+no locale conversion is needed. What does need handling is that **row 0 of every file is a
+units header** (`V`, `A`, `Ah`, `TBAC1`), which silently corrupts any aggregate if left in.
+Second, the 2 216 files hold **two different schemas**: 1 642 cycling files with the columns
+above, and 574 EIS files with `StartFreq`, `ActFreq`, `Zreal1`, `Zimg1`, `Betrag`, `Phase`
+instead. The loader registers these separately as `RWTH` and `RWTH_EIS`.
 → **M4** genuine-extreme-degradation control (EOL is real, not an attack); EIS procedures
 secondary for M1.
 
@@ -463,8 +468,9 @@ assumed. Zn-ion's precomputed `库伦效率/%` is a free check on our CE impleme
 Normalise once, in the loader. **M1 is a physics model — a unit error here is not a degraded
 prediction, it is a wrong one**, and it will silently invalidate every downstream residual.
 
-**String-typed numerics.** RWTH (German comma decimals) and Na-ion (capacity columns). Cast
-explicitly; a silent `NaN` becomes a silently degraded model.
+**String-typed numerics.** RWTH (all measurement columns, plus a units row at index 0) and
+Na-ion (capacity columns, and `hh:mm:ss` strings for time). Cast explicitly; a silent `NaN`
+becomes a silently degraded model.
 
 **Placeholder columns.** CALCE's `Internal_Resistance`, `AC_Impedance`, `ACI_Phase_Angle` are
 `int8` zeros. Check for constant-zero columns before trusting any channel — especially
