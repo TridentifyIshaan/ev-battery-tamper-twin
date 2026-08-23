@@ -70,58 +70,44 @@ holds, and that derived features match values the labs computed themselves.
 ### Week 5 · 17–23 August 2026
 *(includes the session running past midnight into 24 August)*
 
-**Architecture redesigned (revision 2).** Replaced the dataset-first plan from the original
-proposal with a component architecture built around one idea: a physics + chemistry model
-whose parameters are calibrated offline and never from field telemetry, running alongside a
-conventional data-driven model. Because an attacker who corrupts the live stream cannot move
-the physics model, the disagreement between the two becomes the signal for telling a real
-fault from a fabricated one. Written up in [ARCHITECTURE.md](ARCHITECTURE.md) with the full
-component stack — secure ingestion (L0), physics/chemistry (M1), data-driven (M2), fusion
-(M3), provenance XAI (M4), diagnostic XAI (M5), physics-constrained repair (M6), and the
-cloud BMS platform (L5) — plus an evaluation plan, a nine-phase build order, and a stated
-list of gaps.
+**Architecture — redesigned (revision 2)**
+- Replaced the dataset-first plan from the original proposal with a component architecture
+- Core idea: physics + chemistry model calibrated offline, never from field telemetry
+- An attacker corrupting live data cannot shift its parameters, so disagreement between the physics model and the data-driven model becomes the signal for real vs. fabricated faults
+- Defined 8 components: L0 ingestion · M1 physics/chemistry · M2 data-driven · M3 fusion · M4 provenance XAI · M5 diagnostic XAI · M6 repair · L5 cloud platform
+- Specified two XAI layers: layer 1 = is the fault real or fabricated; layer 2 = where and why it occurred
+- Separated telemetry and command planes (defends the remote-immobilise attack class)
+- Added evaluation plan, 9-phase build order, and 5 stated limitations
+- Produced architecture diagram in SVG + PNG, replacing an unreadable Mermaid block
 
-**Architecture diagram.** Hand-authored SVG replacing the original Mermaid block, which was
-too dense to read. The diagram makes the security argument visual: the adversary reaches the
-live telemetry stream but has a blocked path to the offline calibration corpus.
-([architecture.svg](architecture.svg) · [architecture.png](architecture.png))
+**Datasets — documented**
+- Catalogued all 14 datasets: ~41 GB, 11,452 files
+- Verified column schemas, file counts and structure directly from the files, not the source papers
+- Introduced trust-tier partitioning (T/F/V/C/X) so calibration data is quarantined from attack evaluation — without this the security result would be circular
+- Mapped every dataset to the components it feeds
+- Documented the rationale for converting the corpus to Parquet
+- Recorded 5 corpus-level gaps (no real attack data, no pack-level or CAN telemetry, no labelled real faults, EIS and drive-cycle data come from different populations, no second-life data under dynamic load)
 
-**Dataset corpus documented.** All 14 datasets (~41 GB, 11,452 files) catalogued in
-[DATASETS.md](DATASETS.md) — verified on-disk structure, column schemas and file counts read
-directly off the files rather than from the source papers. Datasets are now partitioned by
-**trust tier**, so the data that calibrates the physics model is quarantined from the attack
-evaluation; without that split the security result would be circular. Also recorded why the
-corpus was converted to Parquet, and five corpus-level gaps including the absence of any
-real attack data or labelled real-fault dataset.
+**Corpus — prepared for hosting**
+- Identified 142 filenames containing `#`, rejected by Kaggle
+- Identified 741 files/folders with Chinese names stored without the UTF-8 flag — would have become unreadable *after* a successful upload
+- Normalised all names to ASCII in a single extract pass; verified collision-free
+- Repacked and verified the archive: 11,452 files, zero size mismatches, full CRC pass on all 41 GB
 
-**Corpus prepared for hosting.** Found and fixed two problems blocking the Kaggle upload:
-142 filenames containing `#` (rejected outright), and 741 files and folders whose Chinese
-names were stored without the UTF-8 flag, which would have arrived as mojibake *after* a
-successful upload. Both fixed by normalising names to ASCII during a single extract pass,
-verified collision-free, then repacked. Final archive checks: 11,452 files, zero size
-mismatches against the source, and a full CRC test passing on all 41 GB.
+**Data loader — build phase 1 complete**
+- Built the `battery_loader` package: all 17 dataset views load into one canonical schema in SI units
+- Canonical columns: `time_s`, `voltage_V`, `current_A`, `temperature_C`, `capacity_Ah`, `cycle_index`
+- Trust tier enforced in code; `assert_attackable()` blocks the attack simulator from touching calibration data
+- `DataSource.auto()` runs unchanged on Kaggle, a local folder, or the zip
+- 72 tests passing against real files, including physical-plausibility checks per chemistry
+- Validation gate met: derived Coulombic efficiency matches the lab's own published values within 0.5%
 
-**Unified data loader — build phase 1 complete.** All 17 dataset views load into one
-canonical schema in SI units, so downstream code never needs to know which lab a cell came
-from. Trust tier is a first-class field and `assert_attackable()` refuses to let the attack
-simulator touch calibration data. `DataSource.auto()` resolves the corpus from a Kaggle
-mount, a local folder, or the zip, so the same notebook runs unchanged in all three. 72 tests
-pass against real files, covering physical plausibility per chemistry, capability flags,
-tier enforcement, and a validation gate checking derived Coulombic efficiency against the
-lab's own published values.
+**Corrections and housekeeping**
+- Corrected RWTH documentation — it uses dot decimals, not German commas; the real hazard is a units header row at index 0
+- Found RWTH holds two different schemas (1,642 cycling + 574 EIS files); registered separately
+- Merged all feature branches, leaving only `mainstream`
+- Added `.gitignore` for the corpus; reclaimed 9.1 GB a stray `git add -A` had written into `.git`
 
-**Corrections found by testing.** Two claims in `DATASETS.md` were wrong and are fixed:
-RWTH uses ordinary dot decimals rather than German comma decimals, and the real parsing
-hazard is a units header row at index 0. Its 2,216 files also hold two different schemas —
-1,642 cycling and 574 EIS — now registered separately.
+**Output:** 2,175 lines across 13 files — `ARCHITECTURE.md`, `DATASETS.md`, architecture diagram, `battery_loader` package + test suite
 
-**Repository hygiene.** Feature branches merged and removed, leaving only `mainstream`.
-Added a `.gitignore` for the corpus and reference papers after a stray `git add -A` began
-writing the 41 GB archive into `.git`; the 9.1 GB it had written was reclaimed.
-
-*Deliverables: 2,175 lines across 13 files — `ARCHITECTURE.md`, `DATASETS.md`, the
-architecture diagram, and the `battery_loader` package with its test suite.*
-
-**Next:** feature engineering (`features.py`) — SOC, SOH, capacity fade, internal-resistance
-growth, dQ/dV, Coulombic efficiency — validated the same way, against values the labs
-computed themselves.
+**Next week:** `features.py` — SOC, SOH, capacity fade, internal-resistance growth, dQ/dV, Coulombic efficiency, validated against lab-computed values
