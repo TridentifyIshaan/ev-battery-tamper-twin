@@ -27,6 +27,22 @@ slow. Parquet solves four concrete problems here:
 One format also means the loader needs one reader, not four, which is what makes a single
 canonical schema across fourteen labs practical at all.
 
+**Filenames were normalised to ASCII for hosting.** Kaggle rejects `#` in filenames, and the
+archive stored its Chinese names without the UTF-8 flag, so they arrived as mojibake on any
+other machine. Both were fixed at extraction time:
+
+| Original | Now | Affected |
+|---|---|---|
+| `CY45-05_1-#10.parquet` | `CY45-05_1-10.parquet` | 142 Tongji files |
+| `0度` … `45度` | `0degC` … `45degC` | CALB temperature folders |
+| `我的设备` | `MyDevice` | Zn-ion cell folders |
+| `记录.parquet` / `循环.parquet` / `测试信息.parquet` | `record.parquet` / `cycle.parquet` / `test_info.parquet` | Zn-ion, CALB |
+
+Renaming was verified collision-free. **Only file and folder names changed — column headers
+inside the files are untouched**, so the Chinese and German headers documented below are
+still exactly what you will read. Note that source papers refer to Tongji cells with the `#`
+(e.g. `CY25-05_1-#11`); drop it when matching against these files.
+
 Every file count, folder name, column name, and row count below was read directly off the
 files on disk.
 
@@ -299,7 +315,7 @@ Voltage (V), Capacity (mAh), Time (s), cycle`, ~1.16 M rows) and `summary.parque
 | `Dataset_2_NCM_battery/` | 55 | NCM |
 | `Dataset_3_NCM_NCA_battery/` | 9 | NCM+NCA |
 
-Filenames encode condition: `CY<temp>-<C-rate>_<n>-#<cell>`. Columns (BioLogic): `time/s,
+Filenames encode condition: `CY<temp>-<C-rate>_<n>-<cell>`. Columns (BioLogic): `time/s,
 control/V/mA, Ecell/V, <I>/mA, Q discharge/mA.h, Q charge/mA.h, control/V, control/mA,
 cycle number`. No temperature channel.
 
@@ -399,7 +415,7 @@ Carries both temperature and measured internal resistance — full M1 support.
 
 ### CALB — `Datasets/CALB/` (78 MB) — Tier T (+X)
 
-30 cells by ambient temperature: `-10度` (2), `0度` (8), `25度` (2), `35度` (14), `45度` (4).
+30 cells by ambient temperature: `-10degC` (2), `0degC` (8), `25degC` (2), `35degC` (14), `45degC` (4).
 Each cell folder (`B182`, `T25-1`, …):
 
 | File | Level | Key columns |
@@ -411,7 +427,7 @@ Each cell folder (`B182`, `T25-1`, …):
 `CALB_Battery data description.parquet` — cell spec sheet (`Battery type, Format, Positive
 electrode, Negative electrode, Electrolyte, Manufacturer, Nominal capacity(Ah), working
 ambient temperature, charge/discharge current(C), cutoff voltages, cycling SOC interval(%),
-Operating condition description`). `overall_CALB_cycling_data/` — per-temperature summaries.
+Operating condition description`). `overall_CALB_cycling_data/` — per-temperature summaries (`-10_cycle.parquet` etc.).
 
 → **M1c chemical kinetics.** Five ambient temperatures is the Arrhenius spread; −10 °C cells
 probe lithium-plating onset. Pre-computed `dQ/dV` and `DCIR` validate our derived features.
@@ -427,9 +443,9 @@ strings rather than durations. No temperature.
 
 ### Zn-ion — `Datasets/ZNion/` (1.0 GB) — Tier X
 
-160 cells in 3 batches (97 / 51 / 12). Per cell: `记录.parquet` (`循环序号, 测试时间, 电压/V,
-电流/mA, 容量/mAh, 比容量/mAh/g, 测试名称`), `循环.parquet` (`循环序号, 充电容量/mAh,
-放电容量/mAh, 充电比容量/mAh/g, 放电比容量/mAh/g, **库伦效率/%**`), `测试信息.parquet`.
+160 cells in 3 batches (97 / 51 / 12). Per cell: `record.parquet` (`循环序号, 测试时间, 电压/V,
+电流/mA, 容量/mAh, 比容量/mAh/g, 测试名称`), `cycle.parquet` (`循环序号, 充电容量/mAh,
+放电容量/mAh, 充电比容量/mAh/g, 放电比容量/mAh/g, **库伦效率/%**`), `test_info.parquet`.
 
 → Both are mAh-scale coin/pouch cells, not EV cells. They answer *"is the method
 chemistry-agnostic?"*, not *"does it work on an EV pack?"* — and critically, **M1's chemistry
