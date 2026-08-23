@@ -9,6 +9,24 @@ source file has already been converted from its original format (`.mat`, `.xlsx`
 therefore still in the language of the originating lab (Chinese for CALB / Na-ion / Zn-ion,
 German for RWTH).
 
+**Why everything was converted to Parquet.** The sources arrived as MATLAB `.mat`, Excel
+`.xlsx`, `.csv`, and `.txt` — four formats needing four different readers, several of them
+slow. Parquet solves four concrete problems here:
+
+- **Excel could not hold this data.** A Farasis cell is ~17.9 M rows; `.xlsx` caps at
+  ~1.05 M rows per sheet. The largest files were not merely slow in their original format,
+  they were unrepresentable.
+- **Columnar reads.** Parquet stores each column separately, so loading just voltage and
+  current from a 12 GB dataset does not read temperature, energy, and twenty other columns
+  off disk. On ISU-ILCC and Farasis this is the difference between minutes and seconds.
+- **Types survive.** CSV and `.txt` re-parse every number from text on each load, which is
+  both slow and where silent type errors creep in. Parquet stores real dtypes once.
+- **Streaming.** Row-group structure lets files larger than memory be processed in chunks —
+  necessary for the four datasets that exceed 4 GB.
+
+One format also means the loader needs one reader, not four, which is what makes a single
+canonical schema across fourteen labs practical at all.
+
 Every file count, folder name, column name, and row count below was read directly off the
 files on disk.
 
