@@ -71,7 +71,7 @@ holds, and that derived features match values the labs computed themselves.
 
 - Compressed dataset from 131GB to 44GB and converted all the file formats into parquet.
 - Created architecture of the project.
-- Created **`DATASETS.md`** — catalogue of all 14 datasets (41 GB, 11,452 files) with verified schemas
+- Created **`DATASETS.md`** — catalogue of all 14 datasets (44 GB, 11,452 files) with verified schemas
 - Created **Trust-tier scheme (T/F/V/C/X)** — partitions datasets so calibration data stays out of attack testing
 - Created **`battery_loader` package** — loads all 17 dataset views into one canonical schema in SI units
 - Created **Test suite** — 72 tests covering units, schemas, trust-tier enforcement and feature validation
