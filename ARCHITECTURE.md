@@ -65,43 +65,19 @@ provable, evaluable property. We measure it, we do not assert it.
 
 ## 2. Component map
 
-```mermaid
-flowchart TB
-    subgraph VEH["Vehicle / Pack"]
-        S[Sensors: V, I, T]
-        SE[Secure Element<br/>sign + counter]
-        S --> SE
-    end
+![System architecture](architecture.png)
 
-    SE -->|signed, sequenced telemetry| L0
+*Numbered stages 1–7 follow the data path. Source: [`architecture.svg`](architecture.svg) —
+edit the SVG, then re-export the PNG.*
 
-    subgraph CLOUD["Cloud BMS"]
-        L0["<b>L0</b> Ingestion &amp; Attestation<br/>signature, replay, rate limits"]
-        L0 --> PRE["<b>L1</b> Preprocessing<br/>unit normalisation, resampling"]
-
-        PRE --> MA["<b>M1</b> Physics + Chemistry Model<br/>ECM · thermal · SEI kinetics<br/><i>formula-driven, offline-calibrated</i>"]
-        PRE --> MB["<b>M2</b> Data-Driven Model<br/>GBDT / LSTM / Transformer / Mamba"]
-
-        MA --> FUSE["<b>M3</b> Fusion<br/>residual + physics-constrained"]
-        MB --> FUSE
-
-        MA -->|residual r_A| X1
-        MB -->|residual r_B| X1
-        FUSE --> X1["<b>M4</b> XAI Layer 1 — Provenance<br/><i>real fault or fabricated?</i>"]
-
-        X1 -->|verdict + confidence| X2["<b>M5</b> XAI Layer 2 — Diagnosis<br/><i>where? why?</i>"]
-        X1 -->|corrupted| REP["<b>M6</b> Physics-Constrained Repair<br/>MHE / Kalman reconstruction"]
-        REP --> FUSE
-
-        X2 --> API["<b>L5</b> API + Audit Log<br/>tamper-evident, append-only"]
-        X1 --> API
-    end
-
-    API --> OWN[Fleet Owner Console]
-    API --> USR[Driver App<br/>read-mostly]
-
-    ATK["Attack Simulator<br/><i>offline, research harness</i>"] -.->|injects into| PRE
-```
+**How to read it.** Stages 1–2 bring signed telemetry in and normalise it. At stage 3 the
+same live stream feeds **two independent predictors**: M1 on the left, built from equations
+and calibrated only from the quarantined Tier T corpus, and M2 on the right, learned from
+data. The adversary (top left) can corrupt the live stream, but has **no path** to M1's
+offline calibration — that blocked arrow is the whole point of the design. Stage 4 fuses
+them, and stage 5 reads their disagreement to decide whether a fault is real or fabricated.
+Stage 6 then either repairs corrupted data or diagnoses a genuine fault; stage 7 serves the
+result.
 
 ---
 
