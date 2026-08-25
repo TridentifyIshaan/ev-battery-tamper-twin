@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 934" width="1400" height="934" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="aGray" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#475569"/></marker>
+<marker id="aRed" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#dc2626"/></marker>
+<marker id="aBlue" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#2563eb"/></marker>
+<marker id="aAmb" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#d97706"/></marker>
+<marker id="aPur" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#7c3aed"/></marker>
+<marker id="aGrn" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#059669"/></marker>
+</defs>
+<rect width="1400" height="934" fill="#ffffff"/>
+<rect x="44" y="34" width="76" height="76" rx="16" fill="#f3ecfd" stroke="#7c3aed" stroke-width="3"/>
+<text x="82" y="88" text-anchor="middle" font-size="42" font-weight="700" fill="#6d28d9">7b</text>
+<text x="142" y="72" font-size="32" font-weight="700" fill="#0f172a">M5 — XAI Layer 2 · Diagnosis</text>
+<text x="142" y="102" font-size="17" fill="#475569">Where is the fault, and why? Runs on data stage 6 judged trustworthy.</text>
+<line x1="44" y1="126" x2="1356" y2="126" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="44" y="158" width="640" height="110" rx="10" fill="#eaf7ef" stroke="#059669" stroke-width="2.5"/>
+<text x="66" y="192" font-size="17" font-weight="700" fill="#065f46">IN</text>
+<text x="66" y="227" font-size="15" fill="#047857">windows judged genuine — or 7a-repaired data, flagged as such</text>
+<rect x="736" y="158" width="620" height="110" rx="10" fill="#f3ecfd" stroke="#7c3aed" stroke-width="2.5"/>
+<text x="758" y="192" font-size="17" font-weight="700" fill="#6d28d9">OUT  —  to stage 8</text>
+<text x="758" y="227" font-size="15" fill="#4c1d95">fault type · location · mechanism · severity · trajectory · action</text>
+<path d="M684,213 H726" stroke="#7c3aed" stroke-width="2.6" fill="none" marker-end="url(#aPur)"/>
+<rect x="44" y="306" width="640" height="220" rx="10" fill="#fef6e7" stroke="#d97706" stroke-width="2.5"/>
+<text x="66" y="340" font-size="16" font-weight="700" fill="#b45309">STATISTICAL VIEW  —  SHAP / LIME over M2</text>
+<text x="66" y="374.5" font-size="14.5" fill="#78350f">Which measured features drove the prediction.</text>
+<text x="66" y="397" font-size="14.5" fill="#78350f"></text>
+<text x="66" y="419.5" font-size="14.5" fill="#78350f">Answers: 'these inputs mattered most.'</text>
+<text x="66" y="442" font-size="14.5" fill="#78350f"></text>
+<text x="66" y="464.5" font-size="14.5" fill="#b45309" font-style="italic">Necessary, but on its own it yields a correlation, not a</text>
+<text x="66" y="487" font-size="14.5" fill="#b45309" font-style="italic">mechanism — 'feature 7 had a high SHAP value' is not an</text>
+<text x="66" y="509.5" font-size="14.5" fill="#b45309" font-style="italic">actionable maintenance instruction.</text>
+<rect x="736" y="306" width="620" height="220" rx="10" fill="#e8f1fb" stroke="#2563eb" stroke-width="2.5"/>
+<text x="758" y="340" font-size="16" font-weight="700" fill="#1d4ed8">PHYSICAL VIEW  —  parameter attribution over M1</text>
+<text x="758" y="374.5" font-size="14.5" fill="#1e3a5f">Which physical parameter drifted: ohmic resistance, charge-</text>
+<text x="758" y="397" font-size="14.5" fill="#1e3a5f">transfer resistance, SEI thickness, usable capacity, thermal</text>
+<text x="758" y="419.5" font-size="14.5" fill="#1e3a5f">conductance.</text>
+<text x="758" y="442" font-size="14.5" fill="#1e3a5f"></text>
+<text x="758" y="464.5" font-size="14.5" fill="#1e3a5f">Answers: 'charge-transfer resistance is up 40 % and capacity</text>
+<text x="758" y="487" font-size="14.5" fill="#1e3a5f">fade is tracking the SEI √t curve.'</text>
+<text x="758" y="509.5" font-size="14.5" fill="#1d4ed8" font-style="italic">That is a mechanism, and it is actionable.</text>
+<path d="M684,416 H726" stroke="#475569" stroke-width="2.6" fill="none" marker-end="url(#aGray)"/>
+<rect x="44" y="556" width="1312" height="109" rx="10" fill="#f3ecfd" stroke="#7c3aed" stroke-width="3.5"/>
+<text x="66" y="590" font-size="17" font-weight="700" fill="#6d28d9">THE TWO VIEWS MUST AGREE</text>
+<text x="66" y="625.5" font-size="15.5" fill="#4c1d95">Requiring statistical and physical attribution to point at the same mechanism is a strong internal consistency check.</text>
+<text x="66" y="649" font-size="15.5" fill="#4c1d95">Disagreement is not noise to be smoothed over — it is itself diagnostic, and escalates.</text>
+<rect x="44" y="682" width="1312" height="36" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="60" y="706" font-size="14" font-weight="700" fill="#334155" letter-spacing="0.6">ALSO PRODUCED</text>
+<text x="611.04" y="706" font-size="14" font-weight="700" fill="#334155" letter-spacing="0.6">DETAIL</text>
+<rect x="44" y="718" width="1312" height="38" fill="#ffffff" stroke="#e2e8f0"/>
+<text x="60" y="742" font-size="14.5" fill="#334155" font-weight="700">localisation</text>
+<text x="611.04" y="742" font-size="14.5" fill="#475569">cell / module identification within the pack, where topology permits</text>
+<rect x="44" y="756" width="1312" height="38" fill="#f8fafc" stroke="#e2e8f0"/>
+<text x="60" y="780" font-size="14.5" fill="#334155" font-weight="700">severity + trajectory</text>
+<text x="611.04" y="780" font-size="14.5" fill="#475569">projected path to threshold, from M1's fade model</text>
+<rect x="44" y="794" width="1312" height="38" fill="#ffffff" stroke="#e2e8f0"/>
+<text x="60" y="818" font-size="14.5" fill="#334155" font-weight="700">maintenance recommendation</text>
+<text x="611.04" y="818" font-size="14.5" fill="#475569">the operator-facing output</text>
+<rect x="44" y="832" width="1312" height="38" fill="#f8fafc" stroke="#e2e8f0"/>
+<text x="60" y="856" font-size="14.5" fill="#334155" font-weight="700">known limitation</text>
+<text x="611.04" y="856" font-size="14.5" fill="#475569">datasets are cell-level, so pack localisation is partly architectural</text>
+<rect x="44" y="682" width="1312" height="188" rx="8" fill="none" stroke="#64748b" stroke-width="2"/>
+<text x="700" y="910" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+</svg>

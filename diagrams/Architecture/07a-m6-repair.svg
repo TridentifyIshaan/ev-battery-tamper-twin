@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 749" width="1400" height="749" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="aGray" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#475569"/></marker>
+<marker id="aRed" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#dc2626"/></marker>
+<marker id="aBlue" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#2563eb"/></marker>
+<marker id="aAmb" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#d97706"/></marker>
+<marker id="aPur" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#7c3aed"/></marker>
+<marker id="aGrn" markerWidth="12" markerHeight="12" refX="9" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#059669"/></marker>
+</defs>
+<rect width="1400" height="749" fill="#ffffff"/>
+<rect x="44" y="34" width="76" height="76" rx="16" fill="#f3ecfd" stroke="#7c3aed" stroke-width="3"/>
+<text x="82" y="88" text-anchor="middle" font-size="42" font-weight="700" fill="#6d28d9">7a</text>
+<text x="142" y="72" font-size="32" font-weight="700" fill="#0f172a">M6 — Physics-Constrained Repair</text>
+<text x="142" y="102" font-size="17" fill="#475569">When stage 6 says 'corrupted', reconstruct the data rather than discard it.</text>
+<line x1="44" y1="126" x2="1356" y2="126" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="44" y="158" width="400" height="110" rx="10" fill="#fdeaea" stroke="#dc2626" stroke-width="2.5"/>
+<text x="66" y="192" font-size="17" font-weight="700" fill="#b91c1c">IN</text>
+<text x="66" y="227" font-size="15" fill="#7f1d1d">windows judged corrupted</text>
+<text x="66" y="250" font-size="15" fill="#7f1d1d">+ which channel was flagged</text>
+<path d="M444,213 H500" stroke="#7c3aed" stroke-width="2.6" fill="none" marker-end="url(#aPur)"/>
+<rect x="510" y="158" width="380" height="110" rx="10" fill="#f3ecfd" stroke="#7c3aed" stroke-width="2.5"/>
+<text x="532" y="192" font-size="17" font-weight="700" fill="#6d28d9">RECONSTRUCT</text>
+<text x="532" y="227" font-size="15" fill="#4c1d95">M1 as the process model</text>
+<path d="M890,213 H946" stroke="#7c3aed" stroke-width="2.6" fill="none" marker-end="url(#aPur)"/>
+<rect x="956" y="158" width="400" height="110" rx="10" fill="#f3ecfd" stroke="#7c3aed" stroke-width="2.5"/>
+<text x="978" y="192" font-size="17" font-weight="700" fill="#6d28d9">OUT  —  back into stage 5</text>
+<text x="978" y="227" font-size="15" fill="#4c1d95">repaired samples, permanently flagged</text>
+<rect x="44" y="310" width="640" height="242" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+<text x="66" y="344" font-size="17" font-weight="700" fill="#1e293b">METHOD</text>
+<text x="66" y="378.5" font-size="14.5" fill="#475569">Moving-horizon estimation, or an Extended / Unscented Kalman</text>
+<text x="66" y="401" font-size="14.5" fill="#475569">filter, with M1 as the process model: the physics propagates the</text>
+<text x="66" y="423.5" font-size="14.5" fill="#475569">state forward, and only measurements consistent with it are</text>
+<text x="66" y="446" font-size="14.5" fill="#475569">allowed to correct the estimate.</text>
+<text x="66" y="468.5" font-size="14.5" fill="#475569"></text>
+<text x="66" y="491" font-size="14.5" fill="#475569">Corrupted channels are treated as missing and reconstructed from</text>
+<text x="66" y="513.5" font-size="14.5" fill="#475569">the physics model plus the surviving channels — current and</text>
+<text x="66" y="536" font-size="14.5" fill="#475569">voltage strongly constrain each other through the ECM.</text>
+<rect x="736" y="310" width="620" height="242" rx="10" fill="#fdeaea" stroke="#dc2626" stroke-width="2.5"/>
+<text x="758" y="344" font-size="15.5" font-weight="700" fill="#b91c1c">WHY NOT STATISTICAL IMPUTATION</text>
+<text x="758" y="378.5" font-size="14.5" fill="#7f1d1d">An imputer learned from possibly-poisoned data reintroduces</text>
+<text x="758" y="401" font-size="14.5" fill="#7f1d1d">exactly the problem the architecture exists to remove: the</text>
+<text x="758" y="423.5" font-size="14.5" fill="#7f1d1d">repair would inherit the attacker's influence.</text>
+<text x="758" y="446" font-size="14.5" fill="#7f1d1d"></text>
+<text x="758" y="468.5" font-size="14.5" fill="#7f1d1d">Physics-based state reconstruction has no such channel — its</text>
+<text x="758" y="491" font-size="14.5" fill="#7f1d1d">process model was calibrated offline on Tier T.</text>
+<text x="758" y="513.5" font-size="14.5" fill="#7f1d1d"></text>
+<text x="758" y="536" font-size="14.5" fill="#b91c1c" font-style="italic">Baseline to beat in evaluation: naive interpolation.</text>
+<rect x="44" y="576" width="1312" height="109" rx="10" fill="#f3ecfd" stroke="#7c3aed" stroke-width="3.5"/>
+<text x="66" y="610" font-size="17" font-weight="700" fill="#6d28d9">THE NON-NEGOTIABLE FLAG</text>
+<text x="66" y="645.5" font-size="15.5" fill="#4c1d95">Repaired samples are flagged for the rest of their life. Repaired data never enters a training set,</text>
+<text x="66" y="669" font-size="15.5" fill="#4c1d95">never becomes ground truth, and is always marked as repaired wherever it is displayed.</text>
+<text x="700" y="725" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+</svg>
