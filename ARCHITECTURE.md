@@ -65,21 +65,43 @@ provable, evaluable property. We measure it, we do not assert it.
 
 ## 2. Component map
 
-![System architecture](architecture.png)
+![System architecture](diagrams/00-overview.png)
 
-*Numbered stages 1–7 follow the data path. Source: [`architecture.svg`](architecture.svg) —
-edit the SVG, then re-export the PNG.*
+**How to read it.** Stages 1–2 bring signed telemetry in and normalise it. The same live
+stream then feeds **two independent predictors**: stage 3 (M1) on the left, built from
+equations and calibrated only from the quarantined Tier T corpus, and stage 4 (M2) on the
+right, learned from data. The adversary can corrupt the live stream, but has **no path** to
+M1's offline calibration — that blocked arrow is the whole point of the design. Stage 5
+fuses them, and stage 6 reads their disagreement to decide whether a fault is real or
+fabricated. Stage 7a then repairs corrupted data while 7b diagnoses genuine faults; stage 8
+serves the result.
 
-**How to read it.** Stages 1–2 bring signed telemetry in and normalise it. At stage 3 the
-same live stream feeds **two independent predictors**: M1 on the left, built from equations
-and calibrated only from the quarantined Tier T corpus, and M2 on the right, learned from
-data. The adversary (top left) can corrupt the live stream, but has **no path** to M1's
-offline calibration — that blocked arrow is the whole point of the design. Stage 4 fuses
-them, and stage 5 reads their disagreement to decide whether a fault is real or fabricated.
-Stage 6 then either repairs corrupted data or diagnoses a genuine fault; stage 7 serves the
-result.
+### Detail sheets
 
----
+The overview above carries numbers only, so it stays readable on paper. Each number is
+expanded on its own one-page sheet in [`diagrams/`](diagrams/README.md):
+
+| | Sheet | Covers |
+|---|---|---|
+| **1** | [L0 — Secure ingestion](diagrams/01-secure-ingestion.png) | signatures, replay window, mTLS, plane separation |
+| **2** | [L1 — Preprocessing](diagrams/02-preprocessing.png) | normalisation, resampling, engineered features |
+| **3** | [M1 — Physics + chemistry](diagrams/03-m1-physics-chemistry.png) | M1a/M1b/M1c, calibration, consistency vector |
+| **4** | [M2 — Data-driven](diagrams/04-m2-data-driven.png) | model families, selection rule, no online learning |
+| **5** | [M3 — Fusion](diagrams/05-m3-fusion.png) | the three fusion strategies compared |
+| **6** | [M4 — Provenance XAI](diagrams/06-m4-provenance.png) | genuine vs. fabricated signatures, ambiguous class |
+| **7a** | [M6 — Repair](diagrams/07a-m6-repair.png) | physics-constrained reconstruction |
+| **7b** | [M5 — Diagnosis XAI](diagrams/07b-m5-diagnosis.png) | SHAP plus physics-parameter attribution |
+| **8** | [L5 — Cloud platform](diagrams/08-cloud-platform.png) | audit log, role separation, consoles |
+| **S** | [Attack simulator](diagrams/09-attack-simulator.png) | the offline harness that labels data for stage 6 |
+
+The same set is also an editable Word document,
+[`diagrams/architecture-sheets.docx`](diagrams/architecture-sheets.docx), and a printable
+page, [`diagrams/print.html`](diagrams/print.html) — open it and print or save as PDF for
+one sheet per page with a contents page.
+
+The sheets are generated, not hand-drawn: edit
+[`diagrams/make_diagrams.py`](diagrams/make_diagrams.py) and run `sh diagrams/build.sh` to
+rebuild the images, the printable page and the Word document together.
 
 ## 3. Layer and model specifications
 
