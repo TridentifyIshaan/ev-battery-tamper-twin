@@ -41,16 +41,28 @@
 <text x="782" y="566" font-size="17" font-weight="700" fill="#b45309">M2 — DATA-DRIVEN</text>
 <text x="742" y="601" font-size="15" fill="#78350f">learned from data · offline only</text>
 <text x="742" y="624" font-size="15" fill="#b45309" font-style="italic">the strongest fit to data</text>
+<rect x="44" y="156" width="270" height="118" rx="10" fill="#fdeaea" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="8 5"/>
+<text x="66" y="190" font-size="15" font-weight="700" fill="#b91c1c">TIER F — FIELD SUBSTRATE</text>
+<text x="66" y="224" font-size="14" fill="#7f1d1d">dynamic load profiles</text>
+<text x="66" y="246" font-size="14" fill="#b91c1c" font-style="italic">stands in for live telemetry</text>
+<path d="M180,274 V296" stroke="#dc2626" stroke-width="2.6" fill="none" marker-end="url(#aRed)"/>
 <rect x="44" y="300" width="270" height="118" rx="10" fill="#fdeaea" stroke="#dc2626" stroke-width="2.5"/>
-<text x="66" y="334" font-size="17" font-weight="700" fill="#b91c1c">ADVERSARY</text>
-<text x="66" y="369" font-size="15" fill="#7f1d1d">corrupts the live stream</text>
-<text x="66" y="392" font-size="15" fill="#7f1d1d">injection · drift · replay</text>
+<circle cx="78" cy="330" r="17" fill="#dc2626"/>
+<text x="78" y="337" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">S</text>
+<text x="106" y="337" font-size="17" font-weight="700" fill="#b91c1c">ATTACK SIMULATOR</text>
+<text x="66" y="371" font-size="14" fill="#7f1d1d">research harness · not production</text>
+<text x="66" y="393" font-size="14" fill="#b91c1c" font-style="italic">injection · drift · replay · masking</text>
 <path d="M314,330 H408 V500 H486" stroke="#dc2626" stroke-width="2.6" fill="none" marker-end="url(#aRed)"/>
 <rect x="44" y="500" width="270" height="108" rx="10" fill="#e8f1fb" stroke="#2563eb" stroke-width="2.5"/>
 <text x="66" y="534" font-size="15" font-weight="700" fill="#1d4ed8">TIER T — TRUSTED CORPUS</text>
 <text x="66" y="568" font-size="14" fill="#1e3a5f">offline · quarantined</text>
 <text x="66" y="590" font-size="14" fill="#1d4ed8" font-style="italic">calibrates M1 once</text>
 <path d="M314,560 H352" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#aBlue)"/>
+<rect x="44" y="636" width="270" height="108" rx="10" fill="#eaf7ef" stroke="#059669" stroke-width="2.5"/>
+<text x="66" y="670" font-size="15" font-weight="700" fill="#065f46">TIER C — CONTROL</text>
+<text x="66" y="704" font-size="14" fill="#047857">genuine degradation</text>
+<text x="66" y="726" font-size="14" fill="#059669" font-style="italic">M4 false-positive test set</text>
+<path d="M314,690 H380 V872 H434" stroke="#059669" stroke-width="2.6" fill="none" marker-end="url(#aGrn)"/>
 <path d="M180,418 V500" stroke="#dc2626" stroke-width="2.6" fill="none" stroke-dasharray="7 5"/>
 <circle cx="180" cy="452" r="15" fill="#fff" stroke="#dc2626" stroke-width="3"/>
 <path d="M172,444 L188,460 M188,444 L172,460" stroke="#dc2626" stroke-width="3.4" stroke-linecap="round"/>
@@ -66,12 +78,17 @@
 <rect x="1108" y="304" width="22" height="22" rx="5" fill="#eaf7ef" stroke="#059669" stroke-width="2.4"/>
 <text x="1142" y="321" font-size="14" font-weight="400" fill="#334155" text-anchor="start">security / platform</text>
 <rect x="1108" y="338" width="22" height="22" rx="5" fill="#fdeaea" stroke="#dc2626" stroke-width="2.4"/>
-<text x="1142" y="355" font-size="14" font-weight="400" fill="#334155" text-anchor="start">adversary</text>
+<text x="1142" y="355" font-size="14" font-weight="400" fill="#334155" text-anchor="start">attack simulator (sheet S)</text>
 <rect x="1086" y="500" width="270" height="108" rx="10" fill="#fef6e7" stroke="#d97706" stroke-width="2.5"/>
-<text x="1108" y="534" font-size="15" font-weight="700" fill="#b45309">TIER V — TRAINING</text>
+<text x="1108" y="534" font-size="14" font-weight="700" fill="#b45309">TIER V — TRAIN / HELD-OUT</text>
 <text x="1108" y="568" font-size="14" fill="#78350f">offline · attested</text>
 <text x="1108" y="590" font-size="14" fill="#b45309" font-style="italic">no online retraining</text>
 <path d="M1086,560 H1048" stroke="#d97706" stroke-width="2.6" fill="none" marker-end="url(#aAmb)"/>
+<rect x="1086" y="636" width="270" height="108" rx="10" fill="#fef6e7" stroke="#d97706" stroke-width="2.5" stroke-dasharray="8 5"/>
+<text x="1108" y="670" font-size="15" font-weight="700" fill="#b45309">TIER X — TRANSFER</text>
+<text x="1108" y="704" font-size="14" fill="#78350f">non-Li: Na-ion · Zn-ion</text>
+<text x="1108" y="726" font-size="14" fill="#b45309" font-style="italic">reported separately</text>
+<path d="M1086,690 H1062 V620 H1046" stroke="#d97706" stroke-width="2.6" fill="none" marker-end="url(#aAmb)"/>
 <path d="M520,650 V682 H640 V708" stroke="#2563eb" stroke-width="2.6" fill="none" marker-end="url(#aBlue)"/>
 <path d="M880,650 V682 H760 V708" stroke="#d97706" stroke-width="2.6" fill="none" marker-end="url(#aAmb)"/>
 <text x="508" y="676" font-size="13.5" font-weight="700" fill="#2563eb" text-anchor="end">r_A + consistency</text>
@@ -102,12 +119,12 @@
 <text x="922" y="1008" font-size="17" font-weight="700" fill="#6d28d9">M5 — XAI 2 · DIAGNOSIS</text>
 <text x="882" y="1042" font-size="14" fill="#4c1d95">where · why · which parameter drifted</text>
 <path d="M180,1016 H110 V748 H494" stroke="#7c3aed" stroke-width="2.6" fill="none" stroke-dasharray="8 5" marker-end="url(#aPur)"/>
-<text x="120" y="736" font-size="13" font-weight="700" fill="#7c3aed" text-anchor="start" font-style="italic">repaired data re-enters fusion</text>
+<text x="126" y="772" font-size="13" font-weight="700" fill="#7c3aed" text-anchor="start" font-style="italic">repaired data re-enters fusion</text>
 <path d="M1040,1058 V1086 H700 V1110" stroke="#475569" stroke-width="2.6" fill="none" marker-end="url(#aGray)"/>
 <rect x="440" y="1112" width="520" height="86" rx="10" fill="#eaf7ef" stroke="#059669" stroke-width="2.5"/>
 <circle cx="474" cy="1139" r="17" fill="#059669"/>
 <text x="474" y="1146" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">8</text>
 <text x="502" y="1146" font-size="19" font-weight="700" fill="#065f46">L5 — CLOUD BMS PLATFORM</text>
 <text x="462" y="1180" font-size="14" fill="#047857">audit log · role separation · no remote immobilise</text>
-<text x="700" y="1238" text-anchor="middle" font-size="13" fill="#94a3b8">Blocks carry numbers only. Sheets 1–8 expand each one. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="1238" text-anchor="middle" font-size="13" fill="#94a3b8">Blocks carry numbers only. Sheets 1–8 and S expand each one. Trust tiers T · F · V · C · X are partitioned per DATASETS.md. Full specification in ARCHITECTURE.md</text>
 </svg>
