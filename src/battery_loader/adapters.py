@@ -7,11 +7,13 @@ Na-ion stores capacity as strings and time as hh:mm:ss.
 """
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 import pyarrow.parquet as pq
 
 from .registry import DatasetSpec
-from .schema import CANONICAL_COLUMNS
+from .schema import CANONICAL_COLUMNS, OPTIONAL_COLUMNS
 from .sources import DataSource
 
 
@@ -169,6 +171,88 @@ def isu(src: DataSource, spec: DatasetSpec, paths: tuple[str, ...]) -> pd.DataFr
     return pd.concat(frames, ignore_index=True) if frames else _empty_canonical()
 
 
+#: Cell1_cyc0000_C1ch.parquet -> cell "Cell1", cycle 0, segment "C1ch"
+_OXFORD_NAME = re.compile(r"(Cell\d+)_cyc(\d+)_(C1ch|C1dc|OCVch|OCVdc)")
+
+
+def oxford(src: DataSource, spec: DatasetSpec, paths: tuple[str, ...]) -> pd.DataFrame:
+    """Oxford, grouped by physical cell rather than by file.
+
+    Oxford ships one file per cell per characterisation cycle per segment -
+    2 076 files for 8 cells. Nothing inside a file identifies the cell or the
+    cycle; both live only in the filename, so they are parsed back out here.
+
+    This matters for splitting. Treating each file as a cell would report 2 076
+    cells, and a split on that id would put the same physical cell on both
+    sides of train/test - the exact leakage DATASETS.md's "split by cell, never
+    by cycle" rule exists to prevent.
+
+    `time_s` stays as the lab recorded it: it restarts at zero in every segment,
+    because each file is its own measurement run. Group on `cycle_index` and
+    `segment` before treating time as continuous.
+    """
+    frames = []
+    for p in paths:
+        m = _OXFORD_NAME.search(p)
+        df = _read_parquet(src, p)
+        out = _to_canonical(df, spec)
+        if m:
+            out["cycle_index"] = float(m.group(2))
+            out["segment"] = m.group(3)
+        frames.append(out)
+    if not frames:
+        return _empty_canonical()
+    combined = pd.concat(frames, ignore_index=True)
+    rest = [c for c in combined.columns if c not in CANONICAL_COLUMNS]
+    return combined[CANONICAL_COLUMNS + rest]
+
+
+def batteryarchive(src: DataSource, spec: DatasetSpec,
+                   paths: tuple[str, ...]) -> pd.DataFrame:
+    """The seven Battery Archive sources - one reader for all of them.
+
+    Battery Archive republishes every lab behind a single standardised schema
+    already in A / Ah / V / degC, so the unit scaling that dominates the other
+    adapters does not apply here. Two things still need handling:
+
+    Capacity. They split charge and discharge into separate columns rather than
+    signing one. `capacity_Ah` takes discharge, which is what the rest of the
+    corpus means by capacity, and charge is kept alongside for coulombic
+    efficiency work.
+
+    Temperature. Where both cell and environment temperature exist, cell
+    temperature is the physical one M1 needs; ambient goes to `ambient_C`.
+    Falling back to ambient silently would hand M1's thermal sub-model a
+    constant, which fits a plausible-looking and entirely wrong hA.
+    """
+    frames = []
+    for p in paths:
+        df = _read_parquet(src, p)
+        out = _to_canonical(df, spec)
+
+        if "Cell_Temperature (C)" in df.columns:
+            out["temperature_C"] = pd.to_numeric(
+                df["Cell_Temperature (C)"], errors="coerce")
+        if "Environment_Temperature (C)" in df.columns:
+            out["ambient_C"] = pd.to_numeric(
+                df["Environment_Temperature (C)"], errors="coerce")
+        if "Charge_Capacity (Ah)" in df.columns:
+            out["charge_capacity_Ah"] = pd.to_numeric(
+                df["Charge_Capacity (Ah)"], errors="coerce")
+        if spec.capabilities.expansion:
+            for col in ("Expansion (mm)", "Expansion_Range (mm)"):
+                if col in df.columns:
+                    out["expansion_mm"] = pd.to_numeric(df[col], errors="coerce")
+                    break
+        frames.append(out)
+    if not frames:
+        return _empty_canonical()
+    combined = pd.concat(frames, ignore_index=True)
+    lead = CANONICAL_COLUMNS + [c for c in OPTIONAL_COLUMNS if c in combined.columns]
+    rest = [c for c in combined.columns if c not in lead]
+    return combined[lead + rest]
+
+
 ADAPTERS = {
     "generic": generic,
     "nasa_aging": nasa_aging,
@@ -176,4 +260,6 @@ ADAPTERS = {
     "rwth_eis": rwth_eis,
     "naion": naion,
     "isu": isu,
+    "batteryarchive": batteryarchive,
+    "oxford": oxford,
 }

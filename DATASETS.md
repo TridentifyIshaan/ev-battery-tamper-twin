@@ -3,11 +3,17 @@
 Companion to [ARCHITECTURE.md](ARCHITECTURE.md). That document defines the components; this
 one assigns the data to them.
 
-All datasets live in `Datasets/` at the repo root (~41 GB, untracked — not in git). Every
-source file has already been converted from its original format (`.mat`, `.xlsx`, `.csv`,
-`.txt`) to **Parquet**, preserving original directory names and column headers. Headers are
-therefore still in the language of the originating lab (Chinese for CALB / Na-ion / Zn-ion,
-German for RWTH).
+All datasets live in `Datasets/` at the repo root (**44 GB, 1 411 cells, 5 913 files**,
+untracked — not in git). Every source file has already been converted from its original
+format (`.mat`, `.xlsx`, `.csv`, `.txt`) to **Parquet**, preserving original directory names
+and column headers. Headers are therefore still in the language of the originating lab
+(Chinese for CALB / Na-ion / Zn-ion, German for RWTH).
+
+> **The data is not kept in this repo, and may not be on your machine.** It is hosted on
+> Kaggle and pulled down when needed. **Section 7 is the authoritative record** — it holds the
+> complete verified inventory, the citation terms each source requires, and the exact steps to
+> rebuild `Datasets/` from nothing. Everything in this document was read off the actual files
+> while they were present; it does not depend on them still being there.
 
 **Why everything was converted to Parquet.** The sources arrived as MATLAB `.mat`, Excel
 `.xlsx`, `.csv`, and `.txt` — four formats needing four different readers, several of them
@@ -93,6 +99,15 @@ our own experiments. Hence a hard partition:
 | RWTH | 4.8 GB | **C** | ○ | | | ● | ● | |
 | Na-ion | 133 MB | **X** | | ○ | | | | |
 | Zn-ion | 1.0 GB | **X** | | ○ | | | | |
+| *— Battery Archive additions —* | | | | | | | | |
+| SNL LFP | 293 MB | **C** | | ○ | ● | ● | ● | |
+| UL-Purdue | 121 MB | **C** | | ○ | ● | ● | ● | |
+| SNL NMC | 202 MB | **V** | | ● | ● | | ● | |
+| SNL NCA | 101 MB | **V** | | ● | ● | | ● | |
+| Michigan Formation | 335 MB | **V** | | ● | ● | | ○ | |
+| Michigan Expansion | 87 MB | **V** | | ● | ○ | | | |
+| HNEI | 140 MB | **V** | | ● | ○ | | | |
+| CALCE (Battery Archive) | 61 MB | **V** | | ● | ○ | | | |
 
 ● primary · ○ secondary
 
@@ -459,6 +474,94 @@ degrade by different mechanisms. Transfer results test M2/M3 only, unless M1c is
 per chemistry. That is a substantial piece of work and should be scoped as future work, not
 assumed. Zn-ion's precomputed `库伦效率/%` is a free check on our CE implementation.
 
+### Battery Archive — `Datasets/BatteryArchive/` (1.1 GB Parquet) — Tiers C, V
+
+Nine zips obtained directly from Battery Archive; **seven ingested, two not**. Unlike the
+fourteen labs above these share one standardised schema already in A / Ah / V / °C, so they
+need one adapter (`batteryarchive`) and no unit scaling. 188 cells, 76.7 M rows, converted in
+79 s.
+
+Every file carries exactly these columns — verified across all 384 CSVs, with **zero
+non-standard columns anywhere**:
+
+`Date_Time, Test_Time (s), Cycle_Index, Current (A), Voltage (V), Charge_Capacity (Ah),
+Discharge_Capacity (Ah), Charge_Energy (Wh), Discharge_Energy (Wh),
+Environment_Temperature (C), Cell_Temperature (C)`
+
+| Source | Tier | Cells | Rows | dt (median) | Temp | Notes |
+|---|:--:|--:|--:|--:|:--:|---|
+| SNL LFP | **C** | 30 | 12.2 M | 120 s | ✅ | 15/25/35 °C × 0-100/20-80/40-60 % DOD × rate |
+| UL-Purdue | **C** | 22 | 5.9 M | 1 s | ✅ 21/22 | N/R × 10/15/20 × OV/NA/EX grid at 23 °C |
+| SNL NMC | V | 32 | 7.9 M | 10 s | ✅ | same matrix as SNL LFP |
+| SNL NCA | V | 24 | 3.8 M | 10 s | ✅ | same matrix as SNL LFP |
+| Michigan Formation | V | 40 | 24.7 M | 10 s | ❌ | varied formation protocol; largest of these |
+| Michigan Expansion | V | 18 | 9.2 M | 10 s | ❌ | **no expansion channel — see below** |
+| HNEI | V | 14 | 9.1 M | 12 s | ❌ | NMC-LCO 18650 at 25 °C |
+| CALCE (BA) | V | 7 | 3.9 M | 30 s | ❌ | CX2 prismatic LCO at 25 °C |
+
+**Temperature is declared by every source and populated by only two.** All nine ship both
+`Cell_Temperature (C)` and `Environment_Temperature (C)`; only SNL (all three, cell *and*
+ambient) and UL-Purdue (cell only, 21 of 22 cells) contain any values. The rest are present
+and entirely empty. The `temperature` capability flags were set from the measured fill rate,
+not from the schema — **trusting the header here would hand M1's thermal sub-model a column
+of NaN and fit a plausible, wrong `hA`.**
+
+**Michigan Expansion contains no expansion data.** It was originally slated as the most
+valuable of the nine, on the strength of a mechanical channel an electrical-bus attacker
+cannot spoof. The zip does not have one: Battery Archive republishes only the standard
+11-column schema. What is actually there is 18 NMC pouch cells of V/I/Q at 10 s with no
+temperature — ordinary Tier V material. **The thickness channel exists only in the University
+of Michigan source release (Deep Blue Data), not in Battery Archive.** Fetch it from there if
+the cross-modal check matters.
+
+**Not ingested — Oxford.** Battery Archive's Oxford *is* Oxford Degradation Dataset 1, already
+held at `Datasets/Oxford/`. `tools/ingest_batteryarchive.py` skips it by name.
+
+**Registered separately — CALCE.** Verified distinct: Battery Archive's is CX2-16/CX2-25
+**prismatic LCO**, ours is **INR18650-20R**. Different cell format and chemistry. It is written
+to `BatteryArchive/CALCE/` and registered as `CALCE_BA`, so the **T/F folder split at
+`Datasets/CALCE/` is never disturbed.**
+
+**Data quality.** Across 76.7 M rows, **64 rows** fall outside their cell's physical voltage
+band — 0.00008 %, isolated sensor glitches. Note that a generic 2.0–4.4 V window is the wrong
+test for these: SNL NMC discharges to a 1.999 V cut-off, so a naive band flags ~20 k
+legitimate end-of-discharge points across all 32 cells. Use per-set bands. One real defect:
+HNEI cell `..._0.5-1.5C_m` ships a **zero-row** timeseries file and is excluded in the
+registry, since it would otherwise enter a split as a cell with no data.
+
+**Pipeline.**
+
+```bash
+python tools/ingest_batteryarchive.py --zips <folder of zips> --out . --dry-run
+```
+
+```bash
+python tools/ingest_batteryarchive.py --zips <folder of zips> --out .
+```
+
+```bash
+python tools/check_duplicates.py --fingerprint
+```
+
+The dry run reports every header seen and every header it could not place — an unmapped
+column is a channel silently lost, so read it before trusting the conversion.
+
+**De-duplication result: 0 confirmed duplicates, 0 suspects** across all 25 datasets.
+`check_duplicates.py` compares cells by normalised capacity-fade trajectory, which survives
+decimation and re-export; where a cell has too few cycles for a fade curve it falls back to
+the voltage-vs-normalised-capacity curve. It fails loudly if a Tier T cell also appears
+outside Tier T.
+
+**69 pairs came back inconclusive, and all of them involve `Farasis`, `NASA_AGING`, or
+`NASA_RANDOM`.** Those three map neither `capacity_Ah` nor `cycle_index` to a canonical
+column, so no identity curve can be built for them and no pair involving them can be
+*cleared* — this is "we cannot tell", not "these are duplicates". Mapping those columns in
+`registry.py` would close the gap and is the single highest-value follow-up for the loader.
+
+> **`archive.zip` needs Python's `zipfile`, not the system `unzip`.** macOS `unzip` stops
+> silently at ~4 GB on this zip64 archive and still exits 0 — it extracted 3 of 14 datasets
+> and reported success.
+
 ---
 
 ## 4. Cross-cutting engineering notes
@@ -487,6 +590,10 @@ in git.
 
 **Splitting rules.**
 - Split by **cell**, never by cycle.
+- **Oxford is a trap here.** `list_cells` derives its cell id from the filename, so Oxford
+  reports **2 076 "cells"** — one per `Cell<n>_cyc<NNNN>_*` file — when there are only 8
+  physical cells. Splitting on that id puts the same physical cell on both sides. Group on
+  the `Cell<n>` prefix before splitting.
 - Farasis: split by **`group index`**.
 - SDU: keep both life phases of a cell on the same side.
 - Tier T cells must not appear in any Tier F or C evaluation.
@@ -508,8 +615,12 @@ Carried from [ARCHITECTURE.md](ARCHITECTURE.md) §6, stated here in data terms:
 2. **All data is cell-level.** No pack telemetry, no CAN bus, no BMS network traffic, no
    cell-to-cell imbalance. M5's pack-level localisation is architectural, not validated.
 3. **No labelled real faults** — no thermal runaway, no internal short. M4's "genuine fault"
-   class is proxied by aging (SDU second-life, RWTH EOL). This is the corpus's weakest point
-   and the strongest argument for sourcing an internal-short or multimodal anomaly dataset.
+   class is proxied by aging (SDU second-life, RWTH EOL, and now SNL LFP and UL-Purdue, whose
+   stressors are at least labelled and deliberately varied). This remains the corpus's weakest
+   point. Battery Archive did **not** improve the multimodal half of it: its Michigan
+   Expansion republication drops the thickness channel, so every dataset here is still
+   electrical-only. Sourcing the Michigan expansion data from Deep Blue Data, or any
+   internal-short dataset, is still the highest-value acquisition.
 4. **No dataset carries both EIS and dynamic drive-cycle load.** M1's impedance parameters are
    therefore calibrated on one population (Tongji/NASA/RWTH) and applied to another
    (CALCE/NASA #11/XJTU). That cross-population transfer is an assumption, and should be
@@ -528,3 +639,165 @@ Carried from [ARCHITECTURE.md](ARCHITECTURE.md) §6, stated here in data terms:
 Dataset-specific docs stay with their data: `Farasis/readme.txt`, `Oxford/Readme.txt`,
 `ISU-ILCC/README_V2.0.pdf`, `XJTU/Data Introduction-English.pdf`,
 `Tongji/Impedance raw data and fitting data/Short discription.txt`, NASA `README*.txt`.
+
+---
+
+## 7. Corpus inventory, provenance, and rebuilding from scratch
+
+This section exists so the corpus can be deleted locally and reconstructed later without
+losing anything. Every number was read off the files, not from source papers.
+
+### 7.1 Verified inventory
+
+| Dataset | Tier | Cells | Files | Adapter | Channels | On disk |
+|---|:--:|--:|--:|---|---|--:|
+| CALB | T | 28 | 28 | `generic` | temp, IR | 91 MB |
+| CALCE_OCV | T | 6 | 6 | `generic` | — | *(in 14 MB)* |
+| CALCE_DYNAMIC | F | 2 | 12 | `generic` | dynamic | *(in 14 MB)* |
+| NASA_AGING | T | 34 | 34 | `nasa_aging` | temp, EIS | *(in 976 MB)* |
+| NASA_RANDOM | F | 28 | 28 | `generic` | temp, dynamic | *(in 976 MB)* |
+| Oxford | T | **8** | 2 076 | `oxford` | temp | 251 MB |
+| RWTH | C | 48 | 1 642 | `rwth` | temp, EIS | *(in 4.8 GB)* |
+| RWTH_EIS | T | 48 | 574 | `rwth_eis` | EIS | *(in 4.8 GB)* |
+| SDU | C | 172 | 172 | `generic` | temp, IR | 4.3 GB |
+| Stanford | V | 140 | 140 | `generic` | temp, IR | 6.7 GB |
+| HUST | V | 77 | 77 | `generic` | — | 900 MB |
+| Tongji | V | 77 | 130 | `generic` | EIS | 1.3 GB |
+| XJTU | V | 55 | 55 | `generic` | temp | 1.3 GB |
+| ISU_ILCC | V | 251 | 502 | `isu` | — | 12 GB |
+| Farasis | V | 30 | 30 | `generic` | temp, IR | 9.5 GB |
+| NAion | X | 60 | 60 | `naion` | — | 133 MB |
+| ZNion | X | 160 | 160 | `generic` | — | 1.0 GB |
+| *— Battery Archive —* | | | | | | *1.3 GB* |
+| SNL_LFP | C | 30 | 30 | `batteryarchive` | temp | 293 MB |
+| UL_Purdue | C | 22 | 22 | `batteryarchive` | temp | 121 MB |
+| SNL_NMC | V | 32 | 32 | `batteryarchive` | temp | 202 MB |
+| SNL_NCA | V | 24 | 24 | `batteryarchive` | temp | 101 MB |
+| MichiganFormation | V | 40 | 40 | `batteryarchive` | — | 335 MB |
+| MichiganExpansion | V | 18 | 18 | `batteryarchive` | — | 87 MB |
+| HNEI | V | 14 | 14 | `batteryarchive` | — | 140 MB |
+| CALCE_BA | V | 7 | 7 | `batteryarchive` | — | 61 MB |
+| **Total** | | **1 411** | **5 913** | 8 adapters | | **44 GB** |
+
+Tier totals: **T** 124 cells · **F** 30 · **V** 765 · **C** 272 · **X** 220.
+
+**Oxford's cell count is the one to watch.** 8 physical cells across 2 076 files — cell and
+cycle live only in the filename (`Cell<n>_cyc<NNNN>_{C1,OCV}{ch,dc}`). The `oxford` adapter
+parses both back out and groups by cell. Before that fix the loader reported 2 076 "cells",
+and splitting on that id would have put the same physical cell on both sides of train/test.
+
+### 7.2 Provenance and citation terms
+
+**Battery Archive** (`SNL_*`, `HNEI`, `Michigan*`, `UL_Purdue`, `CALCE_BA`) — obtained by
+direct request to the Battery Archive team, who supplied time-limited download links on
+2026-09-01. Their stated code of conduct for use of the data:
+
+- Publications using this data must cite the article describing the experiments that
+  generated it.
+- Individual research groups may impose additional terms; Battery Archive links to each
+  group's website for those policies.
+- **Cite `www.batteryarchive.org` as the download source.**
+- They ask to be sent a reference to any work that uses the data, for their publication list.
+
+> Their download links expired around 2026-09-15. Re-request from Battery Archive rather than
+> assuming the links still work.
+
+#### Obligations to discharge before publishing
+
+None of these have been done. They are recorded here rather than acted on, because three of
+the four only become due at publication and the fourth is a message that should go out in your
+name, not automatically. Work through this list when a paper, preprint, or public release
+using this corpus is being prepared.
+
+- [ ] **Cite the originating article for each Battery Archive dataset used.** Battery Archive
+      is the distributor, not the experimenter — their terms ask for the paper describing the
+      experiments themselves. Seven sets are in play: `SNL_LFP`, `SNL_NCA`, `SNL_NMC`, `HNEI`,
+      `MichiganFormation`, `MichiganExpansion`, `UL_Purdue`, plus `CALCE_BA`. **The specific
+      papers have not been looked up yet** — each dataset's page on batteryarchive.org links
+      its source publication.
+- [ ] **Check each research group's own usage policy.** Battery Archive states that individual
+      groups may impose additional terms beyond theirs, and links to each group's website. The
+      groups here are Sandia National Laboratories, the Hawaii Natural Energy Institute, the
+      University of Michigan (two separate releases), Purdue/UL, and CALCE at the University of
+      Maryland. **None of these pages have been checked.**
+- [ ] **Cite `www.batteryarchive.org` as the source the data was downloaded from.** This is
+      separate from and additional to the per-dataset article citation above.
+- [ ] **Send Battery Archive a reference to the finished work**, which they add to their
+      publication list. Their contact is the address that supplied the download links
+      (Battery Archive Info, 2026-09-01).
+
+The same principle applies to the fourteen Kaggle-hosted labs: each has its own source paper,
+reachable through the per-dataset documentation listed below. Distributing the corpus is not
+the same as being free to publish on it uncited.
+
+**The other fourteen labs** were consolidated separately and are re-hosted as a single Kaggle
+dataset. Each retains its original per-dataset documentation alongside its data:
+`Farasis/readme.txt`, `Oxford/Readme.txt`, `ISU-ILCC/README_V2.0.pdf`,
+`XJTU/Data Introduction-English.pdf`,
+`Tongji/Impedance raw data and fitting data/Short discription.txt`, NASA `README*.txt`.
+**Those files must travel with the data** — they are the link back to each source paper, and
+the same applies to the original file and folder names, which is why only ASCII normalisation
+was ever applied to them.
+
+### 7.3 Rebuilding `Datasets/` from nothing
+
+**Step 1 — the fourteen-lab corpus.** Download the consolidated Kaggle archive (`archive.zip`,
+45.4 GB uncompressed, 11 452 files, `Datasets/` at its root) and extract it into the repo root.
+
+> **Do not use the system `unzip`.** On macOS it stops silently at ~4 GB on this zip64 archive,
+> extracting 3 of 14 datasets, and still **exits 0**. Use Python's `zipfile`, which handles it
+> correctly, and verify the result with `du -sh Datasets` (expect ~43 GB before Battery
+> Archive is added).
+
+```bash
+python3 -c "import zipfile; zipfile.ZipFile('archive.zip').extractall('.')"
+```
+
+**Step 2 — Battery Archive.** Re-request the links, download the nine zips into one folder,
+then dry-run the ingest and read its column report before converting for real:
+
+```bash
+python tools/ingest_batteryarchive.py --zips <folder of zips> --out . --dry-run
+```
+
+```bash
+python tools/ingest_batteryarchive.py --zips <folder of zips> --out .
+```
+
+Oxford is skipped automatically as a duplicate; CALCE is routed to `BatteryArchive/CALCE/` so
+it cannot disturb the Tier T/F split at `Datasets/CALCE/`. Expect 188 cells, 76.7 M rows,
+about 80 seconds.
+
+**Step 3 — verify.** These two commands are the acceptance test for a rebuilt corpus:
+
+```bash
+python -m pytest tests/ -q
+```
+
+```bash
+python tools/check_duplicates.py --fingerprint --limit 6
+```
+
+A correct rebuild gives **135 passed, 1 skipped** (the skip is `RWTH_EIS`, which has no
+voltage time series) and **0 confirmed duplicates**. The test suite is the real guard here: it
+checks per-chemistry voltage plausibility, that no dataset claims a channel it does not
+deliver, and that Tier T data cannot reach the attack simulator.
+
+### 7.4 Known defects, recorded so they are not rediscovered
+
+| Where | Defect | Handling |
+|---|---|---|
+| `HNEI` cell `..._0.5-1.5C_m` | timeseries file has **zero rows** | excluded via `exclude` in the registry |
+| Michigan Expansion | **no expansion channel** despite the name | registered Tier V; real channel is at U-Michigan Deep Blue Data |
+| HNEI, Michigan ×2, CALCE_BA | temperature columns present but **entirely empty** | `temperature=False`, measured not assumed |
+| UL-Purdue `CF10DPA` pouch cell | no temperature (21 of 22 cells have it) | returns NaN; capability flag stays true for the set |
+| SNL NMC | discharges to a **1.999 V cut-off** | a generic 2.0 V floor flags ~20 k legitimate points; use per-set bands |
+| All Battery Archive | 64 rows of 76.7 M outside physical voltage bands | 0.00008 %, isolated sensor glitches |
+| `Farasis`, `NASA_AGING`, `NASA_RANDOM` | map neither `capacity_Ah` nor `cycle_index` | cannot be fingerprinted, so duplicate checks involving them return *inconclusive*; mapping those columns is the top loader follow-up |
+| RWTH `sanyo 002` EIS sweep `EIS00001` | **failed to convert** during the original pass, leaving a 0-byte `.zip` stub instead of a Parquet file | stub deleted; the missing sweep is recorded here instead. One sweep lost of 574 — cell 002 keeps `EIS00002`–`EIS00009` at the same timestamp. Re-convert that one file from the RWTH source release to recover it. |
+
+**`Datasets/` now contains no `.zip` files and no zero-byte files.** `Rohdaten/` holds 2 216
+files, all Parquet. The single `.zip` that used to sit there was the 0-byte stub above — an
+empty artefact of a failed conversion, not an archive awaiting extraction — and was removed
+so it would not travel to Kaggle as a broken file. `find Datasets -name '*.zip' -o -size 0`
+returning nothing is a cheap integrity check on any rebuilt corpus.
