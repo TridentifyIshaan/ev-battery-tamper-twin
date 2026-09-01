@@ -189,8 +189,9 @@ _reg(DatasetSpec(
     dataset_id="Oxford",
     tier=TrustTier.CALIBRATION,
     capabilities=Capabilities(temperature=True),
-    adapter="generic",
+    adapter="oxford",
     cell_glob="Datasets/Oxford/Oxford_Battery_Degradation_Dataset_1/*.parquet",
+    cell_id_re=r"/(Cell\d+)_cyc",
     columns={
         "time_s": "t",
         "voltage_V": "v",
@@ -198,7 +199,11 @@ _reg(DatasetSpec(
         "temperature_C": "T",
     },
     scale={"capacity_Ah": MAH_TO_AH},
-    notes="Filename encodes cell and cycle: Cell<n>_cyc<NNNN>_{C1,OCV}{ch,dc}.",
+    notes=(
+        "8 physical cells in 2 076 files. Cell and cycle live only in the "
+        "filename - Cell<n>_cyc<NNNN>_{C1,OCV}{ch,dc} - so the adapter parses "
+        "both back out and groups by cell. time_s restarts within each segment."
+    ),
 ))
 
 # --------------------------------------------------------------------------
@@ -326,6 +331,120 @@ _reg(DatasetSpec(
     cell_glob="Datasets/ISU-ILCC/rpt/*/*/QV_discharge_C_*.parquet",
     notes="Four parallel views per cell. Filter on Valid_cells.csv first.",
 ))
+
+
+# --------------------------------------------------------------------------
+# Battery Archive - seven labs behind one standardised schema
+#
+# batteryarchive.org republishes each lab in identical CSV columns, already in
+# A / Ah / V / degC, so these need one adapter and no unit scaling. Produced by
+# tools/ingest_batteryarchive.py.
+#
+# Two of the nine zips are deliberately absent:
+#   Oxford  duplicates Datasets/Oxford (same Degradation Dataset 1). Not ingested.
+#   CALCE   is the CS2/CX2 cycling series, NOT the INR18650-20R OCV + drive-cycle
+#           slice at Datasets/CALCE. Registered separately as CALCE_BA so the
+#           existing T/F folder split is never disturbed.
+# --------------------------------------------------------------------------
+
+_BA_COLUMNS = {
+    "time_s": "Test_Time (s)",
+    "voltage_V": "Voltage (V)",
+    "current_A": "Current (A)",
+    "capacity_Ah": "Discharge_Capacity (Ah)",
+    "cycle_index": "Cycle_Index",
+}
+
+#: every Battery Archive cell lives in its own folder: <Source>/<cell>/<kind>.parquet
+_BA_CELL_ID = r"/BatteryArchive/[^/]+/([^/]+)/[^/]+\.parquet$"
+
+
+def _reg_ba(dataset_id: str, folder: str, tier: TrustTier,
+            capabilities: Capabilities, notes: str, exclude: str = "") -> None:
+    _reg(DatasetSpec(
+        dataset_id=dataset_id,
+        tier=tier,
+        capabilities=capabilities,
+        adapter="batteryarchive",
+        cell_glob=f"Datasets/BatteryArchive/{folder}/*/timeseries.parquet",
+        cell_id_re=_BA_CELL_ID,
+        columns=_BA_COLUMNS,
+        notes=notes,
+        exclude=exclude,
+    ))
+
+
+# Tier C - the false-positive control set for M4. Before these, Tier C was only
+# SDU and RWTH, which made "genuine degradation the detector must not flag" the
+# thinnest partition in the corpus. SNL varies temperature, depth of discharge
+# and rate deliberately, so degradation here is real and its cause is labelled.
+_reg_ba(
+    "SNL_LFP", "SNL_LFP", TrustTier.CONTROL,
+    Capabilities(temperature=True),
+    "A123 LFP 18650 across 15/25/35 degC x 0-100/20-80/40-60 % DOD x rate. "
+    "Longest-running of the three SNL sets; the primary M4 false-positive control.",
+)
+_reg_ba(
+    "UL_Purdue", "UL_Purdue", TrustTier.CONTROL,
+    Capabilities(temperature=True),
+    "NCA 18650, 22 cells on an N/R x 10/15/20 x OV/NA/EX stressor grid at 23 degC. "
+    "21 of 22 carry cell temperature at 2 s; the lone pouch cell (CF10DPA) does "
+    "not, and comes back as NaN. The only Battery Archive set besides SNL with a "
+    "real thermal channel.",
+)
+
+# Tier V - held-out evaluation. SNL NCA/NMC pair with SNL LFP to give one
+# protocol family across three chemistries, a cleaner ablation than Tongji's.
+_reg_ba(
+    "SNL_NCA", "SNL_NCA", TrustTier.VALIDATION,
+    Capabilities(temperature=True),
+    "NCA 18650, same stressor matrix as SNL_LFP. Chemistry ablation partner.",
+)
+_reg_ba(
+    "SNL_NMC", "SNL_NMC", TrustTier.VALIDATION,
+    Capabilities(temperature=True),
+    "NMC 18650, same stressor matrix as SNL_LFP. Chemistry ablation partner.",
+)
+_reg_ba(
+    "HNEI", "HNEI", TrustTier.VALIDATION,
+    Capabilities(),
+    "NMC-LCO 18650 at 25 degC, 30 s sampling. Both temperature columns are "
+    "present but entirely empty - measured, not assumed. 14 usable cells: cell "
+    "'_m' ships a zero-row timeseries file and is excluded, since it would "
+    "otherwise appear in a split as a cell with no data.",
+    exclude="0.5-1.5C_m/",
+)
+_reg_ba(
+    "MichiganFormation", "MichiganFormation", TrustTier.VALIDATION,
+    Capabilities(),
+    "40 NMC pouch cells with deliberately varied formation protocol, and the "
+    "largest of these sets at 24.7 M rows. Adaptive sampling: 10 s median, 1 s "
+    "at the 10th percentile, sub-second through transitions - fine enough for "
+    "M2 early-life features. No temperature: both columns present and empty.",
+)
+_reg_ba(
+    "CALCE_BA", "CALCE", TrustTier.VALIDATION,
+    Capabilities(),
+    "VERIFIED DISTINCT: CX2-16/CX2-25 prismatic LCO at 25 degC, 30 s sampling - "
+    "not the INR18650-20R cells in CALCE_OCV / CALCE_DYNAMIC. Different cell "
+    "format and chemistry. No temperature (columns present, empty).",
+)
+
+# Michigan Expansion was originally registered Tier T on the strength of its
+# expansion channel - a mechanical signal an electrical-bus attacker cannot
+# spoof. Inspecting the actual zip killed that: Battery Archive's republication
+# is the standard 11-column schema with NO expansion column, and no temperature
+# either. What remains is 18 NMC pouch cells of V/I/Q at 10 s, which is ordinary
+# Tier V material. The expansion channel exists only in the University of
+# Michigan source release (Deep Blue Data), not here.
+_reg_ba(
+    "MichiganExpansion", "MichiganExpansion", TrustTier.VALIDATION,
+    Capabilities(),
+    "MISNOMER: contains no expansion data. Battery Archive republishes only the "
+    "standard schema, so this is 18 NMC pouch cells of V/I/Q at 10 s with both "
+    "temperature columns empty. For the actual thickness channel, go to the "
+    "University of Michigan source release, not Battery Archive.",
+)
 
 
 def spec(dataset_id: str) -> DatasetSpec:

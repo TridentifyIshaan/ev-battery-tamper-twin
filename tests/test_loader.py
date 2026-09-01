@@ -96,6 +96,24 @@ def test_capabilities_match_reality(src, dataset_id):
         assert caps.temperature, f"{dataset_id} has temperature but does not declare it"
 
 
+def test_oxford_groups_by_physical_cell(src):
+    """Oxford ships 2 076 files for 8 cells, with the cell and cycle recorded
+    only in the filename. Treating each file as a cell would report 2 076 of
+    them, and splitting on that id would put the same physical cell on both
+    sides of train/test - the leakage the "split by cell" rule prevents."""
+    cells = list_cells(src, "Oxford")
+    assert len(cells) == 8, f"expected 8 physical cells, got {len(cells)}"
+    assert {c.cell_id for c in cells} == {f"Cell{n}" for n in range(1, 9)}
+    assert sum(len(c.paths) for c in cells) == 2076
+
+    df = load_cell(src, cells[0])
+    # cycle number is parsed back out of the filename; without it the segments
+    # concatenate into one undifferentiated block
+    assert df["cycle_index"].notna().all()
+    assert df["cycle_index"].nunique() > 50
+    assert set(df["segment"].unique()) == {"C1ch", "C1dc", "OCVch", "OCVdc"}
+
+
 def test_tier_t_is_protected_from_attack_simulation(src):
     """The quarantine that keeps the M4 result from being circular."""
     cell = list_cells(src, "CALCE_OCV")[0]

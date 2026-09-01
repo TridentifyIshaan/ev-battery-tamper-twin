@@ -32,6 +32,14 @@ CANONICAL_COLUMNS = [
     "cycle_index",    # integer cycle number
 ]
 
+#: Channels only some labs record. Absent from CANONICAL_COLUMNS because most
+#: datasets cannot supply them; adapters append them when the capability flag
+#: says the data is there. Guard on `Capabilities`, never on column presence.
+OPTIONAL_COLUMNS = [
+    "expansion_mm",       # Michigan Expansion: cell thickness change
+    "ambient_C",          # separate from cell temperature where both exist
+]
+
 
 @dataclass(frozen=True)
 class Capabilities:
@@ -46,6 +54,7 @@ class Capabilities:
     measured_ir: bool = False
     eis: bool = False
     dynamic_load: bool = False   # drive cycle / random walk rather than CC-CV
+    expansion: bool = False      # mechanical swelling, Michigan Expansion only
 
 
 @dataclass(frozen=True)
