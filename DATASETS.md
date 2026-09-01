@@ -794,3 +794,10 @@ deliver, and that Tier T data cannot reach the attack simulator.
 | SNL NMC | discharges to a **1.999 V cut-off** | a generic 2.0 V floor flags ~20 k legitimate points; use per-set bands |
 | All Battery Archive | 64 rows of 76.7 M outside physical voltage bands | 0.00008 %, isolated sensor glitches |
 | `Farasis`, `NASA_AGING`, `NASA_RANDOM` | map neither `capacity_Ah` nor `cycle_index` | cannot be fingerprinted, so duplicate checks involving them return *inconclusive*; mapping those columns is the top loader follow-up |
+| RWTH `sanyo 002` EIS sweep `EIS00001` | **failed to convert**: left as a 0-byte `.zip` stub instead of a Parquet file | harmless — `RWTH_EIS` globs `*EIS*.parquet`, so it is never read. One sweep lost of 574; cell 002 keeps `EIS00002`–`EIS00009` at the same timestamp. Re-convert from the RWTH source release to recover it. |
+
+**On the lone `.zip` inside `Datasets/`.** `Rohdaten/` holds 2 217 files: 2 216 Parquet and one
+`.zip`. That zip is **0 bytes** — there is nothing inside it to extract. Every other cell has
+sweeps `EIS00001`–`EIS00009` as Parquet; `sanyo 002` is missing only `EIS00001`, which is
+exactly this stub. It is the only zero-byte file in the corpus. It does not need unzipping,
+and it will not cause trouble on Kaggle, but it is a broken artefact rather than data.
