@@ -1,7 +1,7 @@
 # EV-Battery-Framework
 
 A Secure and Explainable AI Framework for Intelligent Battery Diagnostics and Predictive
-Analytics in Electric Vehicles
+Analytics in Electric Vehicles.
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — system design: the physics/chemistry model, the
   data-driven model, their fusion, and the two explainability layers.
