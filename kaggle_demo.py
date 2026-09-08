@@ -69,5 +69,5 @@ def run_tier_f_simulation(kaggle_dataset_path: str):
 
 if __name__ == "__main__":
     # The datapath you provided for your Kaggle notebook
-    KAGGLE_PATH = "/kaggle/input/datasets/ishaanfinity/ev-battery"
+    KAGGLE_PATH = "/kaggle/input/ev-battery"
     run_tier_f_simulation(KAGGLE_PATH)
