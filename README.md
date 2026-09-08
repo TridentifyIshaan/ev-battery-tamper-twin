@@ -7,6 +7,8 @@ Analytics in Electric Vehicles.
   data-driven model, their fusion, and the two explainability layers.
 - **[DATASETS.md](DATASETS.md)** — the 14-dataset corpus, what each one is for, and which
   component it feeds.
+- **[ATTACK-SIMULATOR.md](ATTACK-SIMULATOR.md)** — the data-corruption harness: the ten
+  attack families, the Tier F quarantine, and how the labelled corpus is built.
 
 ## Loader quickstart
 
