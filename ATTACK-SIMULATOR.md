@@ -2,9 +2,9 @@
 
 How the data-corruption harness works, one piece at a time.
 
-This document covers **`src/battery_loader/attacks.py` (746 lines)**,
+This document covers **`src/battery_loader/attacks.py`**,
 **`notebooks/attack_simulation_tier_f.ipynb` (30 cells)**, and
-**`tests/test_attacks.py` (35 tests)**.
+**`tests/test_attacks.py` (39 tests)**.
 
 Companion documents: [ARCHITECTURE.md](ARCHITECTURE.md) says *why* the simulator exists and
 where M4 sits, [DATASETS.md](DATASETS.md) says what is in Tier F, and
@@ -133,13 +133,18 @@ table.
 
 ### `AttackFamily` — ten kinds of forgery
 
-The ARCHITECTURE.md table lists seven. This expands them to ten, because two of the rows
+The ARCHITECTURE.md table lists seven. This expands them to eleven, because two of the rows
 cover behaviours that look nothing alike on the wire:
 
 - **False Data Injection** splits into `BIAS`, `RAMP` and `SCALING`. They leave different
   temporal signatures, and M4 is expected to tell them apart.
 - **Dropout / stuck-at** splits into `DROPOUT` and `STUCK_AT`. A blanked channel and a
   frozen channel are different failures with different fixes.
+
+And one family is not in that table at all. `NOISE` came from `src/corruption/`, an earlier
+parallel implementation of this same idea that lived in the repo for a while; it was the one
+thing that module had which this one did not, so it was ported over before the module was
+removed.
 
 ### `Verdict` — the label each family carries
 
@@ -200,7 +205,7 @@ section 7.
 
 ---
 
-## 5. The ten families
+## 5. The eleven families
 
 | Family | What it does | Verdict |
 |---|---|---|
@@ -208,6 +213,7 @@ section 7.
 | `ramp` | adds a linear ramp, 0 → full offset | injected |
 | `scaling` | multiplies the reading by a gain, `x * (1 + m)` | injected |
 | `drift` | adds a **sqrt-shaped** ramp — the shape real SEI degradation has | sensor_fault |
+| `noise` | adds zero-mean Gaussian noise — a sensor losing precision | sensor_fault |
 | `replay` | pastes an earlier healthy stretch of the same cell over the window | injected |
 | `spoof` | fabricates a fault that is not happening | injected |
 | `mask` | hides a real fault by smoothing the evidence away | injected |
@@ -215,7 +221,7 @@ section 7.
 | `stuck_at` | freezes a contiguous segment at one value | sensor_fault |
 | `coordinated` | scales V and I together so `V/I` survives | injected |
 
-Four of them are worth explaining properly.
+Five of them are worth explaining properly.
 
 ### `drift` — the one built to be mistaken for ageing
 
@@ -231,6 +237,23 @@ real cells*, so the detector cannot fall back on "no real physical process looks
 A test asserts drift is monotone and that it reaches over 45 % of its final value in the
 first quarter of the window — which a straight line does not. Without that curvature, `drift`
 and `ramp` would be the same family and the hardest case would not be represented at all.
+
+### `noise` — the one that does not move the mean
+
+Every other additive family shifts the signal somewhere it should not be. This one leaves
+the mean exactly where it was and only widens the spread, so the checks that catch a bias —
+"is this reading plausible", "does it agree with the other channels on average" — all pass.
+What breaks instead is sample-to-sample smoothness, which is a different detector entirely.
+
+Two consequences worth knowing, both pinned by tests:
+
+- **Window spread barely moves.** Variances add, so noise at 0.5 spreads on top of a load
+  profile that already dominates raises the window's std by about 6 %. `v_std` is a poor
+  detector here; roughness (`dv_max`) is the one that works.
+- **`delta_*` is about 3× the magnitude, not equal to it.** The manifest records the largest
+  excursion, and the largest of ~500 zero-mean draws lands about three standard deviations
+  out. This is the one family where the recorded delta is not a direct read of the applied
+  offset.
 
 ### `replay` — real data, wrong time
 
@@ -315,7 +338,7 @@ would accept for a moment.
 
 | Group | Families | `magnitude` is | Sweep from `[0.25 … 4.0]` |
 |---|---|---|---|
-| spread | `bias`, `ramp`, `drift`, `spoof` | multiples of the channel's robust spread | `0.25 … 4.0` unchanged |
+| spread | `bias`, `ramp`, `drift`, `noise`, `spoof` | multiples of the channel's robust spread | `0.25 … 4.0` unchanged |
 | gain | `scaling`, `coordinated` | fractional gain error | `m / 20` → `0.0125 … 0.2` |
 | fraction | `mask`, `dropout`, `stuck_at` | fraction of the window affected | `m / max(m)` → `0.0625 … 1.0` |
 
@@ -430,7 +453,7 @@ otherwise.
 |---|---|
 | 1 | Locates `battery_loader` and the corpus, and **prints what it resolved to** |
 | 2 | Tier F inventory: cell counts, per-channel coverage, per-channel scale |
-| 3 | All ten families plotted on one window of XJTU Batch-5 |
+| 3 | All eleven families plotted on one window of XJTU Batch-5 |
 | — | The coordinated attack in numbers: `V/I` unchanged, charge throughput moved |
 | 4 | The Tier T guard, demonstrated firing |
 | 5 | Builds the corpus, one Parquet shard per cell |
@@ -479,11 +502,11 @@ ones M1's physics constraints have to earn their place on.
 
 ## 10. The tests
 
-`tests/test_attacks.py` — 35 tests. They pull in two opposite directions, deliberately:
+`tests/test_attacks.py` — 39 tests. They pull in two opposite directions, deliberately:
 
 **The attacks must actually change the data.** An injection that quietly does nothing still
 gets a "corrupted" label, and a detector trained on that corpus learns to call clean data
-corrupted. `test_every_family_changes_the_data` is parametrised over all ten.
+corrupted. `test_every_family_changes_the_data` is parametrised over all eleven.
 
 **The attacks must stay plausible.** An injection that leaves the cell's observed envelope is
 caught by a range check for free, and reporting that inflates every number.

@@ -66,12 +66,13 @@ cells = tier_f_cells(src)                       # CALCE_DYNAMIC, NASA_RANDOM, XJ
 samples, manifest = build_corpus(src, cells, default_plan())
 ```
 
-Ten attack families, expanded from the seven rows of the ARCHITECTURE.md table:
+Eleven attack families, expanded from the seven rows of the ARCHITECTURE.md table:
 
 | Family | What it does | Labelled |
 |---|---|---|
 | `bias` / `ramp` / `scaling` | false data injection: constant, linear, gain error | injected |
 | `drift` | slow sqrt-shaped accumulation, shaped like real degradation | sensor_fault |
+| `noise` | zero-mean Gaussian noise — a sensor losing precision | sensor_fault |
 | `replay` | an earlier healthy window of the same cell, pasted over | injected |
 | `spoof` | a fabricated fault: voltage sags, temperature rises, current does not | injected |
 | `mask` | hides a genuine fault by smoothing the evidence away | injected |
@@ -90,6 +91,8 @@ actually delivered, in physical units, which is what a results table should repo
 runs the whole sweep on Kaggle: inventory, a visual catalogue of all ten families, the
 corpus build, and a deliberately crude six-statistic detector whose only job is to show the
 corpus is not trivially separable.
+
+Full walkthrough: **[ATTACK-SIMULATOR.md](ATTACK-SIMULATOR.md)**.
 
 ### Running on Kaggle
 

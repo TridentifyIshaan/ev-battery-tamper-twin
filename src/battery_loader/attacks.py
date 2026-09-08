@@ -32,6 +32,7 @@ What `magnitude` means, per family:
 | `bias`        | offset, in robust spreads                         |
 | `ramp`        | final offset of a linear ramp, in robust spreads   |
 | `drift`       | final offset of a sqrt-shaped ramp, in spreads    |
+| `noise`       | standard deviation of added noise, in spreads     |
 | `scaling`     | fractional gain error (0.02 = a 2 % gain error)   |
 | `spoof`       | amplitude of the fabricated fault, in spreads     |
 | `mask`        | fraction of the real deviation suppressed, 0..1   |
@@ -76,6 +77,7 @@ class AttackFamily(str, Enum):
     RAMP = "ramp"
     SCALING = "scaling"
     DRIFT = "drift"
+    NOISE = "noise"
     REPLAY = "replay"
     SPOOF = "spoof"
     MASK = "mask"
@@ -107,6 +109,7 @@ VERDICT_OF: dict[AttackFamily, Verdict] = {
     AttackFamily.RAMP: Verdict.INJECTED,
     AttackFamily.SCALING: Verdict.INJECTED,
     AttackFamily.DRIFT: Verdict.SENSOR_FAULT,
+    AttackFamily.NOISE: Verdict.SENSOR_FAULT,
     AttackFamily.REPLAY: Verdict.INJECTED,
     AttackFamily.SPOOF: Verdict.INJECTED,
     AttackFamily.MASK: Verdict.INJECTED,
@@ -339,6 +342,28 @@ def _apply_scaling(win: pd.DataFrame, spec: AttackSpec, channels: Sequence[str],
     return np.ones(len(win), dtype=bool)
 
 
+def _apply_noise(win: pd.DataFrame, spec: AttackSpec, channels: Sequence[str],
+                 stats: CellStats, rng: np.random.Generator) -> np.ndarray:
+    """Add zero-mean Gaussian noise - a sensor losing precision.
+
+    The odd one out among the additive families, and deliberately so. Every
+    other one shifts the signal somewhere it should not be; this one leaves the
+    mean exactly where it was and only widens the spread. So the checks that
+    catch a bias - "is this reading plausible", "does it agree with the other
+    channels on average" - all pass, and what breaks instead is sample-to-sample
+    smoothness, which is a different detector entirely.
+
+    Being zero-mean also means the delivered `delta_*` is roughly 3x the
+    magnitude rather than equal to it: the manifest records the largest excursion,
+    and the largest of ~500 draws lands about three standard deviations out.
+    """
+    n = len(win)
+    for c in channels:
+        sd = spec.magnitude * stats.scale[c]
+        win[c] = win[c].to_numpy(dtype="float64") + rng.normal(0.0, sd, n)
+    return np.ones(n, dtype=bool)
+
+
 def _apply_replay(df: pd.DataFrame, win_out: pd.DataFrame, window: Window,
                   spec: AttackSpec, channels: Sequence[str],
                   rng: np.random.Generator) -> np.ndarray:
@@ -495,6 +520,8 @@ def inject(df: pd.DataFrame, window: Window, spec: AttackSpec,
         mask = _apply_additive(corrupted, spec, channels, stats, sign)
     elif spec.family is AttackFamily.SCALING:
         mask = _apply_scaling(corrupted, spec, channels, sign)
+    elif spec.family is AttackFamily.NOISE:
+        mask = _apply_noise(corrupted, spec, channels, stats, rng)
     elif spec.family is AttackFamily.REPLAY:
         mask = _apply_replay(df, corrupted, window, spec, channels, rng)
     elif spec.family is AttackFamily.SPOOF:
@@ -606,6 +633,7 @@ def default_plan(magnitudes: Sequence[float] | None = None) -> list[AttackSpec]:
         (AttackFamily.SCALING, (i,)),
         (AttackFamily.DRIFT, (v,)),
         (AttackFamily.DRIFT, (t,)),
+        (AttackFamily.NOISE, (v,)),
         (AttackFamily.REPLAY, (v, i, t)),
         (AttackFamily.SPOOF, (v, t)),
         (AttackFamily.MASK, (v,)),

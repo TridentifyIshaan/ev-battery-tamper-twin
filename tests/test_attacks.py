@@ -153,6 +153,7 @@ def test_sampling_degrades_gracefully(rng):
     (AttackFamily.RAMP, ("voltage_V",), 2.0),
     (AttackFamily.DRIFT, ("temperature_C",), 2.0),
     (AttackFamily.SCALING, ("current_A",), 0.2),
+    (AttackFamily.NOISE, ("current_A",), 1.0),
     (AttackFamily.REPLAY, ATTACKABLE_CHANNELS, float("nan")),
     (AttackFamily.SPOOF, ("voltage_V", "temperature_C"), 3.0),
     (AttackFamily.MASK, ("voltage_V",), 1.0),
@@ -208,6 +209,42 @@ def test_drift_is_monotone_and_curved(clean, rng):
     # sqrt reaches its half-way point at a quarter of the window; a line does
     # not, and that curvature is the only thing separating the two families.
     assert d[len(d) // 4] > 0.45 * d[-1]
+
+
+def test_noise_widens_the_spread_without_moving_the_mean(clean, rng):
+    """A noisy sensor is not a biased one.
+
+    This is what separates `noise` from every other additive family: the mean
+    stays put, so the plausibility and cross-channel-average checks that catch a
+    bias all pass here. Only sample-to-sample smoothness gives it away.
+    """
+    spec = AttackSpec(AttackFamily.NOISE, ("voltage_V",), magnitude=0.5,
+                      respect_limits=False)
+    inj = inject(clean, WINDOW, spec, rng)
+    a, b = inj.clean["voltage_V"], inj.corrupted["voltage_V"]
+    scale = robust_scale(clean["voltage_V"])
+
+    assert abs(b.mean() - a.mean()) < 0.2 * scale, "noise moved the mean"
+
+    # Variances add, so the window's spread grows by far less than the noise
+    # itself: at 0.5 spreads on top of a load profile that already dominates,
+    # std moves about 6 %. Worth pinning, because it means `v_std` is a poor
+    # detector for this family and roughness is the one that works.
+    expected = np.hypot(a.std(), 0.5 * scale)
+    assert np.isclose(b.std(), expected, rtol=0.2)
+
+    rough_before = np.abs(np.diff(a)).mean()
+    rough_after = np.abs(np.diff(b)).mean()
+    assert rough_after > 2 * rough_before, "noise left the signal as smooth"
+
+
+def test_noise_magnitude_is_a_standard_deviation_in_spreads(clean, rng):
+    spec = AttackSpec(AttackFamily.NOISE, ("voltage_V",), magnitude=0.5,
+                      respect_limits=False)
+    inj = inject(clean, WINDOW, spec, rng)
+    delta = (inj.corrupted["voltage_V"] - inj.clean["voltage_V"]).to_numpy()
+    expected = 0.5 * robust_scale(clean["voltage_V"])
+    assert np.isclose(delta.std(), expected, rtol=0.15)
 
 
 def test_mask_suppresses_real_variation(clean, rng):
@@ -372,6 +409,16 @@ def test_default_plan_keeps_gain_errors_realistic():
         if s.family in {AttackFamily.MASK, AttackFamily.DROPOUT,
                         AttackFamily.STUCK_AT}:
             assert 0 < s.magnitude <= 1.0
+
+
+def test_noise_is_labelled_a_sensor_fault():
+    """Precision loss is what failing hardware looks like, not falsification.
+
+    It sits with drift, dropout and stuck-at for the same reason those three do:
+    an attacker who wants to hide picks the failure mode a maintenance log would
+    shrug at.
+    """
+    assert AttackSpec(AttackFamily.NOISE).verdict is Verdict.SENSOR_FAULT
 
 
 def test_verdict_never_claims_genuine():
