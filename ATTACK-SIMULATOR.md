@@ -3,7 +3,7 @@
 How the data-corruption harness works, one piece at a time.
 
 This document covers **`src/battery_loader/attacks.py`**,
-**`notebooks/attack_simulation_tier_f.ipynb` (30 cells)**, and
+**`notebooks/attack_simulation_tier_f.ipynb`**, and
 **`tests/test_attacks.py` (39 tests)**.
 
 Companion documents: [ARCHITECTURE.md](ARCHITECTURE.md) says *why* the simulator exists and
@@ -390,11 +390,15 @@ post = np.clip(pre, stats.lo[c], stats.hi[c])
 clipped = max(clipped, float(np.mean(~np.isclose(pre, post))))
 ```
 
-On a test run, `bias` clipped 31 % of its samples and its detection rate *fell* at high
-magnitude — past a point, the injection is mostly saturation. Without `clipped_frac` that
-would be invisible. The fix is not to turn `respect_limits` off, which just makes the attack
-out-of-range and even more trivially caught; it is to restrict windows to stretches away
-from the envelope edge, which is what a competent adversary would do anyway.
+This matters more than it sounds. On a run over drive-cycle data, `bias` at the top of the
+sweep clipped most of its samples — meaning the "668 mV bias" row in the report is really
+describing a channel that spent much of the window pinned to the cell's maximum, which is
+not the same attack at all. Without `clipped_frac` in the manifest, that row and an honest
+668 mV bias look identical.
+
+The fix is not to turn `respect_limits` off, which just puts the data out of range; it is to
+draw windows from stretches that sit away from the envelope edge, which is what a competent
+adversary would do anyway.
 
 ### Windows must not overlap
 
@@ -457,12 +461,16 @@ otherwise.
 | — | The coordinated attack in numbers: `V/I` unchanged, charge throughput moved |
 | 4 | The Tier T guard, demonstrated firing |
 | 5 | Builds the corpus, one Parquet shard per cell |
-| 6 | Checks pairing, counts no-ops, reports delivered magnitude in mV and °C |
-| 7 | A crude six-statistic detector — see below |
-| 8 | How to read the result, and what is missing |
+| 6 | Integrity checks: Tier F only, every attack paired, windows uniform |
+| 7 | The corruption report — what was done and what it actually moved |
+| 8 | What the output files contain, and the two properties this corpus lacks |
 
 Outputs land in `/kaggle/working/attack_corpus/`: `samples/*.parquet`,
-`manifest.parquet`, `detector_baseline.parquet`.
+`manifest.parquet`, `corruption_report.md` and `corruption_report.parquet`.
+
+**Detection is out of scope for this notebook.** It corrupts and it reports; no detector is
+built or evaluated. That is the next step, and it needs M1 calibrated and Tier C cut into
+windows first.
 
 Two things to check on the first run. The corpus path printed in cell 3 must match your
 actual Kaggle mount — `CORPUS_HINTS` covers the common ones and then falls back to searching
@@ -470,35 +478,30 @@ actual Kaggle mount — `CORPUS_HINTS` covers the common ones and then falls bac
 notebook needs `battery_loader`: it searches the mounts and the working directory first, then
 falls back to cloning the repo, which requires internet enabled on the notebook.
 
-### Section 7 is a sanity check, not M4
+### Section 7 — the corruption report
 
-M4 is a classifier over M1's consistency vector, `r_A` vs `r_B`, and a VAE reconstruction
-term. None of that exists yet. Section 7 is six cheap statistics per window, thresholded
-against clean windows from the same dataset, and it answers exactly one question:
+The deliverable alongside the data. Three tables:
 
-> Is this corpus trivially separable?
+**What was produced** — windows by family and by dataset. A zero in that crosstab is
+informative rather than a gap: CALCE has no temperature, so its thermal families produce
+nothing. `iter_injections` skips a spec whose channels the cell does not carry *before*
+`inject` sees it, so no window is emitted at all. An unchanged window carrying an "attacked"
+label would be a mislabelled clean window, which is worse than a missing row.
 
-If a six-statistic rule already catches everything, the corpus is too easy and the eventual
-M4 numbers mean nothing.
+**What actually changed** — per family and magnitude, the median largest change in
+millivolts, milliamps and degrees, plus `altered_pct` and `clipped_pct`. Both measures are
+needed: `delta_*` is zero or undefined for `dropout` (the samples are NaN, so there is no
+difference to take), and `altered_pct` is meaningless for `bias` (every sample is touched at
+every magnitude). Showing both for every family means no row needs a footnote.
 
-**The detector deliberately does not see the clean twin.** This is worth stating because
-getting it wrong is easy and the failure is silent — the first version of this notebook did
-get it wrong. Comparing each window against its own pair gives a *perfect* detector at every
-magnitude, because the difference is exactly zero for clean windows and non-zero for every
-attack. It measures nothing, since no deployed detector has the uncorrupted version of the
-data it is judging. The pairing exists to score M6, not to feed M4.
+**Requested versus delivered** — the two ways those come apart. A family that never ran
+because the channel was absent, and an injection that saturated against the cell's own
+envelope.
 
-Thresholds use a robust z-score (median / MAD) rather than an extreme percentile. With a few
-hundred clean windows a 99.5th percentile is essentially the sample maximum, so half the
-held-out clean windows land outside it and the reported false-positive rate becomes an
-artefact of the fit size. Fitting on half the clean windows and measuring on the other half
-makes the false-positive rate out-of-sample.
-
-**What a healthy result looks like:** the additive families climb with magnitude, while
-`replay`, `mask` and `coordinated` stay near the false-positive floor. Those three are the
-ones M1's physics constraints have to earn their place on.
-
----
+The section also writes `corruption_report.md` into the output directory. A results table
+that exists only in a notebook output cell is one nobody can cite. It is formatted by hand
+rather than with `DataFrame.to_markdown`, which needs the optional `tabulate` package —
+one less thing to fail on a fresh environment.
 
 ## 10. The tests
 
@@ -553,6 +556,10 @@ Tier C, V and X are all currently attackable. That is the right default for the 
 experiment described in section 5, but it is presently permitted by omission rather than by
 decision — worth making explicit before someone runs a sweep over "all datasets" and quietly
 poisons the control set.
+
+**Nothing here detects anything.** This step corrupts and reports. Building a detector
+needs M1 calibrated on Tier T to supply the consistency vector, and Tier C windowed to
+supply the `genuine` class; neither exists yet.
 
 **Every attack is simulated.** No real attack data exists in this corpus, and none exists
 publicly. This is standard practice in the FDI literature, and it is still a limitation that

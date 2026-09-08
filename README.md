@@ -88,9 +88,10 @@ also carries `delta_voltage_V`, `delta_current_A` and `delta_temperature_C`: the
 actually delivered, in physical units, which is what a results table should report.
 
 **[notebooks/attack_simulation_tier_f.ipynb](notebooks/attack_simulation_tier_f.ipynb)**
-runs the whole sweep on Kaggle: inventory, a visual catalogue of all ten families, the
-corpus build, and a deliberately crude six-statistic detector whose only job is to show the
-corpus is not trivially separable.
+runs the whole sweep on Kaggle: inventory, a visual catalogue of all eleven families, the
+corpus build, and a report of what was actually done — delivered change per family in mV,
+mA and °C, written out as `corruption_report.md` beside the data. It corrupts and reports;
+detection is a later step.
 
 Full walkthrough: **[ATTACK-SIMULATOR.md](ATTACK-SIMULATOR.md)**.
 
