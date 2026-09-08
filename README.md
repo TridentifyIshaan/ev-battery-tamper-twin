@@ -47,6 +47,48 @@ assert_attackable(df)   # raises PermissionError on Tier T (calibration) data
 | **C** | genuine degradation, must not be flagged | SDU, RWTH |
 | **X** | chemistry transfer | NAion, ZNion |
 
+## Attack simulator
+
+The data-corruption harness that produces M4's labelled training pairs. It runs on Tier F
+only — `inject()` raises `PermissionError` on calibration data, because a physics model
+calibrated on our own injections would be checking the stream it was fitted to.
+
+```python
+from battery_loader import (
+    DataSource, AttackFamily, AttackSpec, Window, build_corpus,
+    default_plan, inject, tier_f_cells,
+)
+
+src = DataSource.auto()
+cells = tier_f_cells(src)                       # CALCE_DYNAMIC, NASA_RANDOM, XJTU Batch-5
+samples, manifest = build_corpus(src, cells, default_plan())
+```
+
+Ten attack families, expanded from the seven rows of the ARCHITECTURE.md table:
+
+| Family | What it does | Labelled |
+|---|---|---|
+| `bias` / `ramp` / `scaling` | false data injection: constant, linear, gain error | injected |
+| `drift` | slow sqrt-shaped accumulation, shaped like real degradation | sensor_fault |
+| `replay` | an earlier healthy window of the same cell, pasted over | injected |
+| `spoof` | a fabricated fault: voltage sags, temperature rises, current does not | injected |
+| `mask` | hides a genuine fault by smoothing the evidence away | injected |
+| `dropout` / `stuck_at` | blanked or frozen channel | sensor_fault |
+| `coordinated` | V and I scaled together so `V/I` is preserved — the strongest adversary | injected |
+
+Every corrupted window is emitted beside the untouched window it came from under a shared
+`pair_id`, which is what M6's reconstruction error is scored against.
+
+**Magnitude is recorded twice.** `magnitude` is dimensionless — multiples of the channel's
+own robust spread — so one sweep means the same thing across three datasets. The manifest
+also carries `delta_voltage_V`, `delta_current_A` and `delta_temperature_C`: the change
+actually delivered, in physical units, which is what a results table should report.
+
+**[notebooks/attack_simulation_tier_f.ipynb](notebooks/attack_simulation_tier_f.ipynb)**
+runs the whole sweep on Kaggle: inventory, a visual catalogue of all ten families, the
+corpus build, and a deliberately crude six-statistic detector whose only job is to show the
+corpus is not trivially separable.
+
 ### Running on Kaggle
 
 `DataSource.auto()` finds the corpus without configuration — it checks `/kaggle/input/*/Datasets`
@@ -76,4 +118,14 @@ holds, and that derived features match values the labs computed themselves.
 - Created **`battery_loader` package** — loads all 17 dataset views into one canonical schema in SI units
 - Created **Test suite** — 72 tests covering units, schemas, trust-tier enforcement and feature validation
 
-**Next:** `features.py` — SOC, SOH, capacity fade, IR growth, dQ/dV
+### Week 6
+
+- Created **`attacks.py`** — the attack simulator: ten families, magnitude sweep, paired
+  clean/corrupted output, Tier T quarantine enforced inside `inject()`
+- Created **`notebooks/attack_simulation_tier_f.ipynb`** — builds the labelled corruption
+  corpus on Kaggle from CALCE dynamic, NASA #11 and XJTU Batch-5
+- Fixed **XJTU `time_s`** — was unmapped and all-NaN; `relative_time_min` is now converted
+  to seconds, which the time-shaped attacks need
+
+**Next:** `features.py` — SOC, SOH, capacity fade, IR growth, dQ/dV; then the same window
+extraction over Tier C, unattacked, to supply M4's `genuine` class.

@@ -17,6 +17,7 @@ from .schema import Capabilities, TrustTier
 
 MA_TO_A = 1e-3
 MAH_TO_AH = 1e-3
+MIN_TO_S = 60.0
 
 
 @dataclass(frozen=True)
@@ -107,12 +108,19 @@ _reg(DatasetSpec(
     adapter="generic",
     cell_glob="Datasets/XJTU/Batch-*/*/data.parquet",
     columns={
+        "time_s": "relative_time_min",
         "voltage_V": "voltage_V",
         "current_A": "current_A",
         "temperature_C": "temperature_C",
         "capacity_Ah": "capacity_Ah",
     },
-    notes="Batch-5 (RW_battery-*) is random walk and is treated as Tier F.",
+    scale={"time_s": MIN_TO_S},
+    notes=(
+        "Batch-5 (RW_battery-*) is random walk and is treated as Tier F. "
+        "Time is recorded in minutes as relative_time_min; there is no cycle "
+        "column, so cycle_index is NaN and segmentation has to come from the "
+        "current sign."
+    ),
 ))
 
 _reg(DatasetSpec(

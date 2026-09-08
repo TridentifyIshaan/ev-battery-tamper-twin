@@ -287,6 +287,16 @@ Attack strength is swept, and detection rate reported as a function of injection
 The evaluation must include an **adaptive adversary** with knowledge of M1's constraints —
 that is the honest test, and reviewers will ask for it.
 
+**Implemented** in `src/battery_loader/attacks.py`, driven by
+`notebooks/attack_simulation_tier_f.ipynb`. The adaptive adversary is the `coordinated`
+family: it scales V and I by the same gain, so the apparent ohmic resistance `V/I` is
+unchanged and Joule heating still scales as `I²`, leaving an Ohm's-law check and a thermal
+residual check with nothing to find. What it cannot preserve is coulomb counting — charge
+throughput moves with the gain while the capacity trajectory and the OCV–SOC curve, both
+reachable only through quarantined Tier T data, do not. How small a gain M4 can still catch
+through that one surviving inconsistency is the headline number the simulator exists to
+produce.
+
 ---
 
 ## 4. Evaluation plan
