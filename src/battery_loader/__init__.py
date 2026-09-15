@@ -15,12 +15,25 @@ from .attacks import (
     Verdict, Window, build_corpus, default_plan, inject, iter_injections,
     sample_windows, tier_f_cells,
 )
+from .features import (
+    compute_dq_dv, compute_energy_throughput, compute_gradients,
+    compute_internal_resistance, compute_soc, compute_soh_and_fade,
+    extract_features,
+)
 from .loader import (
     CANONICAL_COLUMNS, DATASETS, CellRef, DataSource, TrustTier,
     assert_attackable, iter_cells, list_cells, load_cell, spec,
 )
+from .models_m2 import (
+    DatasetSplits, evaluate_regression_metrics, extract_window_tabular_features,
+    make_cell_splits,
+)
+from .physics_m1 import (
+    ConsistencyVector, ECMParams, KineticsParams, M1Model, ThermalParams,
+    evaluate_m1_consistency,
+)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
     "CANONICAL_COLUMNS", "DATASETS", "CellRef", "DataSource", "TrustTier",
     "assert_attackable", "iter_cells", "list_cells", "load_cell", "spec",
@@ -28,4 +41,14 @@ __all__ = [
     "ATTACKABLE_CHANNELS", "TIER_F_DATASETS", "AttackFamily", "AttackSpec",
     "Injection", "Verdict", "Window", "build_corpus", "default_plan",
     "inject", "iter_injections", "sample_windows", "tier_f_cells",
+    # feature engineering
+    "compute_soc", "compute_soh_and_fade", "compute_internal_resistance",
+    "compute_gradients", "compute_energy_throughput", "compute_dq_dv",
+    "extract_features",
+    # M1 physics and consistency
+    "ECMParams", "ThermalParams", "KineticsParams", "M1Model",
+    "ConsistencyVector", "evaluate_m1_consistency",
+    # M2 data-driven models and splitting
+    "DatasetSplits", "make_cell_splits", "extract_window_tabular_features",
+    "evaluate_regression_metrics",
 ]

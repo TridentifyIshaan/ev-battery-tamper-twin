@@ -9,6 +9,8 @@ Analytics in Electric Vehicles.
   component it feeds.
 - **[ATTACK-SIMULATOR.md](ATTACK-SIMULATOR.md)** — the data-corruption harness: the ten
   attack families, the Tier F quarantine, and how the labelled corpus is built.
+- **[WEEK-8.md](WEEK-8.md)** — Week 8 implementation: feature engineering, Tier C harvesting,
+  M1 physics calibration, and M2 baseline bake-off.
 
 ## Loader quickstart
 
@@ -133,5 +135,9 @@ holds, and that derived features match values the labs computed themselves.
 - Fixed **XJTU `time_s`** — was unmapped and all-NaN; `relative_time_min` is now converted
   to seconds, which the time-shaped attacks need
 
-**Next:** `features.py` — SOC, SOH, capacity fade, IR growth, dQ/dV; then the same window
-extraction over Tier C, unattacked, to supply M4's `genuine` class.
+### Week 8
+- Created **`WEEK-8.md`** — comprehensive technical specification and Kaggle notebook design
+  for feature engineering (`features.py`), Tier C genuine degradation harvesting, M1 physics
+  calibration (2RC ECM, lumped thermal, Arrhenius kinetics), and M2 baseline bake-off.
+- Specifying four turnkey Jupyter notebooks (`02_features_and_tier_c_corpus.ipynb`,
+  `03_m1_physics_calibration.ipynb`, `04_m2_baseline_bakeoff.ipynb`) for Kaggle cloud execution.
