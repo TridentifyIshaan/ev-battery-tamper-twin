@@ -5,7 +5,8 @@ Datasets.zip
 *.zip
 
 # Reference papers - third-party copyrighted material, not ours to redistribute.
-Ref Docs/
+Ref Docs/*
+!Ref Docs/*.md
 
 # Data formats that should never be committed
 *.parquet
