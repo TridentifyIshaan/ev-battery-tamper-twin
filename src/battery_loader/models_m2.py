@@ -15,6 +15,7 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
+from .attacks import sample_windows
 from .schema import CellRef, TrustTier
 
 
@@ -181,4 +182,5 @@ __all__ = [
     "make_cell_splits",
     "extract_window_tabular_features",
     "evaluate_regression_metrics",
+    "sample_windows",
 ]
