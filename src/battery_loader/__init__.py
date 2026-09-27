@@ -25,7 +25,25 @@ from .loader import (
     assert_attackable, iter_cells, list_cells, load_cell, spec,
 )
 from .models_m2 import (
-    DatasetSplits, evaluate_regression_metrics, extract_window_tabular_features,
+    BiLSTMAttention,
+    CANONICAL_CHANNELS,
+    ChannelNormalizer,
+    DatasetSplits,
+    DenseRegressionHead,
+    GaussianNLLLoss,
+    M2Trainer,
+    MambaSSM,
+    NormalizerStats,
+    StreamingTelemetryDataset,
+    TelemetryWindowDataset,
+    TemporalConvNet,
+    TrainingHistory,
+    auto_device,
+    evaluate_regression_metrics,
+    evaluate_sequence_model,
+    extract_raw_channel_matrix,
+    extract_window_tabular_features,
+    get_current_rss_mb,
     make_cell_splits,
 )
 from .physics_m1 import (
@@ -33,7 +51,7 @@ from .physics_m1 import (
     evaluate_m1_consistency,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
     "CANONICAL_COLUMNS", "DATASETS", "CellRef", "DataSource", "TrustTier",
     "assert_attackable", "iter_cells", "list_cells", "load_cell", "spec",
@@ -48,7 +66,13 @@ __all__ = [
     # M1 physics and consistency
     "ECMParams", "ThermalParams", "KineticsParams", "M1Model",
     "ConsistencyVector", "evaluate_m1_consistency",
-    # M2 data-driven models and splitting
+    # M2 data-driven models and splitting (Phase I + Phase II)
     "DatasetSplits", "make_cell_splits", "extract_window_tabular_features",
     "evaluate_regression_metrics",
+    "CANONICAL_CHANNELS", "ChannelNormalizer", "NormalizerStats",
+    "extract_raw_channel_matrix", "TelemetryWindowDataset", "StreamingTelemetryDataset",
+    "DenseRegressionHead", "GaussianNLLLoss", "TemporalConvNet",
+    "BiLSTMAttention", "MambaSSM", "M2Trainer", "TrainingHistory",
+    "auto_device", "evaluate_sequence_model", "get_current_rss_mb",
 ]
+

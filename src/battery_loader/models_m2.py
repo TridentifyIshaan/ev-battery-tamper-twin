@@ -177,10 +177,58 @@ def evaluate_regression_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[
     }
 
 
+# --------------------------------------------------------------------------
+# Phase II Sequence and State-Space Model Exports
+# --------------------------------------------------------------------------
+from .sequence_dataset import (
+    CANONICAL_CHANNELS,
+    ChannelNormalizer,
+    NormalizerStats,
+    StreamingTelemetryDataset,
+    TelemetryWindowDataset,
+    extract_raw_channel_matrix,
+)
+from .sequence_models import (
+    BiLSTMAttention,
+    DenseRegressionHead,
+    GaussianNLLLoss,
+    MambaSSM,
+    TemporalConvNet,
+)
+from .training_m2 import (
+    M2Trainer,
+    TrainingHistory,
+    auto_device,
+    evaluate_sequence_model,
+    get_current_rss_mb,
+)
+
+
 __all__ = [
+    # Phase I Tabular & Splitting
     "DatasetSplits",
     "make_cell_splits",
     "extract_window_tabular_features",
     "evaluate_regression_metrics",
     "sample_windows",
+    # Phase II Streaming Datasets & Normalization
+    "CANONICAL_CHANNELS",
+    "ChannelNormalizer",
+    "NormalizerStats",
+    "extract_raw_channel_matrix",
+    "TelemetryWindowDataset",
+    "StreamingTelemetryDataset",
+    # Phase II Sequence & State-Space Models
+    "DenseRegressionHead",
+    "GaussianNLLLoss",
+    "TemporalConvNet",
+    "BiLSTMAttention",
+    "MambaSSM",
+    # Phase II Training & Evaluation
+    "M2Trainer",
+    "TrainingHistory",
+    "auto_device",
+    "evaluate_sequence_model",
+    "get_current_rss_mb",
 ]
+
