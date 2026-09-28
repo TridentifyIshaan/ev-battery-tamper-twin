@@ -69,7 +69,7 @@ EV-Battery-Framework/
 │   ├── test_models_m2.py                    # Anti-leakage splitting & tabular metrics tests
 │   └── test_deep_learning_m2.py             # Phase II streaming datasets & neural model tests
 ├── diagrams/                                # System Architecture & Specification Visuals
-│   ├── Architecture/                        # 11 SVG blueprints (M1-M6, pipeline, threat model)
+│   ├── Architecture/                        # 12 SVG blueprints (M1-M6, pipeline, threat model, repo flow)
 │   ├── Data Structure/                      # 7 PNG diagrams (trust tiers, capability matrix)
 │   └── Tests/                               # 4 PNG diagrams (schema funnels, test distribution)
 ├── outputs/                                 # Step 8: Execution Artifacts & Generated Reports
@@ -135,7 +135,7 @@ To reproduce, extend, or run the framework, modules must be executed in the foll
 31. **`tests/test_deep_learning_m2.py`**: Comprehensive test suite for PyTorch sequence datasets, TCN, Bi-LSTM, Mamba SSM forward/backward passes, and loss functions.
 
 #### Phase 8: System Architecture & Visual Documentation
-32. **`diagrams/Architecture/`**: 11 vector diagrams (SVG) detailing the 8-stage pipeline, M1-M6 subsystems, cloud infrastructure, and attack simulator.
+32. **`diagrams/Architecture/`**: 12 vector diagrams (SVG) detailing the 8-stage pipeline, repo architecture, M1-M6 subsystems, cloud infrastructure, and attack simulator.
 33. **`diagrams/Data Structure/`**: 7 structural diagrams (PNG) detailing corpus taxonomy, trust tiers (T, F, V, C, X), and capability matrices.
 34. **`diagrams/Tests/`**: 4 verification diagrams (PNG) illustrating schema normalization, adapter testing, and assertion distributions.
 35. **`outputs/`**: Designated destination directory for generated model weights, calibration parameter JSONs, evaluation metrics, and parity plots.
@@ -636,7 +636,7 @@ EV-Battery-Framework/
 │   ├── test_models_m2.py                    # Tabular splitting & quarantine tests
 │   └── test_deep_learning_m2.py             # Phase II TCN, Bi-LSTM, Mamba SSM tests
 ├── diagrams/                                # System Architecture & Verification Diagrams
-│   ├── Architecture/                        # 11 pipeline & subsystem vector diagrams (SVG)
+│   ├── Architecture/                        # 12 pipeline & subsystem vector diagrams (SVG)
 │   ├── Data Structure/                      # 7 corpus & trust tier diagrams (PNG)
 │   └── Tests/                               # 4 schema & test distribution diagrams (PNG)
 ├── outputs/                                 # Generated Reports & Model Checkpoints

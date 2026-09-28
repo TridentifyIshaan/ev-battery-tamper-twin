@@ -66,5 +66,5 @@
 <text x="758" y="750.5" font-size="14.5" fill="#b91c1c" font-style="italic">The critical evaluation number is not detection rate — it is the</text>
 <text x="758" y="773" font-size="14.5" fill="#b91c1c" font-style="italic">false-positive rate on genuine degradation. A detector that</text>
 <text x="758" y="795.5" font-size="14.5" fill="#b91c1c" font-style="italic">calls real ageing an attack is worse than no detector.</text>
-<text x="700" y="874" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="874" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in README.md</text>
 </svg>

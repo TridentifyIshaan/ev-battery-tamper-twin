@@ -11,7 +11,7 @@ class TrustTier(str, Enum):
     The physics model (M1) is only a valid trust anchor if the data that
     calibrates it never carries injected attacks. Enforcing that here, rather
     than by convention, is what keeps the security result from being circular.
-    See ARCHITECTURE.md section 1 and DATASETS.md section 1.
+    See README.md Section 4 ("The Two Independent Judges Principle") and Section 5 ("Universal Dataset Corpus & Strict Trust Tiers").
     """
 
     CALIBRATION = "T"   # calibrates M1. Quarantined from all attack simulation.

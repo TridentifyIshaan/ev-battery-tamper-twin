@@ -71,5 +71,5 @@
 <text x="758" y="658" font-size="14.5" fill="#7f1d1d">Retraining happens offline, on attested data, with sign-off.</text>
 <text x="758" y="680.5" font-size="14.5" fill="#b91c1c" font-style="italic">Unlike M1, M2 has a learned decision surface — and that surface</text>
 <text x="758" y="703" font-size="14.5" fill="#b91c1c" font-style="italic">is exactly what an adversarial input walks along.</text>
-<text x="700" y="759" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="759" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in README.md</text>
 </svg>

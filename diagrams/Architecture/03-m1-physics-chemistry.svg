@@ -79,5 +79,5 @@
 <text x="758" y="673.5" font-size="14.5" fill="#7f1d1d">estimate. What an attacker cannot do is shift M1's parameters.</text>
 <text x="758" y="696" font-size="14.5" fill="#7f1d1d">Its strength is that every constraint must hold at once.</text>
 <text x="758" y="718.5" font-size="14.5" fill="#b91c1c" font-style="italic">A consistency oracle — not an incorruptible sensor.</text>
-<text x="700" y="818" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="818" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in README.md</text>
 </svg>

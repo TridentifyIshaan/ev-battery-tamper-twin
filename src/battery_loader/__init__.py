@@ -7,8 +7,8 @@
     df = load_cell(src, cells[0])        # canonical columns, SI units
 
 Every adapter returns the same columns in the same units, so downstream code
-never needs to know which lab a cell came from. See DATASETS.md for what each
-dataset contains and ARCHITECTURE.md for how the trust tiers are used.
+never needs to know which lab a cell came from. See README.md Section 5 for what each
+dataset contains and Section 3 for how the trust tiers are used.
 """
 from .attacks import (
     ATTACKABLE_CHANNELS, TIER_F_DATASETS, AttackFamily, AttackSpec, Injection,

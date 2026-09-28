@@ -59,5 +59,5 @@
 <text x="60" y="856" font-size="14.5" fill="#334155" font-weight="700">known limitation</text>
 <text x="611.04" y="856" font-size="14.5" fill="#475569">datasets are cell-level, so pack localisation is partly architectural</text>
 <rect x="44" y="682" width="1312" height="188" rx="8" fill="none" stroke="#64748b" stroke-width="2"/>
-<text x="700" y="910" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="910" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in README.md</text>
 </svg>

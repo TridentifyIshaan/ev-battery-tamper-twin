@@ -63,5 +63,5 @@
 <text x="44" y="682" font-size="15.5" font-weight="400" fill="#475569" text-anchor="start">Strategies 2 and 3 both let learned quantities mediate the physics contribution, which weakens exactly the property stage 6 depends on.</text>
 <rect x="44" y="706" width="1312" height="73.5" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/>
 <text x="66" y="763.5" font-size="15.5" fill="#475569">Fusion must not average away disagreement. r_A and r_B reach stage 6 individually — the fused number is for the user, the residual pair is for the detector.</text>
-<text x="700" y="819" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="819" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in README.md</text>
 </svg>

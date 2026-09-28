@@ -1,7 +1,7 @@
 """The attack simulator: turn clean Tier F telemetry into labelled corruption.
 
-This is the research harness described in ARCHITECTURE.md section 3 ("Attack
-Simulator"). It is not part of the production system. Its only job is to
+This is the research harness described in README.md Section 6 ("Tier F Attack & Sensor
+Fault Simulator"). It is not part of the production system. Its only job is to
 manufacture the labelled pairs M4 trains on: a window of real field telemetry,
 and the same window with a physically-plausible falsification injected into it.
 
@@ -10,7 +10,7 @@ Three rules shape everything here.
 **Only Tier F.** `inject` calls `assert_attackable` before touching a frame, so
 a Tier T calibration cell raises rather than being corrupted. If M1 were
 calibrated on data carrying our own injections, the M4 result would be
-circular. See CODE-GUIDE.md section 6.
+circular. See README.md Section 2 and Ref Docs/Academic_Defense_Guide.md Q3.
 
 **Every attack is paired.** A corrupted window is emitted alongside the byte
 identical clean window it came from, under a shared `pair_id`. Detection rate
@@ -65,7 +65,7 @@ TIER_F_DATASETS = ("CALCE_DYNAMIC", "NASA_RANDOM", "XJTU")
 
 
 class AttackFamily(str, Enum):
-    """The seven rows of the ARCHITECTURE.md attack table, expanded.
+    """The 11 attack and sensor fault families formulated in README.md Section 6.
 
     False Data Injection is three separate families here (`BIAS`, `RAMP`,
     `SCALING`) because they leave different temporal signatures and M4 is

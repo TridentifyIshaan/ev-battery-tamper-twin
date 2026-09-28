@@ -297,7 +297,7 @@ def test_replay_pastes_real_telemetry_from_the_same_cell(clean, rng):
 def test_coordinated_attack_preserves_apparent_resistance(clean, rng):
     """Scaling V and I together leaves V/I untouched.
 
-    This is the attack ARCHITECTURE.md calls the strongest adversary, and the
+    This is the attack README.md Section 6 calls the strongest adversary, and the
     test states plainly why an Ohm's-law check alone cannot catch it.
     """
     spec = AttackSpec(AttackFamily.COORDINATED, ATTACKABLE_CHANNELS,
@@ -426,8 +426,8 @@ def test_verdict_never_claims_genuine():
 
     A corpus built here has no `genuine` class in it at all. Training M4 on it
     alone yields a detector that has never seen a real ageing cell and will
-    flag every one, which is the failure mode DATASETS.md calls the number
-    reviewers will scrutinise hardest.
+    flag every one, which is the failure mode README.md Section 5 and
+    Ref Docs/Academic_Defense_Guide.md Q2 call the number reviewers will scrutinise hardest.
     """
     verdicts = {s.verdict for s in default_plan()}
     assert Verdict.GENUINE not in verdicts

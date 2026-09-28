@@ -126,5 +126,5 @@
 <text x="474" y="1146" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">8</text>
 <text x="502" y="1146" font-size="19" font-weight="700" fill="#065f46">L5 — CLOUD BMS PLATFORM</text>
 <text x="462" y="1180" font-size="14" fill="#047857">audit log · role separation · no remote immobilise</text>
-<text x="700" y="1238" text-anchor="middle" font-size="13" fill="#94a3b8">Blocks carry numbers only. Sheets 1–8 and S expand each one. Trust tiers T · F · V · C · X are partitioned per DATASETS.md. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="1238" text-anchor="middle" font-size="13" fill="#94a3b8">Blocks carry numbers only. Sheets 1–8 and S expand each one. Trust tiers T · F · V · C · X are partitioned per README.md Section 5. Full specification in README.md</text>
 </svg>

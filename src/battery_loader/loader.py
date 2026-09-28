@@ -47,7 +47,7 @@ def list_cells(src: DataSource, dataset_id: str) -> list[CellRef]:
     cells = []
     for cell_id, cell_paths in sorted(grouped.items()):
         tier = sp.tier
-        # XJTU Batch-5 is random walk: Tier F, not V. See DATASETS.md.
+        # XJTU Batch-5 is random walk: Tier F, not V. See README.md Section 5.
         if dataset_id == "XJTU" and _XJTU_RW.search(cell_paths[0]):
             tier = TrustTier.FIELD
         cells.append(CellRef(

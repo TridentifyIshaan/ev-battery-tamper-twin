@@ -1,9 +1,9 @@
-"""Per-dataset facts: trust tier, capabilities, column names, unit scaling.
+"""battery_loader/registry.py - Per-dataset specifications: trust tier, capabilities, column names, unit scaling.
 
 Every column name here was read off the actual Parquet files, not from the
 source papers. Where a lab's header is Chinese or German it is kept verbatim,
 because renaming files on disk would break the link back to their published
-documentation. See DATASETS.md section 3.
+documentation. See README.md Section 5 ("Universal Dataset Corpus & Strict Trust Tiers").
 
 Unit discipline matters more than it looks: current arrives in amps from most
 labs and milliamps from HUST, Tongji and Zn-ion. For M2 a unit error is a
@@ -159,7 +159,7 @@ _reg(DatasetSpec(
 ))
 
 # --------------------------------------------------------------------------
-# Tier T / F - CALCE is split by folder, see DATASETS.md
+# Tier T / F - CALCE is split by folder, see README.md Section 5
 # --------------------------------------------------------------------------
 
 _CALCE_COLUMNS = {

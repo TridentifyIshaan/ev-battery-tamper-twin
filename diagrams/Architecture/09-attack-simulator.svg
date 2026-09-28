@@ -62,5 +62,5 @@
 <text x="66" y="836" font-size="17" font-weight="700" fill="#1d4ed8">HEADLINE EXPERIMENT</text>
 <text x="66" y="871.5" font-size="15.5" fill="#1e3a5f">M2 alone versus M1 + M2 + M4, under identical attacks. If the hybrid holds its diagnostic accuracy where the pure</text>
 <text x="66" y="895" font-size="15.5" fill="#1e3a5f">data-driven model is fooled, the thesis is demonstrated. That single comparison is the paper.</text>
-<text x="700" y="951" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="951" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in README.md</text>
 </svg>

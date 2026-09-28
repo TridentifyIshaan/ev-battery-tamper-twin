@@ -62,5 +62,5 @@
 <text x="758" y="491" font-size="15" fill="#1e3a5f"></text>
 <text x="758" y="514" font-size="15" fill="#1d4ed8" font-style="italic">Preprocessing is therefore shared code, versioned with the</text>
 <text x="758" y="537" font-size="15" fill="#1d4ed8" font-style="italic">model release, and never branched per model.</text>
-<text x="700" y="658" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="658" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in README.md</text>
 </svg>

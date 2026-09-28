@@ -54,5 +54,5 @@
 <text x="66" y="764" font-size="16" font-weight="700" fill="#b91c1c">THE ATTACK CLASS THIS ANSWERS</text>
 <text x="66" y="799.5" font-size="15.5" fill="#7f1d1d">The Indian auto-rickshaw incident was not data poisoning — it was control-plane abuse: an app issuing immobilise commands.</text>
 <text x="66" y="823" font-size="15.5" fill="#7f1d1d">It works precisely where the server trusts the client's claim about who it is. Here the server never does.</text>
-<text x="700" y="879" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in ARCHITECTURE.md</text>
+<text x="700" y="879" text-anchor="middle" font-size="13" fill="#94a3b8">Overview sheet 00 shows how this block connects. Full specification in README.md</text>
 </svg>

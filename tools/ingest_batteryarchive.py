@@ -1,10 +1,10 @@
 """Convert Battery Archive zips into the corpus's Parquet layout.
 
-Battery Archive re-publishes nine labs' data behind one standardised CSV
-schema, which is why seven new datasets need one adapter rather than seven.
+Battery Archive re-publishes 9 labs' data behind one standardised CSV
+schema, which is why 7 new datasets need one adapter rather than 7.
 This script is the front half of that: zip -> Parquet under
 `Datasets/BatteryArchive/<Source>/<cell>/`, preserving Battery Archive's own
-column names so `registry.py` stays the single place that maps names.
+column names so `src/battery_loader/registry.py` stays the single place that maps names.
 
 Two sources are handled specially, both for de-duplication reasons:
 
