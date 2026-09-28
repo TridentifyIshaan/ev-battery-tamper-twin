@@ -2,7 +2,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 72 Passed](https://img.shields.io/badge/tests-72%20passed-brightgreen.svg)]()
+[![Tests: 94 Passed](https://img.shields.io/badge/tests-94%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
@@ -10,22 +10,139 @@
 ---
 
 ## Table of Contents
-1. [Executive Overview & Core Thesis](#1-executive-overview--core-thesis)
-2. [End-to-End System Architecture (The 8-Stage Pipeline)](#2-end-to-end-system-architecture-the-8-stage-pipeline)
-3. [The Two Independent Judges Principle (M1 vs. M2)](#3-the-two-independent-judges-principle-m1-vs-m2)
-4. [Universal Dataset Corpus & Strict Trust Tiers](#4-universal-dataset-corpus--strict-trust-tiers)
-5. [Tier F Attack & Sensor Fault Simulator](#5-tier-f-attack--sensor-fault-simulator)
-6. [Feature Factory & Physical Consistency Oracle](#6-feature-factory--physical-consistency-oracle)
-7. [Model M1: Physics & Chemistry Trust Anchor Calibration](#7-model-m1-physics--chemistry-trust-anchor-calibration)
-8. [Model M2 Phase I: Tabular Bake-Off & The Fatal Shortcomings of GBDTs](#8-model-m2-phase-i-tabular-bake-off--the-fatal-shortcomings-of-gbdts)
-9. [Model M2 Phase II: Deep Learning & State-Space Models](#9-model-m2-phase-ii-deep-learning--state-space-models)
-10. [Roadmap: M3 Fusion, M4 Explainability, M5 Diagnosis & M6 Recovery](#10-roadmap-m3-fusion-m4-explainability-m5-diagnosis--m6-recovery)
-11. [Codebase Architecture & Turnkey Execution](#11-codebase-architecture--turnkey-execution)
-12. [Project Chronology & Milestone Log](#12-project-chronology--milestone-log)
+1. [Repository Structure & Sequential File Execution Guide](#1-repository-structure--sequential-file-execution-guide)
+2. [Executive Overview & Core Thesis](#2-executive-overview--core-thesis)
+3. [End-to-End System Architecture (The 8-Stage Pipeline)](#3-end-to-end-system-architecture-the-8-stage-pipeline)
+4. [The Two Independent Judges Principle (M1 vs. M2)](#4-the-two-independent-judges-principle-m1-vs-m2)
+5. [Universal Dataset Corpus & Strict Trust Tiers](#5-universal-dataset-corpus--strict-trust-tiers)
+6. [Tier F Attack & Sensor Fault Simulator](#6-tier-f-attack--sensor-fault-simulator)
+7. [Feature Factory & Physical Consistency Oracle](#7-feature-factory--physical-consistency-oracle)
+8. [Model M1: Physics & Chemistry Trust Anchor Calibration](#8-model-m1-physics--chemistry-trust-anchor-calibration)
+9. [Model M2 Phase I: Tabular Bake-Off & The Fatal Shortcomings of GBDTs](#9-model-m2-phase-i-tabular-bake-off--the-fatal-shortcomings-of-gbdts)
+10. [Model M2 Phase II: Deep Learning & State-Space Models](#10-model-m2-phase-ii-deep-learning--state-space-models)
+11. [Roadmap: M3 Fusion, M4 Explainability, M5 Diagnosis & M6 Recovery](#11-roadmap-m3-fusion-m4-explainability-m5-diagnosis--m6-recovery)
+12. [Codebase Architecture & Turnkey Execution](#12-codebase-architecture--turnkey-execution)
+13. [Project Chronology & Milestone Log](#13-project-chronology--milestone-log)
 
 ---
 
-## 1. Executive Overview & Core Thesis
+## 1. Repository Structure & Sequential File Execution Guide
+
+The codebase is organized as an end-to-end cyber-physical battery intelligence pipeline. Data flows sequentially from raw multi-lab ingestion through cryptographic quarantine gating, physical anchor calibration, adversarial simulation, state-space sequence modeling, explainability, and automated verification.
+
+### Repository Tree Organization
+
+```text
+EV-Battery-Framework/
+├── requirements.txt                         # Step 0: Python dependencies & runtime environment
+├── tools/                                   # Step 0: Data preparation & deduplication tooling
+│   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
+│   └── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
+├── src/battery_loader/                      # Core Package: Telemetry ingestion & model engine
+│   ├── schema.py                            # Step 1: CellRef, TrustTier, Canonical columns
+│   ├── registry.py                          # Step 1: Dataset specifications & unit scaling
+│   ├── sources.py                           # Step 1: Dynamic dataset location discovery
+│   ├── adapters.py                          # Step 1: 17 laboratory schema converters
+│   ├── loader.py                            # Step 1: Streaming Parquet loader & quarantine guard
+│   ├── __init__.py                          # Public API exports for downstream modules
+│   ├── attacks.py                           # Step 2: 11 cyberattack & sensor fault generators
+│   ├── features.py                          # Step 3: SOC, SOH, R_int, dQ/dV feature extractors
+│   ├── physics_m1.py                        # Step 4: 2RC ECM, Thermal, & Arrhenius trust anchor
+│   ├── models_m2.py                         # Step 5: Cell-level splitting & tabular baselines
+│   ├── sequence_dataset.py                  # Step 5: Constant-RAM PyTorch streaming datasets
+│   ├── sequence_models.py                   # Step 5: TCN, Bi-LSTM + Attn, Mamba SSM architectures
+│   └── training_m2.py                       # Step 5: Deep learning M2Trainer with live memory profiler
+├── notebooks/                               # Turnkey Interactive Pipelines (Sequential 01 -> 06)
+│   ├── 01_attack_simulation_tier_f.ipynb    # Step 2: Adversarial attack sweeps on Tier F
+│   ├── 02_features_and_tier_c_corpus.ipynb  # Step 3: Feature extraction & Tier C harvesting
+│   ├── 03_m1_physics_calibration.ipynb      # Step 4: Offline M1 physics calibration on Tier T
+│   ├── 04_m2_baseline_bakeoff.ipynb         # Step 5: Kaggle GBDT baseline tournament & OOM test
+│   ├── 04_m2_baseline_bakeoff_local.ipynb   # Step 5: Local workstation GBDT baseline tournament
+│   ├── 05_m2_deep_learning_ssm.ipynb       # Step 5: Deep Learning & Mamba SSM tournament
+│   └── 06_level_E_explainable_AI.ipynb      # Step 6: SHAP & LIME explainability against physics
+├── tests/                                   # Step 7: Automated Verification (94 passing tests)
+│   ├── test_loader.py                       # Schema, SI units, and streaming validation
+│   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
+│   ├── test_attacks.py                      # 11 attack families & Tier T quarantine assertions
+│   ├── test_features.py                     # Electrochemical feature calculation correctness
+│   ├── test_physics_m1.py                   # 2RC ECM, Arrhenius, and Thermal sanity tests
+│   ├── test_models_m2.py                    # Anti-leakage splitting & tabular metrics tests
+│   └── test_deep_learning_m2.py             # Phase II streaming datasets & neural model tests
+├── diagrams/                                # System Architecture & Specification Visuals
+│   ├── Architecture/                        # 11 SVG blueprints (M1-M6, pipeline, threat model)
+│   ├── Data Structure/                      # 7 PNG diagrams (trust tiers, capability matrix)
+│   └── Tests/                               # 4 PNG diagrams (schema funnels, test distribution)
+├── outputs/                                 # Step 8: Execution Artifacts & Generated Reports
+│   ├── m1_calibration/                      # Calibrated JSON parameters & Markdown summaries
+│   ├── m2_bakeoff/                          # Tabular GBDT parity plots & comparison metrics
+│   └── m2_phase2/                           # PyTorch checkpoints, loss logs & SSM evaluations
+├── Ref Docs/                                # Research Foundation & Academic Defense
+│   └── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
+└── README.md                                # Complete unified project master documentation
+```
+
+### Complete File-by-File Explanation in Sequence of Usage
+
+To reproduce, extend, or run the framework, modules must be executed in the following sequential order:
+
+![Repository Architecture](diagrams/Architecture/repo_architecture.svg)
+
+#### Phase 0: Environment Setup & Raw Ingestion Tools
+1. **`requirements.txt`**: Declares required Python libraries (`torch>=2.2.0`, `pyarrow>=15.0.0`, `scipy>=1.12.0`, `pandas>=2.0.0`, `scikit-learn>=1.4.0`, `pytest>=8.0.0`, etc.). Must be installed first via `pip install -r requirements.txt`.
+2. **`tools/ingest_batteryarchive.py`**: Raw ingestion utility that unzips external Battery Archive CSV archives and converts them into the standardized Parquet directory layout (`Datasets/BatteryArchive/<Source>/<cell>/timeseries.parquet`), preserving original column headers for downstream mapping.
+3. **`tools/check_duplicates.py`**: Corpus verification tool. Executes structural lookups and statistical fingerprinting across all 17 datasets to verify that identical physical cells never leak across train/test splits and that quarantined Tier T calibration cells remain strictly isolated.
+
+#### Phase 1: Canonical Data Ingestion & Quarantine Core (`src/battery_loader/`)
+4. **`src/battery_loader/schema.py`**: Foundational schema definitions: `CellRef`, `TrustTier` (CALIBRATION `T`, FIELD `F`, VALIDATION `V`, CONTROL `C`, TRANSFER `X`), `Capabilities`, and the 6 canonical columns (`time_s`, `voltage_V`, `current_A`, `temperature_C`, `capacity_Ah`, `cycle_index`) in SI units.
+5. **`src/battery_loader/registry.py`**: Central registry of 17 dataset specifications (`DatasetSpec`). Defines source-to-canonical column renamings, raw unit multipliers (e.g. $\text{mA} \to \text{A}$, $\text{min} \to \text{s}$), file path globs, regex extractors, and trust tier assignments.
+6. **`src/battery_loader/sources.py`**: Dynamic discovery engine (`DataSource.auto()`). Automatically detects dataset locations across local folders (`./Datasets`), compressed archives (`Datasets.zip`), and cloud paths (`/kaggle/input/...`) with zero hardcoded paths.
+7. **`src/battery_loader/adapters.py`**: Laboratory schema adapters. Translates idiosyncratic lab formats (Oxford multi-segment cycling files, RWTH text unit headers, NASA multi-file discharge splits) into clean canonical DataFrames.
+8. **`src/battery_loader/loader.py`**: User-facing high-performance streaming cell loader (`load_cell`, `iter_cells`, `list_cells`). Enforces `assert_attackable` permission barriers ensuring Tier T calibration data cannot be corrupted.
+9. **`src/battery_loader/__init__.py`**: Top-level package export module, cleanly exposing the unified public API for all downstream scripts, notebooks, and test runners.
+
+#### Phase 2: Threat Modeling & Adversarial Attack Simulation
+10. **`src/battery_loader/attacks.py`**: Cyber-physical attack engine implementing 11 malicious cyberattack and sensor fault families (FDIA drift, bias injection, freeze, packet dropouts, noise bursts, scaling). Enforces dimensionless IQR scaling and strict programmatic quarantine protection on Tier T.
+11. **`notebooks/01_attack_simulation_tier_f.ipynb`**: Step 1 of the experimental notebook pipeline. Executes attack sweeps across Tier F dynamic field telemetry (e.g., CALCE DST/FUDS, NASA random-walk) to generate ground-truth adversarial scenarios.
+
+#### Phase 3: Feature Engineering & Negative Control Shield
+12. **`src/battery_loader/features.py`**: Feature extraction engine. Extracts domain-specific electrochemical features including Coulomb-counting $SOC$, capacity fade $SOH$, dynamic internal resistance $R_{int}$, energy throughput, and differential capacity analysis ($dQ/dV$).
+13. **`notebooks/02_features_and_tier_c_corpus.ipynb`**: Step 2 of the notebook pipeline. Extracts per-cycle electrochemical features and curates the Tier C Control corpus (SDU, RWTH, SNL) representing real-world physical aging without cyberattacks to establish false-positive baselines.
+
+#### Phase 4: Model M1 — Physics & Chemistry Trust Anchor
+14. **`src/battery_loader/physics_m1.py`**: Electrochemical trust anchor. Implements the 2RC Thévenin Equivalent Circuit Model (ECM), lumped thermal heat budget equation, Arrhenius degradation kinetics, and the 4-check Physical Consistency Oracle ($\Delta SOC$, $R_0$, Arrhenius boundary, thermal dissipation).
+15. **`notebooks/03_m1_physics_calibration.ipynb`**: Step 3 of the notebook pipeline. Calibrates M1 offline once using pure Tier T laboratory data (CALCE incremental OCV, CALB multi-temperature, Oxford). Freezes the parameters as the unhackable ground truth.
+
+#### Phase 5: Model M2 — Sequence AI & State-Space Deep Learning
+16. **`src/battery_loader/models_m2.py`**: ML infrastructure module. Enforces strict cell-level anti-leakage splitting (`make_cell_splits`), extracts baseline tabular features, and computes standard regression metrics (RMSE, MAE, Max Error).
+17. **`notebooks/04_m2_baseline_bakeoff.ipynb`**: Step 4 (Cloud/Kaggle): Executes tabular GBDT baselines (LightGBM, XGBoost, CatBoost), empirically proving the 16 GB RAM ceiling crash and the vulnerability of tabular trees to stealth adversarial drift.
+18. **`notebooks/04_m2_baseline_bakeoff_local.ipynb`**: Step 4 (Local): Lightweight local execution variant of the tabular bake-off configured for Mac/workstation environments.
+19. **`src/battery_loader/sequence_dataset.py`**: High-performance PyTorch streaming engine (`TelemetryWindowDataset`, `StreamingTelemetryDataset`, `ChannelNormalizer`). Uses zero-copy sliding windows to stream raw time-series directly into neural networks while keeping host RAM under 500 MB across 250+ cells.
+20. **`src/battery_loader/sequence_models.py`**: PyTorch deep learning architectures: Dilated 1D Temporal Convolutional Networks (TCN), Bidirectional LSTM with Self-Attention, and Mamba State-Space Models (SSM), coupled with `DenseRegressionHead` for heteroscedastic uncertainty estimation (`GaussianNLLLoss`).
+21. **`src/battery_loader/training_m2.py`**: Production training engine (`M2Trainer`) equipped with Cosine Annealing with Warm Restarts, gradient clipping, early stopping, and live memory profiling.
+22. **`notebooks/05_m2_deep_learning_ssm.ipynb`**: Step 5 of the notebook pipeline. Turnkey deep learning tournament training TCN, Bi-LSTM, and Mamba SSM on multi-cell sequence streams with GPU acceleration.
+
+#### Phase 6: Explainability, Diagnosis & Academic Defense
+23. **`notebooks/06_level_E_explainable_AI.ipynb`**: Step 6 of the notebook pipeline. Explainable AI (XAI) using SHAP and LIME to interpret feature importance and validate predictions against physical consistency rules.
+24. **`Ref Docs/Academic_Defense_Guide.md`**: Academic defense reference and reviewer Q&A manual detailing why pure deep learning is unsafe for safety-critical BMS, mathematical proofs for dual-judge arbitration, and anti-leakage splitting.
+
+#### Phase 7: Automated Verification & Test Suite
+25. **`tests/test_loader.py`**: Verifies canonical column schemas, data types, and unit conversions.
+26. **`tests/test_batteryarchive.py`**: Validates Battery Archive adapters, dataset registry entries, and metadata integrity.
+27. **`tests/test_attacks.py`**: Validates all 11 cyberattack mathematical definitions, IQR scaling, and Tier T quarantine enforcement.
+28. **`tests/test_features.py`**: Tests numerical accuracy and stability of SOC, SOH, $R_{int}$, and $dQ/dV$ computations.
+29. **`tests/test_physics_m1.py`**: Verifies 2RC ECM voltage equations, lumped thermal dissipation, and Arrhenius kinetics.
+30. **`tests/test_models_m2.py`**: Verifies leak-free cell-level splitting and tabular metric computation.
+31. **`tests/test_deep_learning_m2.py`**: Comprehensive test suite for PyTorch sequence datasets, TCN, Bi-LSTM, Mamba SSM forward/backward passes, and loss functions.
+
+#### Phase 8: System Architecture & Visual Documentation
+32. **`diagrams/Architecture/`**: 11 vector diagrams (SVG) detailing the 8-stage pipeline, M1-M6 subsystems, cloud infrastructure, and attack simulator.
+33. **`diagrams/Data Structure/`**: 7 structural diagrams (PNG) detailing corpus taxonomy, trust tiers (T, F, V, C, X), and capability matrices.
+34. **`diagrams/Tests/`**: 4 verification diagrams (PNG) illustrating schema normalization, adapter testing, and assertion distributions.
+35. **`outputs/`**: Designated destination directory for generated model weights, calibration parameter JSONs, evaluation metrics, and parity plots.
+
+---
+
+## 2. Executive Overview & Core Thesis
 
 Modern Electric Vehicle (EV) Battery Management Systems (BMS) operate in hostile, safety-critical environments. Telemetry signals—**Voltage ($V$)**, **Current ($I$)**, and **Temperature ($T$)**—stream continuously over Controller Area Network (CAN) buses and cloud IoT telematics. These streams are vulnerable to:
 1. **Adversarial Cyberattacks**: False Data Injection Attacks (FDIA), sensor replay, voltage spoofing, and stealth coordinated scaling attacks designed to induce catastrophic thermal runaway or deceive warranty tracking.
@@ -73,7 +190,7 @@ This framework introduces an asymmetric, dual-judge verification architecture:
 
 ---
 
-## 2. End-to-End System Architecture (The 8-Stage Pipeline)
+## 3. End-to-End System Architecture (The 8-Stage Pipeline)
 
 The framework is organized as a sequential 8-stage pipeline where data transitions through strict physical, cryptographic, and algorithmic gates:
 
@@ -105,7 +222,7 @@ The framework is organized as a sequential 8-stage pipeline where data transitio
 
 ---
 
-## 3. The Two Independent Judges Principle (M1 vs. M2)
+## 4. The Two Independent Judges Principle (M1 vs. M2)
 
 To understand why this architecture is built this way, consider how the two judges interact during real-world operations:
 
@@ -125,7 +242,7 @@ If an AI model continuously updates its weights from live vehicle streams, an at
 
 ---
 
-## 4. Universal Dataset Corpus & Strict Trust Tiers
+## 5. Universal Dataset Corpus & Strict Trust Tiers
 
 The framework unifies **17 experimental dataset views** comprising **44 GB of compressed Parquet data** (converted from 131 GB of raw laboratory formats across CSV, MAT, and pickle files). 
 
@@ -187,7 +304,7 @@ assert_attackable(df)  # RAISES PermissionError! Tier T cannot be corrupted.
 
 ---
 
-## 5. Tier F Attack & Sensor Fault Simulator
+## 6. Tier F Attack & Sensor Fault Simulator
 
 The framework contains a built-in attack simulator (`battery_loader.attacks`) that implements **11 malicious cyberattack and sensor fault families**.
 
@@ -239,7 +356,7 @@ Every corrupted sample is saved alongside its exact uncorrupted counterpart unde
 
 ---
 
-## 6. Feature Factory & Physical Consistency Oracle
+## 7. Feature Factory & Physical Consistency Oracle
 
 The `battery_loader.features` module transforms raw electrical signals into high-order electrochemical state indicators:
 
@@ -266,7 +383,7 @@ Evaluates whether incoming telemetry conforms to textbook laws of nature. Produc
 
 ---
 
-## 7. Model M1: Physics & Chemistry Trust Anchor Calibration
+## 8. Model M1: Physics & Chemistry Trust Anchor Calibration
 
 Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](file://notebooks/03_m1_physics_calibration.ipynb) using 76 quarantined cells from Tier T (`CALCE_OCV`, `Oxford`, `CALB`, `NASA_AGING`).
 
@@ -309,7 +426,7 @@ Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](
 
 ---
 
-## 8. Model M2 Phase I: Tabular Bake-Off & The Fatal Shortcomings of GBDTs
+## 9. Model M2 Phase I: Tabular Bake-Off & The Fatal Shortcomings of GBDTs
 
 In Phase I of Model M2, we executed a baseline tournament comparing **Random Forest**, **LightGBM**, and **XGBoost** on window-aggregated tabular features across the Tier V validation corpus (`Stanford`, `HUST`, `XJTU`).
 
@@ -359,7 +476,7 @@ This empirical failure and theoretical evaluation reveal that **tabular tree mod
 
 ---
 
-## 9. Model M2 Phase II: Deep Learning & State-Space Models
+## 10. Model M2 Phase II: Deep Learning & State-Space Models
 
 To resolve the tabular limitations permanently, Model M2 transitions to **Deep Learning sequence and continuous state-space models** powered by a streaming PyTorch architecture.
 
@@ -444,7 +561,7 @@ To resolve the tabular limitations permanently, Model M2 transitions to **Deep L
 
 ---
 
-## 10. Roadmap: M3 Fusion, M4 Explainability, M5 Diagnosis & M6 Recovery
+## 11. Roadmap: M3 Fusion, M4 Explainability, M5 Diagnosis & M6 Recovery
 
 The path from Model M2 forward completes the full autonomous intelligence loop:
 
@@ -475,7 +592,7 @@ The path from Model M2 forward completes the full autonomous intelligence loop:
 
 ---
 
-## 11. Codebase Architecture & Turnkey Execution
+## 12. Codebase Architecture & Turnkey Execution
 
 > **Note on Academic Defense & Reviewer Inquiries**:
 > For the comprehensive defense guide covering why pure deep learning fails, why Tier C is essential, quarantine protection against poisoning, and anti-leakage splitting, see the dedicated reference document: [Ref Docs/Academic_Defense_Guide.md](Ref%20Docs/Academic_Defense_Guide.md).
@@ -484,41 +601,51 @@ The path from Model M2 forward completes the full autonomous intelligence loop:
 
 ```text
 EV-Battery-Framework/
-├── src/battery_loader/          # Core Framework Python Package
-│   ├── __init__.py              # Public API exports (Phase I + Phase II)
-│   ├── schema.py                # CellRef, TrustTier, Canonical Columns
-│   ├── sources.py               # DataSource.auto() discovery engine
-│   ├── loader.py                # High-speed Parquet streaming loaders
-│   ├── adapters.py              # 17 laboratory schema converters
-│   ├── features.py              # SOC, SOH, R_int, dQ/dV feature factory
-│   ├── attacks.py               # 11-family attack simulation engine
-│   ├── physics_m1.py            # 2RC ECM, Thermal, and Arrhenius equations
-│   ├── models_m2.py             # Anti-leakage splitting & tabular metrics
-│   ├── sequence_dataset.py      # Streaming TelemetryWindowDataset & normalizer
-│   ├── sequence_models.py       # TCN, Bi-LSTM + Attn, Mamba SSM architectures
-│   └── training_m2.py           # M2Trainer, Cosine scheduler, memory profiler
-├── notebooks/                   # Turnkey Kaggle / Local Jupyter Notebooks
-│   ├── 02_features_and_tier_c_corpus.ipynb     # Tier C harvesting
-│   ├── 03_m1_physics_calibration.ipynb         # Offline M1 calibration
-│   ├── 04_m2_baseline_bakeoff.ipynb            # Kaggle GBDT baseline
-│   ├── 04_m2_baseline_bakeoff_local.ipynb      # Local Mac GBDT baseline
-│   ├── 05_m2_deep_learning_ssm.ipynb          # Turnkey Kaggle Deep Learning & SSM tournament
-│   └── attack_simulation_tier_f.ipynb          # 11-family attack sweep
-├── tests/                       # Automated Pytest Suite (94 tests)
-│   ├── test_loader.py           # Schema and unit validation
-│   ├── test_physics_m1.py       # Physical sanity tests
-│   ├── test_attacks.py          # Attack integrity & quarantine tests
-│   ├── test_features.py         # Electrochemical feature tests
-│   ├── test_batteryarchive.py   # Battery Archive adapter tests
-│   ├── test_models_m2.py        # Tabular splitting & quarantine tests
-│   └── test_deep_learning_m2.py # Phase II TCN, Bi-LSTM, Mamba SSM tests
-├── outputs/                     # Generated Reports & Model Checkpoints
-│   ├── m1_calibration/          # Calibrated JSON & markdown reports
-│   ├── m2_bakeoff/              # Baseline metrics & parity plots
-│   └── m2_phase2/               # Phase II deep models & benchmark reports
-├── Ref Docs/                    # Reference Papers & Supplementary Guides
-│   └── Academic_Defense_Guide.md# Comprehensive reviewer & defense Q&A
-└── README.md                    # Complete Unified Master Documentation
+├── requirements.txt                         # Python dependencies & runtime environment
+├── tools/                                   # Data preparation & deduplication tooling
+│   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
+│   └── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
+├── src/battery_loader/                      # Core Framework Python Package
+│   ├── __init__.py                          # Public API exports (Phase I + Phase II)
+│   ├── schema.py                            # CellRef, TrustTier, Canonical Columns
+│   ├── registry.py                          # 17 dataset specs, column mappings & scaling
+│   ├── sources.py                           # DataSource.auto() discovery engine
+│   ├── loader.py                            # High-speed Parquet streaming loaders
+│   ├── adapters.py                          # 17 laboratory schema converters
+│   ├── features.py                          # SOC, SOH, R_int, dQ/dV feature factory
+│   ├── attacks.py                           # 11-family attack simulation engine
+│   ├── physics_m1.py                        # 2RC ECM, Thermal, and Arrhenius equations
+│   ├── models_m2.py                         # Anti-leakage splitting & tabular metrics
+│   ├── sequence_dataset.py                  # Streaming TelemetryWindowDataset & normalizer
+│   ├── sequence_models.py                   # TCN, Bi-LSTM + Attn, Mamba SSM architectures
+│   └── training_m2.py                       # M2Trainer, Cosine scheduler, memory profiler
+├── notebooks/                               # Turnkey Kaggle / Local Jupyter Notebooks
+│   ├── 01_attack_simulation_tier_f.ipynb    # 11-family attack sweep on Tier F
+│   ├── 02_features_and_tier_c_corpus.ipynb  # Feature factory & Tier C harvesting
+│   ├── 03_m1_physics_calibration.ipynb      # Offline M1 trust anchor calibration
+│   ├── 04_m2_baseline_bakeoff.ipynb         # Kaggle GBDT baseline tournament
+│   ├── 04_m2_baseline_bakeoff_local.ipynb   # Local Mac GBDT baseline tournament
+│   ├── 05_m2_deep_learning_ssm.ipynb       # Turnkey Deep Learning & SSM tournament
+│   └── 06_level_E_explainable_AI.ipynb      # SHAP & LIME XAI verification
+├── tests/                                   # Automated Pytest Suite (94 tests)
+│   ├── test_loader.py                       # Schema and unit validation
+│   ├── test_batteryarchive.py               # Battery Archive adapter & registry tests
+│   ├── test_attacks.py                      # Attack integrity & quarantine tests
+│   ├── test_features.py                     # Electrochemical feature tests
+│   ├── test_physics_m1.py                   # Physical sanity & ECM equation tests
+│   ├── test_models_m2.py                    # Tabular splitting & quarantine tests
+│   └── test_deep_learning_m2.py             # Phase II TCN, Bi-LSTM, Mamba SSM tests
+├── diagrams/                                # System Architecture & Verification Diagrams
+│   ├── Architecture/                        # 11 pipeline & subsystem vector diagrams (SVG)
+│   ├── Data Structure/                      # 7 corpus & trust tier diagrams (PNG)
+│   └── Tests/                               # 4 schema & test distribution diagrams (PNG)
+├── outputs/                                 # Generated Reports & Model Checkpoints
+│   ├── m1_calibration/                      # Calibrated JSON & markdown reports
+│   ├── m2_bakeoff/                          # Baseline metrics & parity plots
+│   └── m2_phase2/                           # Phase II deep models & benchmark reports
+├── Ref Docs/                                # Reference Papers & Supplementary Guides
+│   └── Academic_Defense_Guide.md            # Comprehensive reviewer & defense Q&A
+└── README.md                                # Complete Unified Master Documentation
 ```
 
 ### Turnkey Execution Quickstart
@@ -545,7 +672,7 @@ PYTHONPATH=src pytest tests/ -v
 
 ---
 
-## 12. Project Chronology & Milestone Log
+## 13. Project Chronology & Milestone Log
 
 ### Week 1 · 20 July – 26 July 2026: Project Conception & Threat Modeling
 * Project inception: Formulating the core problem of differentiating adversarial cyber-tampering from genuine electrochemical aging in safety-critical BMS.
