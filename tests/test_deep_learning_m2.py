@@ -278,5 +278,63 @@ def test_m2_trainer_and_memory_profiling(tmp_path):
     assert eval_res["peak_ram_mb"] < 500.0, f"RAM exceeded 500 MB: {eval_res['peak_ram_mb']} MB"
 
 
+def test_direct_windows_dataset_and_fit_from_matrix():
+    """Verify TelemetryWindowDataset with direct in-memory windows and fit_from_matrix."""
+    raw_windows = np.random.randn(20, 512, 4).astype(np.float32)
+    targets_soh = np.random.uniform(75.0, 95.0, size=(20,)).astype(np.float32)
+    targets_res = np.zeros(20, dtype=np.float32)
+
+    norm = ChannelNormalizer().fit_from_matrix(raw_windows)
+    assert norm.is_fitted
+    norm_windows = norm.transform(raw_windows)
+
+    ds = TelemetryWindowDataset(
+        windows=norm_windows,
+        targets_soh=targets_soh,
+        targets_residual=targets_res,
+        normalizer=norm,
+    )
+    assert len(ds) == 20
+
+    x, y_soh, y_res = ds[3]
+    assert x.shape == (512, 4)
+    assert abs(y_soh.item() - targets_soh[3]) < 1e-4
+
+    loader = DataLoader(ds, batch_size=4, shuffle=True)
+    b_x, b_y, b_res = next(iter(loader))
+    assert b_x.shape == (4, 512, 4)
+    assert b_y.shape == (4,)
+
+
+def test_build_m2_window_cache_load(tmp_path):
+    """Verify build_m2_window_cache loads precomputed cache files properly."""
+    from battery_loader import build_m2_window_cache, DatasetSplits
+
+    # Create dummy cache files
+    norm = ChannelNormalizer(means=[3.8, -1.0, 26.0, 1.0], stds=[0.3, 1.5, 4.0, 0.5])
+    import json
+    with open(tmp_path / "m2_normalizer.json", "w") as f:
+        json.dump(norm.to_dict(), f)
+
+    np.savez_compressed(tmp_path / "m2_train_windows.npz", x=np.zeros((10, 512, 4), dtype=np.float32), y=np.full(10, 90.0, dtype=np.float32), res=np.zeros(10, dtype=np.float32))
+    np.savez_compressed(tmp_path / "m2_val_windows.npz", x=np.zeros((5, 512, 4), dtype=np.float32), y=np.full(5, 88.0, dtype=np.float32), res=np.zeros(5, dtype=np.float32))
+    np.savez_compressed(tmp_path / "m2_test_windows.npz", x=np.zeros((5, 512, 4), dtype=np.float32), y=np.full(5, 85.0, dtype=np.float32), res=np.zeros(5, dtype=np.float32))
+
+    dummy_splits = DatasetSplits(train=[], val=[], test=[])
+    tr_ds, va_ds, te_ds, loaded_norm = build_m2_window_cache(
+        src=None,  # type: ignore
+        splits=dummy_splits,
+        out_dir=tmp_path,
+        verbose=False,
+    )
+    assert len(tr_ds) == 10
+    assert len(va_ds) == 5
+    assert len(te_ds) == 5
+    assert loaded_norm.is_fitted
+    assert loaded_norm.means[0] == 3.8
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+

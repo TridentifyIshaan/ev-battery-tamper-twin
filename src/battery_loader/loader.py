@@ -59,16 +59,20 @@ def list_cells(src: DataSource, dataset_id: str) -> list[CellRef]:
     return cells
 
 
-def load_cell(src: DataSource, cell: CellRef) -> pd.DataFrame:
+def load_cell(src: DataSource, cell: CellRef, columns: Sequence[str] | None = None) -> pd.DataFrame:
     """Read one cell into the canonical schema.
 
-    The frame always has exactly CANONICAL_COLUMNS; channels the lab did not
-    record are all-NaN rather than absent. `df.attrs` carries provenance,
+    The frame has CANONICAL_COLUMNS (or a subset if columns is passed);
+    channels the lab did not record are all-NaN rather than absent. `df.attrs` carries provenance,
     including the trust tier, so downstream code can refuse to corrupt
     calibration data.
     """
     sp = spec(cell.dataset_id)
-    df = ADAPTERS[sp.adapter](src, sp, cell.paths)
+    adapter = ADAPTERS[sp.adapter]
+    try:
+        df = adapter(src, sp, cell.paths, columns=columns)
+    except TypeError:
+        df = adapter(src, sp, cell.paths)
     df.attrs.update(
         dataset_id=cell.dataset_id,
         cell_id=cell.cell_id,

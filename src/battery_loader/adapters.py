@@ -28,22 +28,44 @@ def _read_parquet(src: DataSource, path: str, columns=None) -> pd.DataFrame:
     return table.to_pandas()
 
 
-def _to_canonical(df: pd.DataFrame, spec: DatasetSpec) -> pd.DataFrame:
+def _to_canonical(df: pd.DataFrame, spec: DatasetSpec, columns: Sequence[str] | None = None) -> pd.DataFrame:
     """Rename to canonical columns, scale units, fill missing channels."""
-    out = _empty_canonical(len(df))
+    if columns is None:
+        target_cols = CANONICAL_COLUMNS
+        out = _empty_canonical(len(df))
+    else:
+        target_cols = [c for c in columns if c in CANONICAL_COLUMNS]
+        nan = float("nan")
+        out = pd.DataFrame({c: pd.Series([nan] * len(df), dtype="float64") for c in target_cols})
+
     for canon, source_col in spec.columns.items():
-        if source_col in df.columns:
+        if canon in target_cols and source_col in df.columns:
             out[canon] = pd.to_numeric(df[source_col], errors="coerce")
     for canon, factor in spec.scale.items():
-        out[canon] = out[canon] * factor
-    return out[CANONICAL_COLUMNS]
+        if canon in out.columns:
+            out[canon] = out[canon] * factor
+
+    # Forward optional channels if present
+    for opt in ("soh", "capacity_Ah"):
+        if opt in df.columns and opt not in out.columns:
+            out[opt] = pd.to_numeric(df[opt], errors="coerce")
+
+    return out[target_cols + [c for c in ("soh", "capacity_Ah") if c in out.columns and c not in target_cols]]
 
 
 # --------------------------------------------------------------------------
 
 
-def generic(src: DataSource, spec: DatasetSpec, paths: tuple[str, ...]) -> pd.DataFrame:
-    frames = [_to_canonical(_read_parquet(src, p), spec) for p in paths]
+def generic(src: DataSource, spec: DatasetSpec, paths: tuple[str, ...], columns: Sequence[str] | None = None) -> pd.DataFrame:
+    source_cols = None
+    if columns is not None and spec.columns:
+        source_cols = [spec.columns[c] for c in columns if c in spec.columns]
+        for opt in ("soh", "capacity_Ah"):
+            if opt in spec.columns:
+                source_cols.append(spec.columns[opt])
+        if not source_cols:
+            source_cols = None
+    frames = [_to_canonical(_read_parquet(src, p, columns=source_cols), spec, columns=columns) for p in paths]
     return pd.concat(frames, ignore_index=True) if frames else _empty_canonical()
 
 
