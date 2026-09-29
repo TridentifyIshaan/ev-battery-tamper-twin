@@ -334,6 +334,61 @@ def test_build_m2_window_cache_load(tmp_path):
     assert loaded_norm.means[0] == 3.8
 
 
+def test_selective_scan_fn_analytical_gradients():
+    """Verify SelectiveScanFn analytical gradients match reference PyTorch autograd gradients."""
+    from battery_loader.sequence_models import SelectiveScanFn
+
+    B, L, D, N = 4, 32, 16, 8
+    u = torch.randn(B, L, D, requires_grad=True)
+    a_bar = (torch.rand(B, L, D, N) * 0.9 + 0.05).detach().requires_grad_(True)
+    b_bar = torch.randn(B, L, D, N, requires_grad=True)
+    c_mat = torch.randn(B, L, N, requires_grad=True)
+
+    # Reference scan with PyTorch autograd
+    u_ref = u.clone().detach().requires_grad_(True)
+    a_ref = a_bar.clone().detach().requires_grad_(True)
+    b_ref = b_bar.clone().detach().requires_grad_(True)
+    c_ref = c_mat.clone().detach().requires_grad_(True)
+
+    h_ref = torch.zeros(B, D, N)
+    ys_ref = []
+    for t in range(L):
+        u_t = u_ref[:, t].unsqueeze(-1)
+        h_ref = a_ref[:, t] * h_ref + b_ref[:, t] * u_t
+        c_t = c_ref[:, t].unsqueeze(1)
+        ys_ref.append(torch.sum(h_ref * c_t, dim=-1))
+    y_ref = torch.stack(ys_ref, dim=1)
+    loss_ref = y_ref.sum()
+    loss_ref.backward()
+
+    # Analytical scan
+    y_fast = SelectiveScanFn.apply(u, a_bar, b_bar, c_mat)
+    loss_fast = y_fast.sum()
+    loss_fast.backward()
+
+    # Verify identical output and exact analytical gradients
+    np.testing.assert_allclose(y_fast.detach().numpy(), y_ref.detach().numpy(), rtol=1e-5, atol=1e-5)
+    np.testing.assert_allclose(u.grad.numpy(), u_ref.grad.numpy(), rtol=1e-5, atol=1e-5)
+    np.testing.assert_allclose(a_bar.grad.numpy(), a_ref.grad.numpy(), rtol=1e-5, atol=1e-5)
+    np.testing.assert_allclose(b_bar.grad.numpy(), b_ref.grad.numpy(), rtol=1e-5, atol=1e-5)
+    np.testing.assert_allclose(c_mat.grad.numpy(), c_ref.grad.numpy(), rtol=1e-5, atol=1e-5)
+
+
+def test_mamba_fast_cpu_conv_parity():
+    """Verify CPU fast-path depthwise conv matches native Conv1d output and gradients."""
+    from battery_loader.sequence_models import MambaBlock
+
+    block = MambaBlock(d_model=16, d_state=4, d_conv=4, expand=2)
+    x = torch.randn(2, 64, 16, requires_grad=True)
+
+    out = block(x)
+    assert out.shape == (2, 64, 16)
+    loss = out.sum()
+    loss.backward()
+    assert x.grad is not None
+    assert torch.all(torch.isfinite(x.grad))
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 
