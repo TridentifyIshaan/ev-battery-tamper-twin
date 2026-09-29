@@ -52,6 +52,9 @@ from .physics_m1 import (
     ConsistencyVector, ECMParams, KineticsParams, M1Model, ThermalParams,
     evaluate_m1_consistency,
 )
+from .fusion_m3 import (
+    ArbitrationResult, M3HybridFusion, PINNLoss,
+)
 
 __version__ = "0.3.0"
 __all__ = [
@@ -77,5 +80,7 @@ __all__ = [
     "DenseRegressionHead", "GaussianNLLLoss", "TemporalConvNet",
     "BiLSTMAttention", "MambaSSM", "M2Trainer", "TrainingHistory",
     "auto_device", "evaluate_sequence_model", "get_current_rss_mb",
+    # M3 hybrid physics-AI fusion and arbitration
+    "ArbitrationResult", "M3HybridFusion", "PINNLoss",
 ]
 

@@ -1,0 +1,144 @@
+"""Tests for Model M3 Hybrid Physics-AI Fusion & Dual-Judge Residual Arbitration."""
+import numpy as np
+import pytest
+import torch
+
+from battery_loader.fusion_m3 import ArbitrationResult, M3HybridFusion, PINNLoss
+from battery_loader.physics_m1 import M1Model
+from battery_loader.sequence_models import TemporalConvNet
+
+
+def test_m3_hybrid_fusion_initialization():
+    fusion = M3HybridFusion()
+    assert fusion.m1 is not None
+    assert fusion.anomaly_threshold == 2.5
+    assert fusion.gamma_oracle == 5.0
+
+
+def test_m3_estimate_m1_soh():
+    fusion = M3HybridFusion()
+
+    # Generate synthetic 512-point window
+    n = 512
+    v = np.linspace(3.8, 3.6, n)
+    i = np.where(np.sin(np.linspace(0, 10, n)) > 0, -2.0, 0.0)
+    temp = np.full(n, 25.0)
+    dt = np.full(n, 1.0)
+    raw_window = np.column_stack([v, i, temp, dt])
+
+    soh_m1 = fusion.estimate_m1_soh(raw_window)
+    assert 50.0 <= soh_m1 <= 100.0
+
+
+def test_m3_evaluate_window_clean():
+    m2 = TemporalConvNet(in_channels=4, num_channels=(16, 16), kernel_size=3)
+    fusion = M3HybridFusion(m2_model=m2)
+
+    # Clean window
+    n = 512
+    v = np.linspace(3.8, 3.6, n)
+    i = np.full(n, -1.0)
+    temp = np.full(n, 25.0)
+    dt = np.full(n, 1.0)
+    raw_window = np.column_stack([v, i, temp, dt])
+    norm_window = (raw_window - np.mean(raw_window, axis=0)) / (np.std(raw_window, axis=0) + 1e-4)
+
+    res = fusion.evaluate_window(raw_window=raw_window, norm_window=norm_window, y_true=90.0)
+    assert isinstance(res, ArbitrationResult)
+    assert res.y_true == 90.0
+    assert 0.0 <= res.soh_m3 <= 105.0
+    assert res.discrepancy >= 0.0
+    assert res.anomaly_score >= 0.0
+
+
+def test_m3_evaluate_window_attacked_thermal_spoof():
+    m2 = TemporalConvNet(in_channels=4, num_channels=(16, 16), kernel_size=3)
+    fusion = M3HybridFusion(m2_model=m2, anomaly_threshold=2.0)
+
+    # Corrupted window: extreme temperature spike while current is 0 (thermal spoof attack)
+    n = 512
+    v = np.full(n, 3.7)
+    i = np.zeros(n)  # zero current
+    temp = np.linspace(25.0, 75.0, n)  # 50 deg jump in 500s without current
+    dt = np.full(n, 1.0)
+    raw_window = np.column_stack([v, i, temp, dt])
+    norm_window = (raw_window - np.mean(raw_window, axis=0)) / (np.std(raw_window, axis=0) + 1e-4)
+
+    res = fusion.evaluate_window(raw_window=raw_window, norm_window=norm_window, y_true=85.0)
+    # The M1 oracle must detect thermal rate violation
+    assert res.thermal_rate_violation > 0.0
+    assert res.oracle_norm > 0.0
+    assert res.is_attack_flagged is True
+
+
+def test_m3_arbitration_batch():
+    m2 = TemporalConvNet(in_channels=4, num_channels=(16, 16), kernel_size=3)
+    fusion = M3HybridFusion(m2_model=m2, anomaly_threshold=2.0)
+
+    # Batch of 4 windows: 2 clean, 2 attacked
+    n = 512
+    raw_wins = []
+    norm_wins = []
+    true_sohs = [92.0, 88.0, 85.0, 80.0]
+    attack_labels = [False, False, True, True]
+
+    for is_attack in attack_labels:
+        v = np.linspace(3.8, 3.6, n)
+        i = np.full(n, -1.0)
+        temp = np.linspace(25.0, 27.0, n)
+        dt = np.full(n, 1.0)
+
+        if is_attack:
+            # Inject extreme voltage anomaly
+            v = v - 0.9
+
+        raw = np.column_stack([v, i, temp, dt])
+        norm = (raw - np.mean(raw, axis=0)) / (np.std(raw, axis=0) + 1e-4)
+        raw_wins.append(raw)
+        norm_wins.append(norm)
+
+    raw_arr = np.array(raw_wins)
+    norm_arr = np.array(norm_wins)
+    y_arr = np.array(true_sohs)
+    att_arr = np.array(attack_labels)
+
+    df, metrics = fusion.evaluate_arbitration_batch(
+        raw_windows=raw_arr,
+        norm_windows=norm_arr,
+        true_sohs=y_arr,
+        attack_labels=att_arr,
+    )
+
+    assert len(df) == 4
+    assert "m3_rmse" in metrics
+    assert "detection_accuracy" in metrics
+    assert "detection_tpr" in metrics
+    assert "detection_fpr" in metrics
+
+
+def test_pinn_loss_gradients():
+    loss_fn = PINNLoss(lambda_res=1.0, lambda_phys=0.5)
+
+    B = 8
+    soh_pred = torch.randn(B, requires_grad=True)
+    res_pred = torch.randn(B, requires_grad=True)
+    sig_pred = (torch.rand(B) + 0.1).requires_grad_(True)
+    soh_target = torch.randn(B)
+    res_target = torch.randn(B)
+    oracle_penalty = torch.rand(B)
+
+    loss = loss_fn(
+        soh_pred=soh_pred,
+        residual_pred=res_pred,
+        sigma_pred=sig_pred,
+        soh_target=soh_target,
+        residual_target=res_target,
+        oracle_penalty=oracle_penalty,
+    )
+
+    assert loss.item() > 0.0
+    loss.backward()
+
+    assert soh_pred.grad is not None
+    assert res_pred.grad is not None
+    assert sig_pred.grad is not None
