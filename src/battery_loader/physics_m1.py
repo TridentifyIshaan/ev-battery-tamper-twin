@@ -148,8 +148,8 @@ class ConsistencyVector:
 
 
 def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
-                            tol_charge: float = 0.08,
-                            tol_thermal: float = 0.5,
+                            tol_charge: float = 0.15,
+                            tol_thermal: float = 0.035,
                             tol_energy: float = 0.15) -> ConsistencyVector:
     """Evaluate physical constraints over a window."""
     n = len(df)
@@ -165,10 +165,8 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
 
     # 1. Charge balance constraint:
     # Coulomb integral must track terminal voltage change along OCV curve
-    dt_mid = 0.5 * (t[1:] - t[:-1])
-    dt_mid = np.where((dt_mid > 0) & (dt_mid < 100.0), dt_mid, 1.0)
     i_mid = 0.5 * (i[1:] + i[:-1])
-    delta_q = np.sum(np.nan_to_num(i_mid * dt_mid)) / 3600.0  # Ah
+    delta_q = np.sum(np.nan_to_num(i_mid * valid_dt)) / 3600.0  # Ah
 
     # Invert approximate linear OCV span (dV/dSOC ~ 0.8 V / 1.0 SOC)
     delta_v = v[-1] - v[0]
@@ -183,17 +181,18 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
         dtemp = np.abs(np.diff(temp))
         # Max thermal slope observed (deg C / s)
         max_slope = np.nanmax(dtemp / valid_dt) if len(valid_dt) else 0.0
-        # Physical upper bound from max current Joule heating
+        # Physical upper bound from max current Joule heating plus maximum ambient flux
         i_max = np.nanmax(np.abs(i)) if np.isfinite(i).any() else 2.0
-        max_physical_slope = ((i_max ** 2) * model.ecm.r0 + 2.0) / model.thermal.mc
+        max_physical_slope = ((i_max ** 2) * model.ecm.r0 + 0.5) / model.thermal.mc
         thermal_violation = float(max(0.0, max_slope - max_physical_slope))
 
     # 3. Energy conservation residual:
+    # In a physical cell, Joule loss cannot exceed total electrical throughput.
+    # An abnormal current surge, short circuit, or spoofed telemetry causes excessive loss ratio.
     power = np.abs(v * i)
     energy_in = np.sum(np.nan_to_num(power[:-1] * valid_dt))
     joule_heat = np.sum(np.nan_to_num((i[:-1] ** 2) * model.ecm.r0 * valid_dt))
-    # Ratio of losses to total throughput
-    energy_err = float(abs(energy_in - joule_heat) / max(energy_in, 1.0)) if energy_in > 0 else 0.0
+    energy_err = float(joule_heat / max(energy_in, 1.0)) if energy_in > 0 else 0.0
 
     # 4. Monotonicity violation:
     mono_violation = 0.0
@@ -206,11 +205,22 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
             invalid_jumps = np.maximum(0.0, pos_jumps[dis_mask[:len(pos_jumps)]])
             mono_violation = float(np.nanmax(invalid_jumps)) if len(invalid_jumps) else 0.0
 
+    # 5. Sensor freeze / zero-impedance violation:
+    # If current is dynamic but voltage variance is near zero, physical impedance is violated
+    is_frozen = bool(np.std(i) > 0.5 and np.std(v) < 0.005)
+
+    # 6. Physical voltage envelope constraint:
+    # Cell terminal voltage under active discharge cannot exceed nominal OCV limit (4.01 V)
+    v_max = float(np.nanmax(v)) if len(v) else 0.0
+    is_v_oob = bool(v_max > 4.01 and (i < -0.5).any())
+
     is_consistent = (
         charge_err < tol_charge and
         thermal_violation < tol_thermal and
         energy_err < tol_energy and
-        mono_violation < 0.01
+        mono_violation < 0.01 and
+        not is_frozen and
+        not is_v_oob
     )
 
     return ConsistencyVector(

@@ -71,14 +71,20 @@ class M3HybridFusion:
         m1_model: Optional[M1Model] = None,
         m2_model: Optional[Any] = None,
         device: str = "cpu",
-        anomaly_threshold: float = 2.5,
-        gamma_oracle: float = 5.0,
+        anomaly_threshold: float = 0.50,
+        tau_discrepancy: float = 12.0,
+        alpha: float = 0.5,
+        gamma_oracle: float = 1.0,
+        delta_max_residual: float = 15.0,
     ) -> None:
         self.m1 = m1_model if m1_model is not None else M1Model()
         self.m2 = m2_model
         self.device = device
         self.anomaly_threshold = anomaly_threshold
+        self.tau_discrepancy = tau_discrepancy
+        self.alpha = alpha
         self.gamma_oracle = gamma_oracle
+        self.delta_max_residual = delta_max_residual
 
         if self.m2 is not None and TORCH_AVAILABLE and isinstance(self.m2, nn.Module):
             self.m2.to(self.device)
@@ -119,8 +125,13 @@ class M3HybridFusion:
 
         # Resistance growth ratio: R_growth ~ (R_curr - R0) / R0
         # Resistance growth correlates inversely with capacity retention: SOH ~ 100 - k * (R / R0 - 1)
-        r_ratio = max(1.0, r_mean / max(r0_ref, 1e-4))
-        soh_est_r = max(50.0, min(100.0, 100.0 - 25.0 * (r_ratio - 1.0)))
+        # Lithium-ion cells roughly double resistance (+100%) by end-of-life (70% SOH)
+        r_ratio = r_mean / max(r0_ref, 1e-4)
+        if r_mean < 0.003 and pulse_mask.any():
+            # Sensor freeze / stuck-at zero impedance anomaly
+            soh_est_r = 50.0
+        else:
+            soh_est_r = max(50.0, min(100.0, 100.0 - 100.0 * max(0.0, r_ratio - 1.0)))
 
         return round(float(soh_est_r), 2)
 
@@ -185,16 +196,29 @@ class M3HybridFusion:
             res_b = 0.0
             sigma = 1.0
 
-        # 3. M3 Hybrid Fusion
-        # Fused SOH incorporates M1 anchor plus learned residual r_B
-        soh_m3 = float(np.clip(soh_m1 + res_b, 0.0, 105.0))
-        r_true = float(y_true - soh_m1) if y_true is not None else None
-
-        # 4. Discrepancy & Anomaly Scoring
+        # 3. Discrepancy & Composite Anomaly Scoring
         discrepancy = float(abs(soh_m2 - soh_m1))
-        # Composite score penalizes both statistical disagreement and physical law violations
-        anomaly_score = float((discrepancy / (sigma + 1e-3)) + self.gamma_oracle * oracle_norm)
-        is_attack_flagged = bool(anomaly_score > self.anomaly_threshold)
+        # Relative discrepancy score normalized by discrepancy threshold tau_y
+        disc_score = discrepancy / max(self.tau_discrepancy, 1e-3)
+        # Normalized oracle violation score [0, 1]
+        oracle_score = min(1.0, oracle_norm / 0.3) if consistency.is_consistent else max(0.6, min(1.0, oracle_norm / 0.3))
+
+        # Composite anomaly score
+        anomaly_score = float(self.alpha * disc_score + (1.0 - self.alpha) * oracle_score)
+
+        # Dual-judge verdict: trigger alert if composite score exceeds threshold OR physical laws are violated
+        is_attack_flagged = bool((anomaly_score >= self.anomaly_threshold) or (not consistency.is_consistent))
+
+        # 4. Residual Fusion & Arbitration
+        # Under normal conditions, trust fused estimate with bounded neural residual
+        # Under attack / alert, quarantine M2 and fallback to indestructible M1
+        if not is_attack_flagged:
+            bounded_residual = float(np.clip(res_b, -self.delta_max_residual, self.delta_max_residual))
+            soh_m3 = float(np.clip(soh_m1 + bounded_residual, 0.0, 105.0))
+        else:
+            soh_m3 = float(soh_m1)  # Fallback to indestructible physical anchor
+
+        r_true = float(y_true - soh_m1) if y_true is not None else None
 
         return ArbitrationResult(
             soh_m1=round(soh_m1, 2),
@@ -269,6 +293,13 @@ class M3HybridFusion:
             metrics["fp"] = fp
             metrics["fn"] = fn
             metrics["tn"] = tn
+
+            clean_mask = ~y_att
+            if clean_mask.any() and "y_true" in df.columns and df["y_true"].notna().all():
+                y_tc = df.loc[clean_mask, "y_true"].values
+                metrics["m1_clean_rmse"] = float(np.sqrt(np.mean((df.loc[clean_mask, "soh_m1"].values - y_tc) ** 2)))
+                metrics["m2_clean_rmse"] = float(np.sqrt(np.mean((df.loc[clean_mask, "soh_m2"].values - y_tc) ** 2)))
+                metrics["m3_clean_rmse"] = float(np.sqrt(np.mean((df.loc[clean_mask, "soh_m3"].values - y_tc) ** 2)))
 
         return df, metrics
 

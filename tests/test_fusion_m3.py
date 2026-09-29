@@ -11,8 +11,8 @@ from battery_loader.sequence_models import TemporalConvNet
 def test_m3_hybrid_fusion_initialization():
     fusion = M3HybridFusion()
     assert fusion.m1 is not None
-    assert fusion.anomaly_threshold == 2.5
-    assert fusion.gamma_oracle == 5.0
+    assert fusion.anomaly_threshold == 0.50
+    assert fusion.tau_discrepancy == 12.0
 
 
 def test_m3_estimate_m1_soh():
@@ -32,12 +32,13 @@ def test_m3_estimate_m1_soh():
 
 def test_m3_evaluate_window_clean():
     m2 = TemporalConvNet(in_channels=4, num_channels=(16, 16), kernel_size=3)
-    fusion = M3HybridFusion(m2_model=m2)
+    fusion = M3HybridFusion(m2_model=m2, tau_discrepancy=15.0)
 
-    # Clean window
+    # Clean window with realistic ohmic drop
     n = 512
-    v = np.linspace(3.8, 3.6, n)
-    i = np.full(n, -1.0)
+    v = np.linspace(3.8, 3.75, n)
+    i = np.where(np.sin(np.linspace(0, 10, n)) > 0, -2.0, 0.0)
+    v = v - 0.025 * np.abs(i)
     temp = np.full(n, 25.0)
     dt = np.full(n, 1.0)
     raw_window = np.column_stack([v, i, temp, dt])
@@ -49,11 +50,13 @@ def test_m3_evaluate_window_clean():
     assert 0.0 <= res.soh_m3 <= 105.0
     assert res.discrepancy >= 0.0
     assert res.anomaly_score >= 0.0
+    assert res.oracle_consistent is True
+    assert res.is_attack_flagged is False
 
 
 def test_m3_evaluate_window_attacked_thermal_spoof():
     m2 = TemporalConvNet(in_channels=4, num_channels=(16, 16), kernel_size=3)
-    fusion = M3HybridFusion(m2_model=m2, anomaly_threshold=2.0)
+    fusion = M3HybridFusion(m2_model=m2, anomaly_threshold=0.50)
 
     # Corrupted window: extreme temperature spike while current is 0 (thermal spoof attack)
     n = 512
@@ -73,7 +76,7 @@ def test_m3_evaluate_window_attacked_thermal_spoof():
 
 def test_m3_arbitration_batch():
     m2 = TemporalConvNet(in_channels=4, num_channels=(16, 16), kernel_size=3)
-    fusion = M3HybridFusion(m2_model=m2, anomaly_threshold=2.0)
+    fusion = M3HybridFusion(m2_model=m2, anomaly_threshold=0.50)
 
     # Batch of 4 windows: 2 clean, 2 attacked
     n = 512
@@ -83,17 +86,19 @@ def test_m3_arbitration_batch():
     attack_labels = [False, False, True, True]
 
     for is_attack in attack_labels:
-        v = np.linspace(3.8, 3.6, n)
-        i = np.full(n, -1.0)
+        v = np.linspace(3.8, 3.75, n)
+        i = np.where(np.sin(np.linspace(0, 10, n)) > 0, -2.0, 0.0)
+        v = v - 0.025 * np.abs(i)
         temp = np.linspace(25.0, 27.0, n)
         dt = np.full(n, 1.0)
 
         if is_attack:
-            # Inject extreme voltage anomaly
-            v = v - 0.9
+            # Inject extreme voltage anomaly and thermal drift
+            v = v + 0.5 * np.sqrt(np.linspace(0, 1, n))
+            temp = temp + 30.0 * np.linspace(0, 1, n)
 
         raw = np.column_stack([v, i, temp, dt])
-        norm = (raw - np.mean(raw, axis=0)) / (np.std(raw, axis=0) + 1e-4)
+        norm = raw.copy()
         raw_wins.append(raw)
         norm_wins.append(norm)
 
@@ -112,8 +117,8 @@ def test_m3_arbitration_batch():
     assert len(df) == 4
     assert "m3_rmse" in metrics
     assert "detection_accuracy" in metrics
-    assert "detection_tpr" in metrics
-    assert "detection_fpr" in metrics
+    assert metrics["detection_tpr"] == 1.0
+    assert metrics["detection_fpr"] == 0.0
 
 
 def test_pinn_loss_gradients():
