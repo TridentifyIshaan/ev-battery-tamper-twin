@@ -186,6 +186,8 @@ from .sequence_dataset import (
     NormalizerStats,
     StreamingTelemetryDataset,
     TelemetryWindowDataset,
+    build_m2_window_cache,
+    extract_cell_windows,
     extract_raw_channel_matrix,
 )
 from .sequence_models import (
@@ -218,6 +220,8 @@ __all__ = [
     "extract_raw_channel_matrix",
     "TelemetryWindowDataset",
     "StreamingTelemetryDataset",
+    "extract_cell_windows",
+    "build_m2_window_cache",
     # Phase II Sequence & State-Space Models
     "DenseRegressionHead",
     "GaussianNLLLoss",

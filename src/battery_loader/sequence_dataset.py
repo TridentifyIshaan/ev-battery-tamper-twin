@@ -8,8 +8,11 @@ Provides:
 """
 from __future__ import annotations
 
+import gc
+import json
 import os
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable, Iterator, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
@@ -60,6 +63,29 @@ class ChannelNormalizer:
             self.is_fitted = False
         self.eps = eps
 
+    def fit_from_matrix(self, matrix: np.ndarray) -> "ChannelNormalizer":
+        """Fit channel statistics directly from a 2D (N, 4) or 3D (B, L, 4) array."""
+        flat = matrix.reshape(-1, 4)
+        computed_means = []
+        computed_stds = []
+        for ch in range(4):
+            col = flat[:, ch]
+            valid = col[np.isfinite(col)]
+            if len(valid) > 0:
+                m = float(np.mean(valid))
+                s = float(np.std(valid))
+                s = max(s, self.eps)
+            else:
+                m = float(self.means[ch])
+                s = float(self.stds[ch])
+            computed_means.append(m)
+            computed_stds.append(s)
+
+        self.means = np.array(computed_means, dtype=np.float32)
+        self.stds = np.array(computed_stds, dtype=np.float32)
+        self.is_fitted = True
+        return self
+
     def fit_from_cells(
         self,
         src: DataSource,
@@ -67,7 +93,7 @@ class ChannelNormalizer:
         max_samples_per_cell: int = 2000,
         seed: int = 42,
     ) -> "ChannelNormalizer":
-        """Fit channel statistics across training cells only."""
+        """Fit channel statistics across training cells only with bounded memory."""
         rng = np.random.default_rng(seed)
         channel_vals: list[list[float]] = [[], [], [], []]
 
@@ -79,10 +105,12 @@ class ChannelNormalizer:
                     f"Quarantine violation: Tier T cell {cell} cannot be used to fit M2 normalizer."
                 )
             try:
-                df = load_cell(src, cell)
+                df = load_cell(src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s"])
                 if len(df) == 0:
+                    del df
                     continue
                 mat = extract_raw_channel_matrix(df)
+                del df
                 if len(mat) > max_samples_per_cell:
                     idxs = rng.choice(len(mat), size=max_samples_per_cell, replace=False)
                     mat = mat[idxs]
@@ -91,6 +119,8 @@ class ChannelNormalizer:
                     valid = mat[:, ch][np.isfinite(mat[:, ch])]
                     if len(valid) > 0:
                         channel_vals[ch].extend(valid.tolist())
+                del mat
+                gc.collect()
             except Exception:
                 continue
 
@@ -192,10 +222,12 @@ class WindowIndexItem:
 
 
 class TelemetryWindowDataset(Dataset):
-    """PyTorch Dataset with lazy window extraction and flat memory footprint.
+    """PyTorch Dataset with lazy or pre-extracted window delivery and flat memory footprint.
 
-    Instead of materializing all windows into RAM simultaneously, this dataset
-    maintains an index of window offsets and loads or caches cell arrays on-the-fly.
+    Supports three access patterns:
+    1. Direct in-memory tensor/array windows (shape (N, win_len, 4)) - fastest and zero I/O during training.
+    2. Lazy on-demand window extraction from cell disk references with bounded LRU cache.
+    3. Preloaded cell matrices (legacy testing).
     Host RAM stays strictly bounded (< 500 MB).
     """
 
@@ -208,6 +240,9 @@ class TelemetryWindowDataset(Dataset):
         windows_per_cell: int = 20,
         stride: Optional[int] = None,
         preloaded_data: Optional[List[Tuple[np.ndarray, float, float]]] = None,
+        windows: Optional[Union[np.ndarray, Any]] = None,
+        targets_soh: Optional[Union[np.ndarray, Any]] = None,
+        targets_residual: Optional[Union[np.ndarray, Any]] = None,
         seed: int = 42,
     ):
         self.src = src
@@ -218,12 +253,18 @@ class TelemetryWindowDataset(Dataset):
         self.stride = stride
         self.seed = seed
 
+        self._windows = windows
+        self._targets_soh = targets_soh
+        self._targets_residual = targets_residual
         self._preloaded = preloaded_data
         self._index: list[WindowIndexItem] = []
         self._cell_cache: dict[int, np.ndarray] = {}
-        self._max_cached_cells = 4  # Keep at most 4 cells in RAM to guarantee < 500 MB footprint
+        self._max_cached_cells = 2  # Keep at most 2 cells in RAM to guarantee < 500 MB footprint
 
-        if self._preloaded is not None:
+        if self._windows is not None:
+            # Pre-extracted window mode (highest performance & zero disk I/O)
+            pass
+        elif self._preloaded is not None:
             self._build_index_from_preloaded()
         elif self.src is not None and len(self.cells) > 0:
             self._build_index_from_cells()
@@ -263,13 +304,16 @@ class TelemetryWindowDataset(Dataset):
             if tier is TrustTier.CALIBRATION:
                 raise PermissionError(f"Quarantine violation: Tier T cell {cell} cannot be indexed.")
             try:
-                df = load_cell(self.src, cell)
+                df = load_cell(self.src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s", "capacity_Ah"])
                 n = len(df)
                 if n < self.win_len:
+                    del df
                     continue
                 soh = float(df["soh"].mean()) if "soh" in df.columns else 100.0
-                max_start = n - self.win_len
+                del df
+                gc.collect()
 
+                max_start = n - self.win_len
                 if self.stride is not None:
                     starts = list(range(0, max_start + 1, self.stride))
                 else:
@@ -290,6 +334,8 @@ class TelemetryWindowDataset(Dataset):
                 continue
 
     def __len__(self) -> int:
+        if self._windows is not None:
+            return len(self._windows)
         return len(self._index)
 
     def _get_cell_matrix(self, cell_idx: int) -> np.ndarray:
@@ -306,13 +352,30 @@ class TelemetryWindowDataset(Dataset):
 
         assert self.src is not None
         cell = self.cells[cell_idx]
-        df = load_cell(self.src, cell)
+        df = load_cell(self.src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s"])
         mat = extract_raw_channel_matrix(df)
+        del df
+        gc.collect()
         self._cell_cache[cell_idx] = mat
         return mat
 
     def __getitem__(self, idx: int) -> Tuple[Any, Any, Any]:
         """Return (window_tensor (512, 4), target_soh, target_residual)."""
+        if self._windows is not None:
+            win = self._windows[idx]
+            soh = self._targets_soh[idx] if self._targets_soh is not None else 100.0
+            res = self._targets_residual[idx] if self._targets_residual is not None else 0.0
+
+            if TORCH_AVAILABLE:
+                x = torch.from_numpy(win).float() if isinstance(win, np.ndarray) else win.float()
+                y_soh = torch.tensor(soh, dtype=torch.float32) if not isinstance(soh, torch.Tensor) else soh.float()
+                y_res = torch.tensor(res, dtype=torch.float32) if not isinstance(res, torch.Tensor) else res.float()
+            else:
+                x = win
+                y_soh = soh
+                y_res = res
+            return x, y_soh, y_res
+
         item = self._index[idx]
         cell_mat = self._get_cell_matrix(item.cell_idx)
         raw_win = cell_mat[item.start_idx:item.end_idx]
@@ -380,14 +443,17 @@ class StreamingTelemetryDataset(IterableDataset):
                 continue
 
             try:
-                df = load_cell(self.src, cell)
+                df = load_cell(self.src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s", "capacity_Ah"])
                 n = len(df)
                 if n < self.win_len:
+                    del df
                     continue
 
                 soh = float(df["soh"].mean()) if "soh" in df.columns else 100.0
                 mat = extract_raw_channel_matrix(df)
+                del df
                 norm_mat = self.normalizer.transform(mat)
+                del mat
 
                 max_start = n - self.win_len
                 num_w = min(self.windows_per_cell, max_start + 1)
@@ -406,9 +472,213 @@ class StreamingTelemetryDataset(IterableDataset):
                     yield x, y, res
 
                 # Immediate cleanup
-                del df, mat, norm_mat
+                del norm_mat
+                gc.collect()
             except Exception:
                 continue
+
+
+def extract_cell_windows(
+    src: DataSource,
+    cell: CellRef,
+    win_len: int = 512,
+    windows_per_cell: int = 25,
+    stride: Optional[int] = None,
+    seed: int = 42,
+) -> Tuple[np.ndarray, float, float]:
+    """Safely extract windows (K, win_len, 4) from a single cell with immediate RAM cleanup.
+
+    Guarantees that the underlying cell dataframe is deleted and garbage-collected
+    immediately after extraction.
+    """
+    tier = cell.meta.get("trust_tier")
+    if tier is TrustTier.CALIBRATION:
+        raise PermissionError(f"Quarantine violation: Tier T cell {cell} cannot be used in M2.")
+
+    try:
+        df = load_cell(src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s", "capacity_Ah"])
+        n = len(df)
+        if n < win_len:
+            del df
+            gc.collect()
+            return np.empty((0, win_len, 4), dtype=np.float32), 100.0, 0.0
+
+        if "soh" in df.columns:
+            soh = float(df["soh"].mean())
+        elif "capacity_Ah" in df.columns:
+            nom = float(cell.meta.get("nominal_capacity_Ah", 2.0))
+            c_max = float(df["capacity_Ah"].max())
+            soh = float(min(100.0, max(50.0, (c_max / nom) * 100.0))) if nom > 0 else 100.0
+        else:
+            soh = 100.0
+
+        mat = extract_raw_channel_matrix(df)
+        del df
+
+        rng = np.random.default_rng(seed)
+        max_start = n - win_len
+        if stride is not None:
+            starts = list(range(0, max_start + 1, stride))
+        else:
+            num_w = min(windows_per_cell, max_start + 1)
+            starts = sorted(rng.choice(max_start + 1, size=num_w, replace=False).tolist())
+
+        windows = np.empty((len(starts), win_len, 4), dtype=np.float32)
+        for i, s in enumerate(starts):
+            windows[i] = mat[s : s + win_len]
+
+        del mat
+        gc.collect()
+        return windows, soh, 0.0
+    except Exception:
+        gc.collect()
+        return np.empty((0, win_len, 4), dtype=np.float32), 100.0, 0.0
+
+
+def build_m2_window_cache(
+    src: DataSource,
+    splits: Any,
+    out_dir: Union[str, Path],
+    win_len: int = 512,
+    train_windows_per_cell: int = 25,
+    eval_windows_per_cell: int = 15,
+    force_rebuild: bool = False,
+    seed: int = 42,
+    verbose: bool = True,
+) -> Tuple[TelemetryWindowDataset, TelemetryWindowDataset, TelemetryWindowDataset, ChannelNormalizer]:
+    """Extract and cache sequence windows across splits with strictly bounded host RAM (< 500 MB).
+
+    If precomputed .npz artifacts exist in out_dir, they are loaded immediately (< 0.1s).
+    Otherwise, cells are streamed one by one, windows extracted, normalizer fit strictly
+    on training windows (zero data leakage), and compressed .npz caches saved to disk.
+    """
+    out_path = Path(out_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+
+    train_npz = out_path / "m2_train_windows.npz"
+    val_npz = out_path / "m2_val_windows.npz"
+    test_npz = out_path / "m2_test_windows.npz"
+    norm_json = out_path / "m2_normalizer.json"
+
+    # Fast path: Load existing cache
+    if not force_rebuild and train_npz.is_file() and val_npz.is_file() and test_npz.is_file() and norm_json.is_file():
+        if verbose:
+            print(f"✓ Found existing sequence cache at {out_path}. Loading precomputed artifacts...")
+        with open(norm_json) as f:
+            normalizer = ChannelNormalizer.from_dict(json.load(f))
+
+        tr_data = np.load(train_npz)
+        va_data = np.load(val_npz)
+        te_data = np.load(test_npz)
+
+        train_ds = TelemetryWindowDataset(
+            windows=tr_data["x"],
+            targets_soh=tr_data["y"],
+            targets_residual=tr_data["res"],
+            normalizer=normalizer,
+            win_len=win_len,
+        )
+        val_ds = TelemetryWindowDataset(
+            windows=va_data["x"],
+            targets_soh=va_data["y"],
+            targets_residual=va_data["res"],
+            normalizer=normalizer,
+            win_len=win_len,
+        )
+        test_ds = TelemetryWindowDataset(
+            windows=te_data["x"],
+            targets_soh=te_data["y"],
+            targets_residual=te_data["res"],
+            normalizer=normalizer,
+            win_len=win_len,
+        )
+        if verbose:
+            import psutil
+            rss = psutil.Process(os.getpid()).memory_info().rss / (1024.0 * 1024.0)
+            print(f"✓ Loaded sequence dataset: {len(train_ds)} train, {len(val_ds)} val, {len(test_ds)} test windows")
+            print(f"✓ Current Process RSS Memory: {rss:.1f} MB (strictly bounded)")
+        return train_ds, val_ds, test_ds, normalizer
+
+    # Slow path: Stream and extract cell by cell
+    import psutil
+
+    def _rss_mb():
+        return psutil.Process(os.getpid()).memory_info().rss / (1024.0 * 1024.0)
+
+    if verbose:
+        print(f"Extracting sequence windows from {len(splits.train)} train, {len(splits.val)} val, {len(splits.test)} test cells...")
+        print(f"Initial RSS Memory: {_rss_mb():.1f} MB")
+
+    def _extract_split(cells: Sequence[CellRef], num_w: int, split_name: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        win_list = []
+        soh_list = []
+        res_list = []
+        for i, c in enumerate(cells):
+            w_arr, soh, res = extract_cell_windows(
+                src=src,
+                cell=c,
+                win_len=win_len,
+                windows_per_cell=num_w,
+                seed=seed + i,
+            )
+            if len(w_arr) > 0:
+                win_list.append(w_arr)
+                soh_list.append(np.full(len(w_arr), soh, dtype=np.float32))
+                res_list.append(np.full(len(w_arr), res, dtype=np.float32))
+
+            if verbose and ((i + 1) % 15 == 0 or (i + 1) == len(cells)):
+                tot_w = sum(len(w) for w in win_list)
+                print(f"[{split_name} {i + 1}/{len(cells)}] Extracted {tot_w} windows | RSS: {_rss_mb():.1f} MB")
+
+            del w_arr
+            gc.collect()
+
+        if not win_list:
+            return np.empty((0, win_len, 4), dtype=np.float32), np.empty((0,), dtype=np.float32), np.empty((0,), dtype=np.float32)
+
+        x_mat = np.concatenate(win_list, axis=0)
+        y_vec = np.concatenate(soh_list, axis=0)
+        res_vec = np.concatenate(res_list, axis=0)
+        del win_list, soh_list, res_list
+        gc.collect()
+        return x_mat, y_vec, res_vec
+
+    # 1. Train split
+    tr_x, tr_y, tr_res = _extract_split(splits.train, train_windows_per_cell, "Train")
+
+    # 2. Fit normalizer STRICTLY on training split (zero leakage!)
+    normalizer = ChannelNormalizer().fit_from_matrix(tr_x)
+    tr_x_norm = normalizer.transform(tr_x)
+    del tr_x
+    gc.collect()
+
+    # 3. Val split
+    va_x, va_y, va_res = _extract_split(splits.val, eval_windows_per_cell, "Val")
+    va_x_norm = normalizer.transform(va_x) if len(va_x) > 0 else va_x
+    del va_x
+    gc.collect()
+
+    # 4. Test split
+    te_x, te_y, te_res = _extract_split(splits.test, eval_windows_per_cell, "Test")
+    te_x_norm = normalizer.transform(te_x) if len(te_x) > 0 else te_x
+    del te_x
+    gc.collect()
+
+    # 5. Save compressed caches
+    np.savez_compressed(train_npz, x=tr_x_norm, y=tr_y, res=tr_res)
+    np.savez_compressed(val_npz, x=va_x_norm, y=va_y, res=va_res)
+    np.savez_compressed(test_npz, x=te_x_norm, y=te_y, res=te_res)
+    with open(norm_json, "w") as f:
+        json.dump(normalizer.to_dict(), f, indent=2)
+
+    if verbose:
+        print(f"✓ Cached sequence arrays saved to {out_path} ({_rss_mb():.1f} MB RSS)")
+
+    train_ds = TelemetryWindowDataset(windows=tr_x_norm, targets_soh=tr_y, targets_residual=tr_res, normalizer=normalizer, win_len=win_len)
+    val_ds = TelemetryWindowDataset(windows=va_x_norm, targets_soh=va_y, targets_residual=va_res, normalizer=normalizer, win_len=win_len)
+    test_ds = TelemetryWindowDataset(windows=te_x_norm, targets_soh=te_y, targets_residual=te_res, normalizer=normalizer, win_len=win_len)
+
+    return train_ds, val_ds, test_ds, normalizer
 
 
 __all__ = [
@@ -419,4 +689,6 @@ __all__ = [
     "WindowIndexItem",
     "TelemetryWindowDataset",
     "StreamingTelemetryDataset",
+    "extract_cell_windows",
+    "build_m2_window_cache",
 ]

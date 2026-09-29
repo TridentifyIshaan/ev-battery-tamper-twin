@@ -39,8 +39,10 @@ from .models_m2 import (
     TemporalConvNet,
     TrainingHistory,
     auto_device,
+    build_m2_window_cache,
     evaluate_regression_metrics,
     evaluate_sequence_model,
+    extract_cell_windows,
     extract_raw_channel_matrix,
     extract_window_tabular_features,
     get_current_rss_mb,
@@ -49,6 +51,9 @@ from .models_m2 import (
 from .physics_m1 import (
     ConsistencyVector, ECMParams, KineticsParams, M1Model, ThermalParams,
     evaluate_m1_consistency,
+)
+from .fusion_m3 import (
+    ArbitrationResult, M3HybridFusion, PINNLoss,
 )
 
 __version__ = "0.3.0"
@@ -71,8 +76,11 @@ __all__ = [
     "evaluate_regression_metrics",
     "CANONICAL_CHANNELS", "ChannelNormalizer", "NormalizerStats",
     "extract_raw_channel_matrix", "TelemetryWindowDataset", "StreamingTelemetryDataset",
+    "extract_cell_windows", "build_m2_window_cache",
     "DenseRegressionHead", "GaussianNLLLoss", "TemporalConvNet",
     "BiLSTMAttention", "MambaSSM", "M2Trainer", "TrainingHistory",
     "auto_device", "evaluate_sequence_model", "get_current_rss_mb",
+    # M3 hybrid physics-AI fusion and arbitration
+    "ArbitrationResult", "M3HybridFusion", "PINNLoss",
 ]
 
