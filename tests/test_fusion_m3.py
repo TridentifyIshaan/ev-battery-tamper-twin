@@ -147,3 +147,76 @@ def test_pinn_loss_gradients():
     assert soh_pred.grad is not None
     assert res_pred.grad is not None
     assert sig_pred.grad is not None
+
+
+def test_soft_bayesian_blending():
+    fusion_soft = M3HybridFusion(mode="soft", anomaly_threshold=0.50, soft_steepness=12.0)
+    # High confidence (low anomaly)
+    w_clean = fusion_soft.compute_soft_weight(0.10)
+    assert w_clean > 0.95
+
+    # Near threshold
+    w_boundary = fusion_soft.compute_soft_weight(0.50)
+    assert abs(w_boundary - 0.50) < 1e-4
+
+    # Severe anomaly
+    w_attack = fusion_soft.compute_soft_weight(0.90)
+    assert w_attack < 0.05
+
+    # Monotonicity test
+    scores = np.linspace(0.0, 1.0, 20)
+    weights = [fusion_soft.compute_soft_weight(s) for s in scores]
+    assert all(weights[i] >= weights[i + 1] for i in range(len(weights) - 1))
+
+
+def test_cusum_detector():
+    from battery_loader.fusion_m3 import CUSUMDetector
+
+    detector = CUSUMDetector(target_mean=0.0, slack_k=1.0, threshold_h=4.0)
+
+    # Clean stream: zero mean with small noise should never alarm
+    rng = np.random.default_rng(123)
+    clean_samples = rng.normal(0.0, 0.3, 20)
+    for s in clean_samples:
+        stat, alarm = detector.update(s)
+        assert not alarm
+
+    # Persistent stealth micro-drift stream (+2.0 offset)
+    detector.reset()
+    alarms = []
+    for _ in range(10):
+        stat, alarm = detector.update(2.0)
+        alarms.append(alarm)
+
+    # Should detect micro-drift within 4 iterations
+    assert any(alarms)
+    first_alarm_step = alarms.index(True)
+    assert first_alarm_step <= 4
+
+
+def test_chemistry_adaptive_ocv():
+    from battery_loader.physics_m1 import ECMParams, M1Model, evaluate_m1_consistency
+    import pandas as pd
+
+    ecm_nmc = ECMParams(chemistry="NMC")
+    ecm_lfp = ECMParams(chemistry="LFP")
+
+    # NMC has standard steep curve from 3.12V to 4.22V
+    assert ecm_nmc.ocv(0.0) < 3.20
+    assert ecm_nmc.ocv(1.0) > 4.10
+
+    # LFP has characteristic flat plateau around 3.22V - 3.25V
+    lfp_mid = ecm_lfp.ocv(0.5)
+    assert 3.20 <= lfp_mid <= 3.35
+
+    # Check chemistry-adaptive discharge ceiling
+    model_lfp = M1Model(ecm=ecm_lfp)
+    df_lfp_attack = pd.DataFrame({
+        "time_s": np.arange(100),
+        "voltage_V": np.full(100, 3.55),  # 3.55V under discharge violates LFP ceiling (3.45V)
+        "current_A": np.full(100, -2.0),
+        "temperature_C": np.full(100, 25.0),
+    })
+    c_lfp = evaluate_m1_consistency(df_lfp_attack, model=model_lfp)
+    assert not c_lfp.is_consistent
+

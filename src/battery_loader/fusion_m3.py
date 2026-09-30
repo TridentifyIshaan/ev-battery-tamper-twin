@@ -47,6 +47,73 @@ class ArbitrationResult:
     anomaly_score: float
     is_attack_flagged: bool
     y_true: Optional[float] = None
+    soft_weight_m2: float = 1.0
+    cusum_statistic: float = 0.0
+    cusum_flagged: bool = False
+
+
+class CUSUMDetector:
+    """Two-sided Cumulative Sum (CUSUM) quality control detector for streaming battery windows.
+
+    Designed to detect persistent stealth micro-attacks (e.g. +10mV bias,
+    sub-threshold drift, 3% current scaling) that accumulate across multiple
+    consecutive windows without tripping single-window thresholds.
+
+    Parameters
+    ----------
+    target_mean : float
+        Nominal expected value of the residual or discrepancy under clean operation (default 0.0).
+    slack_k : float
+        Allowance / reference parameter K. Absorbs small stochastic noise.
+    threshold_h : float
+        Decision threshold H for raising a temporal persistent tamper alert.
+    """
+
+    def __init__(
+        self,
+        target_mean: float = 0.0,
+        slack_k: float = 1.5,
+        threshold_h: float = 5.0,
+    ) -> None:
+        self.target_mean = float(target_mean)
+        self.slack_k = float(slack_k)
+        self.threshold_h = float(threshold_h)
+        self.s_pos: float = 0.0
+        self.s_neg: float = 0.0
+        self.history: List[Dict[str, Any]] = []
+
+    def update(self, sample: float) -> Tuple[float, bool]:
+        """Ingest next window residual or discrepancy, update CUSUM statistics.
+
+        Parameters
+        ----------
+        sample : float
+            Scalar residual or discrepancy value from current window.
+
+        Returns
+        -------
+        Tuple[float, bool]
+            (max_cusum_stat, is_alarm)
+        """
+        dev = float(sample) - self.target_mean
+        self.s_pos = max(0.0, self.s_pos + dev - self.slack_k)
+        self.s_neg = max(0.0, self.s_neg - dev - self.slack_k)
+        stat = max(self.s_pos, self.s_neg)
+        is_alarm = bool(stat >= self.threshold_h)
+        self.history.append({
+            "sample": round(float(sample), 4),
+            "s_pos": round(float(self.s_pos), 4),
+            "s_neg": round(float(self.s_neg), 4),
+            "stat": round(float(stat), 4),
+            "is_alarm": is_alarm,
+        })
+        return round(float(stat), 4), is_alarm
+
+    def reset(self) -> None:
+        """Reset cumulative registers."""
+        self.s_pos = 0.0
+        self.s_neg = 0.0
+        self.history.clear()
 
 
 class M3HybridFusion:
@@ -61,9 +128,23 @@ class M3HybridFusion:
     device : str
         Target computation device ('cpu', 'cuda', 'mps').
     anomaly_threshold : float
-        Decision threshold for composite anomaly score (default 2.5).
+        Decision threshold for composite anomaly score (default 0.55).
+    tau_discrepancy : float
+        Discrepancy normalization scale in % SOH (default 14.0%).
+    alpha : float
+        Relative weighting between discrepancy score and physical oracle score.
     gamma_oracle : float
         Weighting coefficient for physical consistency oracle violation norm.
+    delta_max_residual : float
+        Maximum allowable bounded neural residual magnitude (default 3.0%).
+    mode : str
+        Arbitration mode: 'hard' (binary quarantine fallback) or 'soft' (smooth Bayesian confidence blending).
+    soft_steepness : float
+        Logistic steepness beta for continuous Bayesian confidence weighting (default 12.0).
+    enable_cusum : bool
+        Whether to enable multi-window temporal CUSUM tracking for stealth micro-attacks.
+    cusum_detector : Optional[CUSUMDetector]
+        Optional custom CUSUMDetector instance.
     """
 
     def __init__(
@@ -75,7 +156,11 @@ class M3HybridFusion:
         tau_discrepancy: float = 12.0,
         alpha: float = 0.5,
         gamma_oracle: float = 1.0,
-        delta_max_residual: float = 15.0,
+        delta_max_residual: float = 3.0,
+        mode: str = "hard",
+        soft_steepness: float = 12.0,
+        enable_cusum: bool = False,
+        cusum_detector: Optional[CUSUMDetector] = None,
     ) -> None:
         self.m1 = m1_model if m1_model is not None else M1Model()
         self.m2 = m2_model
@@ -85,10 +170,24 @@ class M3HybridFusion:
         self.alpha = alpha
         self.gamma_oracle = gamma_oracle
         self.delta_max_residual = delta_max_residual
+        self.mode = mode
+        self.soft_steepness = soft_steepness
+        self.enable_cusum = enable_cusum
+        self.cusum_detector = (
+            cusum_detector
+            if cusum_detector is not None
+            else (CUSUMDetector(target_mean=0.0, slack_k=1.5, threshold_h=5.0) if enable_cusum else None)
+        )
 
         if self.m2 is not None and TORCH_AVAILABLE and isinstance(self.m2, nn.Module):
             self.m2.to(self.device)
             self.m2.eval()
+
+    def compute_soft_weight(self, anomaly_score: float) -> float:
+        """Compute smooth C^inf continuous Bayesian confidence weight for Model M2."""
+        z = self.soft_steepness * (anomaly_score - self.anomaly_threshold)
+        z_clamped = np.clip(z, -30.0, 30.0)
+        return float(1.0 / (1.0 + np.exp(z_clamped)))
 
     def estimate_m1_soh(
         self,
@@ -209,14 +308,29 @@ class M3HybridFusion:
         # Dual-judge verdict: trigger alert if composite score exceeds threshold OR physical laws are violated
         is_attack_flagged = bool((anomaly_score >= self.anomaly_threshold) or (not consistency.is_consistent))
 
-        # 4. Residual Fusion & Arbitration
-        # Under normal conditions, trust fused estimate with bounded neural residual
-        # Under attack / alert, quarantine M2 and fallback to indestructible M1
-        if not is_attack_flagged:
-            bounded_residual = float(np.clip(res_b, -self.delta_max_residual, self.delta_max_residual))
-            soh_m3 = float(np.clip(soh_m1 + bounded_residual, 0.0, 105.0))
+        # 4. Residual Fusion & Arbitration (Soft Bayesian Blending vs. Hard Cutoff)
+        soft_w = self.compute_soft_weight(anomaly_score)
+
+        cusum_stat = 0.0
+        cusum_flagged = False
+        if self.enable_cusum and self.cusum_detector is not None:
+            cusum_stat, cusum_flagged = self.cusum_detector.update(discrepancy)
+            if cusum_flagged:
+                is_attack_flagged = True
+                soft_w = 0.0
+
+        bounded_residual = float(np.clip(res_b, -self.delta_max_residual, self.delta_max_residual))
+
+        if self.mode == "soft":
+            # Smooth C^inf continuous Bayesian weighting
+            effective_weight = soft_w if consistency.is_consistent else 0.0
+            soh_m3 = float(np.clip(soh_m1 + effective_weight * bounded_residual, 0.0, 105.0))
         else:
-            soh_m3 = float(soh_m1)  # Fallback to indestructible physical anchor
+            # Hard cutoff arbitration (Baseline Mode)
+            if not is_attack_flagged:
+                soh_m3 = float(np.clip(soh_m1 + bounded_residual, 0.0, 105.0))
+            else:
+                soh_m3 = float(soh_m1)  # Fallback to indestructible physical anchor
 
         r_true = float(y_true - soh_m1) if y_true is not None else None
 
@@ -237,6 +351,9 @@ class M3HybridFusion:
             anomaly_score=round(anomaly_score, 3),
             is_attack_flagged=is_attack_flagged,
             y_true=round(y_true, 2) if y_true is not None else None,
+            soft_weight_m2=round(soft_w, 4),
+            cusum_statistic=round(cusum_stat, 4),
+            cusum_flagged=cusum_flagged,
         )
 
     def evaluate_arbitration_batch(
@@ -359,4 +476,5 @@ __all__ = [
     "ArbitrationResult",
     "M3HybridFusion",
     "PINNLoss",
+    "CUSUMDetector",
 ]

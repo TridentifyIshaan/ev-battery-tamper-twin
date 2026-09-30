@@ -24,15 +24,21 @@ class ECMParams:
     c1: float = 1200.0       # Electrochemical double-layer capacitance [Farads]
     r2: float = 0.020        # Diffusion resistance [Ohm]
     c2: float = 8000.0       # Diffusion capacitance [Farads]
+    chemistry: str = "NMC"   # Cell chemistry family: 'NMC' or 'LFP'
     # 7th-order polynomial coefficients for OCV(SOC) in descending order: p7*s^7 + ... + p0
     ocv_poly: tuple[float, ...] = (
         -18.52, 65.48, -94.21, 69.83, -28.15, 6.22, 0.45, 3.12
     )
+    # LFP dual-phase plateau OCV polynomial
+    lfp_poly: tuple[float, ...] = (
+        -1.2, 4.1, -5.3, 3.1, -0.8, 0.05, 0.02, 3.22
+    )
 
     def ocv(self, soc: np.ndarray | float) -> np.ndarray | float:
-        """Evaluate Open-Circuit Voltage from SOC [0, 1]."""
+        """Evaluate Open-Circuit Voltage from SOC [0, 1] tailored to cell chemistry."""
         s = np.clip(soc, 0.0, 1.0)
-        return np.polyval(self.ocv_poly, s)
+        poly = self.lfp_poly if self.chemistry.upper() == "LFP" else self.ocv_poly
+        return np.polyval(poly, s)
 
 
 @dataclass
@@ -209,10 +215,13 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
     # If current is dynamic but voltage variance is near zero, physical impedance is violated
     is_frozen = bool(np.std(i) > 0.5 and np.std(v) < 0.005)
 
-    # 6. Physical voltage envelope constraint:
-    # Cell terminal voltage under active discharge cannot exceed nominal OCV limit (4.01 V)
+    # 6. Physical voltage envelope constraint (chemistry-adaptive):
+    # Cell terminal voltage under active discharge cannot exceed nominal OCV limit
+    # NMC ceiling: 4.01 V, LFP ceiling: 3.45 V
+    chem = getattr(model.ecm, "chemistry", "NMC").upper()
+    v_ceiling = 3.45 if chem == "LFP" else 4.01
     v_max = float(np.nanmax(v)) if len(v) else 0.0
-    is_v_oob = bool(v_max > 4.01 and (i < -0.5).any())
+    is_v_oob = bool(v_max > v_ceiling and (i < -0.5).any())
 
     is_consistent = (
         charge_err < tol_charge and
