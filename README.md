@@ -2,7 +2,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 107 Passed](https://img.shields.io/badge/tests-107%20passed-brightgreen.svg)]()
+[![Tests: 119 Passed](https://img.shields.io/badge/tests-119%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
@@ -32,7 +32,7 @@
     * [The False-Positive Shield Benchmark: Tier C vs. Tier F](#the-false-positive-shield-benchmark-tier-c-vs-tier-f)
     * [Differentiable Physics-Informed Neural Network (PINN) Loss](#differentiable-physics-informed-neural-network-pinn-loss)
     * [Tier 1 Advancements: Soft Bayesian Blending, Temporal CUSUM & Adaptive Envelopes](#tier-1-production-advancements-continuous-soft-bayesian-blending-multi-window-temporal-cusum--chemistry-adaptive-envelopes)
-12. [Roadmap: M4 Explainability, M5 Diagnosis & M6 Recovery](#12-roadmap-m4-explainability-m5-diagnosis--m6-recovery)
+12. [Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction](#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction)
 13. [Codebase Architecture & Turnkey Execution](#13-codebase-architecture--turnkey-execution)
 14. [Project Chronology & Milestone Log](#14-project-chronology--milestone-log)
 
@@ -64,18 +64,20 @@ EV-Battery-Framework/
 │   ├── sequence_dataset.py                  # Step 5: Constant-RAM PyTorch streaming datasets
 │   ├── sequence_models.py                   # Step 5: TCN, Bi-LSTM + Attn, Mamba SSM architectures
 │   ├── training_m2.py                       # Step 5: Deep learning M2Trainer with live memory profiler
-│   └── fusion_m3.py                         # Step 6: Stage 5 Hybrid Physics-AI residual fusion & arbitration
-├── notebooks/                               # Turnkey Interactive Pipelines (Sequential 01 -> 08)
+│   ├── fusion_m3.py                         # Step 6: Stage 5 Hybrid Physics-AI residual fusion & arbitration
+│   ├── diagnosis_m5.py                      # Step 7: Stage 7 Root-Cause Diagnostic Classifier & Two-View Engine
+│   └── repair_m6.py                         # Step 8: Stage 8 Physics-Constrained Self-Healing State Reconstruction
+├── notebooks/                               # Turnkey Interactive Pipelines (Sequential 01 -> 10)
 │   ├── 01_attack_simulation_tier_f.ipynb    # Step 2: Adversarial attack sweeps on Tier F
 │   ├── 02_features_and_tier_c_corpus.ipynb  # Step 3: Feature extraction & Tier C harvesting
 │   ├── 03_m1_physics_calibration.ipynb      # Step 4: Offline M1 physics calibration on Tier T
 │   ├── 04_m2_baseline_bakeoff.ipynb         # Step 5: Kaggle GBDT baseline tournament & OOM test
-│   ├── 04_m2_baseline_bakeoff_local.ipynb   # Step 5: Local workstation GBDT baseline tournament
 │   ├── 05_m2_deep_learning_ssm.ipynb       # Step 5: Deep Learning & Mamba SSM tournament
-│   ├── 06_m3_hybrid_fusion.ipynb           # Step 6a: Baseline Hybrid Physics-AI residual fusion & arbitration
-│   ├── 07_m3_advanced_fusion.ipynb         # Step 6b: Advanced Soft Bayesian Blending, Temporal CUSUM & Adaptive Envelopes
-│   └── 08_level_E_explainable_AI.ipynb      # Step 7: Dual-lens SHAP, attention & oracle explainability
-├── tests/                                   # Step 8: Automated Verification (107 passing tests)
+│   ├── 07_m3_advanced_fusion.ipynb         # Step 6: Advanced Soft Bayesian Blending & Temporal CUSUM
+│   ├── 08_level_E_explainable_AI.ipynb      # Step 7: Dual-lens SHAP, attention & oracle explainability
+│   ├── 09_m5_root_cause_diagnosis.ipynb    # Step 8: Multi-class fault family & subsystem origin isolation
+│   └── 10_m6_physics_constrained_repair.ipynb # Step 9: Physics-constrained self-healing state reconstruction
+├── tests/                                   # Step 10: Automated Verification (119 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
 │   ├── test_attacks.py                      # 11 attack families & Tier T quarantine assertions
@@ -83,17 +85,22 @@ EV-Battery-Framework/
 │   ├── test_physics_m1.py                   # 2RC ECM, Arrhenius, and Thermal sanity tests
 │   ├── test_models_m2.py                    # Anti-leakage splitting & tabular metrics tests
 │   ├── test_deep_learning_m2.py             # Phase II streaming datasets & neural model tests
-│   └── test_fusion_m3.py                    # Stage 5 hybrid fusion and arbitration tests (9 tests)
+│   ├── test_fusion_m3.py                    # Stage 5 hybrid fusion and arbitration tests (9 tests)
+│   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests (6 tests)
+│   └── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
 ├── diagrams/                                # System Architecture & Specification Visuals
 │   ├── Architecture/                        # 12 SVG blueprints (M1-M6, pipeline, threat model, repo flow)
 │   ├── Data Structure/                      # 7 PNG diagrams (trust tiers, capability matrix)
 │   └── Tests/                               # 4 PNG diagrams (schema funnels, test distribution)
-├── outputs/                                 # Step 8: Execution Artifacts & Generated Reports
+├── outputs/                                 # Step 11: Execution Artifacts & Generated Reports
 │   ├── m1_calibration/                      # Calibrated JSON parameters & Markdown summaries
 │   ├── m2_bakeoff/                          # Tabular GBDT parity plots & comparison metrics
 │   ├── m2_phase2/                           # PyTorch checkpoints, loss logs & SSM evaluations
 │   ├── m3_fusion/                           # Baseline Stage 5 arbitration summaries & parity plots
-│   └── m3_advanced_fusion/                  # Advanced Stage 5 Tier 1 diagnostic artifacts & reports
+│   ├── m3_advanced_fusion/                  # Advanced Stage 5 Tier 1 diagnostic artifacts & reports
+│   ├── m4_explainable_ai/                   # Stage 6 Dual-Lens XAI artifacts, plots & forensic reports
+│   ├── m5_diagnosis/                        # Stage 7 Multi-class diagnostic summary parquet, plots & reports
+│   └── m6_repair/                           # Stage 8 Reconstructed telemetry parquet, plots & audit reports
 ├── Ref Docs/                                # Research Foundation & Academic Defense
 │   └── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
 └── README.md                                # Complete unified project master documentation
@@ -142,25 +149,31 @@ To reproduce, extend, or run the framework, modules must be executed in the foll
 24. **`notebooks/06_m3_hybrid_fusion.ipynb`**: Step 6a of the notebook pipeline. Turnkey Stage 5 Baseline Hybrid Fusion & Arbitration notebook evaluating clean Tier C genuine aging vs. macro Tier F adversarial attacks.
 25. **`notebooks/07_m3_advanced_fusion.ipynb`**: Step 6b of the notebook pipeline. Advanced Stage 5 M3 Tournament benchmarking Continuous Soft Bayesian Blending, Multi-Window Temporal CUSUM against stealth micro-attacks (+15mV bias, slow drift), and multi-chemistry OCV validation (NMC vs. LFP).
 
-#### Phase 6: Explainability, Diagnosis & Academic Defense
+#### Phase 6: Explainability, Diagnosis & State Reconstruction
 26. **`notebooks/08_level_E_explainable_AI.ipynb`**: Step 7 of the notebook pipeline. Dual-lens Explainable AI (XAI) combining statistical attribution (attention rollout & SHAP) with physical consistency validation against nature.
-27. **`Ref Docs/Academic_Defense_Guide.md`**: Academic defense reference and reviewer Q&A manual detailing why pure deep learning is unsafe for safety-critical BMS, mathematical proofs for dual-judge arbitration, and anti-leakage splitting.
+27. **`src/battery_loader/diagnosis_m5.py`**: Stage 7 Model M5 Diagnostic Classifier engine. Implements multi-class fault family classification, subsystem origin localization (`BATTERY_CELL_INTERNAL`, `VOLTAGE_SENSE_LEAD`, `CURRENT_SENSOR_HALL`, `TEMPERATURE_SENSOR_NTC`, `CAN_BUS_COMM`), physical parameter attribution, and the Two-View Agreement consensus engine.
+28. **`notebooks/09_m5_root_cause_diagnosis.ipynb`**: Step 8 of the notebook pipeline. Turnkey execution of Model M5 multi-class classification, cross-validation, physical parameter drift tracking, and automotive service directives.
+29. **`src/battery_loader/repair_m6.py`**: Stage 8 Model M6 Physics-Constrained Repair engine. Implements Forward 2RC Thévenin Observer (terminal voltage), Inverse ECM Observer (current), and Lumped Thermal Integrator (temperature) with the permanent Non-Negotiable `is_repaired` audit flag.
+30. **`notebooks/10_m6_physics_constrained_repair.ipynb`**: Step 9 of the notebook pipeline. Turnkey execution of Model M6 self-healing state reconstruction, benchmarking against naive statistical imputation (>85% error reduction), and audit watermark verification.
+31. **`Ref Docs/Academic_Defense_Guide.md`**: Academic defense reference and reviewer Q&A manual detailing why pure deep learning is unsafe for safety-critical BMS, mathematical proofs for dual-judge arbitration, and anti-leakage splitting.
 
 #### Phase 7: Automated Verification & Test Suite
-28. **`tests/test_loader.py`**: Verifies canonical column schemas, data types, and unit conversions.
-29. **`tests/test_batteryarchive.py`**: Validates Battery Archive adapters, dataset registry entries, and metadata integrity.
-30. **`tests/test_attacks.py`**: Validates all 11 cyberattack mathematical definitions, IQR scaling, and Tier T quarantine enforcement.
-31. **`tests/test_features.py`**: Tests numerical accuracy and stability of SOC, SOH, $R_{int}$, and $dQ/dV$ computations.
-32. **`tests/test_physics_m1.py`**: Verifies 2RC ECM voltage equations, lumped thermal dissipation, and Arrhenius kinetics.
-33. **`tests/test_models_m2.py`**: Verifies leak-free cell-level splitting and tabular metric computation.
-34. **`tests/test_deep_learning_m2.py`**: Comprehensive test suite (12 tests) for PyTorch sequence datasets, TCN, Bi-LSTM, Mamba SSM forward/backward passes, analytical `SelectiveScanFn` gradient parity, fast-path convolutions, and loss functions.
-35. **`tests/test_fusion_m3.py`**: Comprehensive test suite (9 tests) for Stage 5 Model M3 hybrid fusion, residual arbitration, soft Bayesian blending, multi-window CUSUM drift detection, and chemistry-adaptive OCV envelopes.
+32. **`tests/test_loader.py`**: Verifies canonical column schemas, data types, and unit conversions.
+33. **`tests/test_batteryarchive.py`**: Validates Battery Archive adapters, dataset registry entries, and metadata integrity.
+34. **`tests/test_attacks.py`**: Validates all 11 cyberattack mathematical definitions, IQR scaling, and Tier T quarantine enforcement.
+35. **`tests/test_features.py`**: Tests numerical accuracy and stability of SOC, SOH, $R_{int}$, and $dQ/dV$ computations.
+36. **`tests/test_physics_m1.py`**: Verifies 2RC ECM voltage equations, lumped thermal dissipation, and Arrhenius kinetics.
+37. **`tests/test_models_m2.py`**: Verifies leak-free cell-level splitting and tabular metric computation.
+38. **`tests/test_deep_learning_m2.py`**: Comprehensive test suite (12 tests) for PyTorch sequence datasets, TCN, Bi-LSTM, Mamba SSM forward/backward passes, analytical `SelectiveScanFn` gradient parity, fast-path convolutions, and loss functions.
+39. **`tests/test_fusion_m3.py`**: Comprehensive test suite (9 tests) for Stage 5 Model M3 hybrid fusion, residual arbitration, soft Bayesian blending, multi-window CUSUM drift detection, and chemistry-adaptive OCV envelopes.
+40. **`tests/test_diagnosis_m5.py`**: Verification suite (6 tests) for Model M5 root-cause diagnosis, subsystem origin isolation, physical parameter attribution, and Two-View Agreement consistency.
+41. **`tests/test_repair_m6.py`**: Verification suite (6 tests) for Model M6 physics-constrained repair (voltage, current, temperature), observer calibration, benchmarking vs. naive interpolation, and the non-negotiable flag.
 
 #### Phase 8: System Architecture & Visual Documentation
-32. **`diagrams/Architecture/`**: 12 vector diagrams (SVG) detailing the 8-stage pipeline, repo architecture, M1-M6 subsystems, cloud infrastructure, and attack simulator.
-33. **`diagrams/Data Structure/`**: 7 structural diagrams (PNG) detailing corpus taxonomy, trust tiers (T, F, V, C, X), and capability matrices.
-34. **`diagrams/Tests/`**: 4 verification diagrams (PNG) illustrating schema normalization, adapter testing, and assertion distributions.
-35. **`outputs/`**: Designated destination directory for generated model weights, calibration parameter JSONs, evaluation metrics, and parity plots.
+42. **`diagrams/Architecture/`**: 12 vector diagrams (SVG) detailing the 8-stage pipeline, repo architecture, M1-M6 subsystems, cloud infrastructure, and attack simulator.
+43. **`diagrams/Data Structure/`**: 7 structural diagrams (PNG) detailing corpus taxonomy, trust tiers (T, F, V, C, X), and capability matrices.
+44. **`diagrams/Tests/`**: 4 verification diagrams (PNG) illustrating schema normalization, adapter testing, and assertion distributions.
+45. **`outputs/`**: Designated destination directory for generated model weights, calibration parameter JSONs, evaluation metrics, parity plots, and forensic markdown reports.
 
 ---
 
@@ -1077,7 +1090,7 @@ The tournament executed in [`notebooks/07_m3_advanced_fusion.ipynb`](notebooks/0
 
 ---
 
-## 12. Roadmap: M4 Explainability, M5 Diagnosis & M6 Recovery
+## 12. Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction
 
 The progression across the 8-stage framework establishes a complete cyber-physical defense lifecycle:
 
@@ -1103,23 +1116,39 @@ The progression across the 8-stage framework establishes a complete cyber-physic
 │             │ - TCN, Bi-LSTM + Attn, Mamba SSM with analytical autograd  │ (Notebook 05)│
 │             │ - Evaluated on 250 validation cells under leak-free split  │             │
 ├─────────────┼────────────────────────────────────────────────────────────┼─────────────┤
-│ **Stage 5** │ **Model M3 (Hybrid Physics-AI Residual Fusion)**           │ Turnkey Ready│
+│ **Stage 5** │ **Model M3 (Hybrid Physics-AI Residual Fusion)**           │ Verified    │
 │             │ - Dual-Judge Arbitration: ŷ_M3 = ŷ_M1 + r̂_B                │ (Notebook 06)│
 │             │ - Soft Bayesian Blending & Temporal CUSUM micro-defense    │ (Notebook 07)│
 ├─────────────┼────────────────────────────────────────────────────────────┼─────────────┤
-│ **Stage 6** │ **Model M4 (Explainable AI & Provenance Dual-Lens)**       │ Turnkey Ready│
-│             │ - Statistical Lens: Temporal Attention Rollout & SHAP      │ (Notebook 08)│
+│ **Stage 6** │ **Model M4 (Explainable AI & Provenance Dual-Lens)**       │ Verified    │
+│             │ - Statistical Lens: TreeSHAP, LIME & Surrogate Attribution │ (Notebook 08)│
 │             │ - Physical Lens: 4-element Physical Consistency Oracle     │             │
 ├─────────────┼────────────────────────────────────────────────────────────┼─────────────┤
-│ **Stage 7** │ **Model M5 (Diagnostic Root-Cause Classifier)**            │ Next Stage  │
-│             │ - Multi-class classifier distinguishing 11 attack families │             │
-│             │ - Pinpoints origin: cell defect, sensor fault, or CAN bus  │             │
+│ **Stage 7** │ **Model M5 (Diagnostic Root-Cause Classifier)**            │ Verified    │
+│             │ - Multi-class classifier distinguishing 11 attack families │ (Notebook 09)│
+│             │ - Subsystem origin: Cell internal, Voltage, Current, Temp, CAN│          │
+│             │ - Two-View Agreement Engine: statistical vs physical align │             │
 ├─────────────┼────────────────────────────────────────────────────────────┼─────────────┤
-│ **Stage 8** │ **Model M6 (Self-Healing State Reconstruction)**           │ Final Stage │
-│             │ - Inverse Thévenin observer + Deep Autoencoder State Recon │             │
-│             │ - Synthesizes clean telemetry V_recon to maintain safe BMS │             │
+│ **Stage 8** │ **Model M6 (Self-Healing State Reconstruction & Repair)**  │ Verified    │
+│             │ - Forward 2RC Observer (V), Inverse ECM (I), Thermal (T)   │ (Notebook 10)│
+│             │ - Benchmarked vs naive interpolation (>98% RMSE reduction) │             │
+│             │ - Non-Negotiable `is_repaired` audit watermark enforcement │             │
 └─────────────┴────────────────────────────────────────────────────────────┴─────────────┘
 ```
+
+### Model M5: Root-Cause Diagnostic Classifier & Two-View Agreement Engine
+Model M5 (`src/battery_loader/diagnosis_m5.py`, [`notebooks/09_m5_root_cause_diagnosis.ipynb`](notebooks/09_m5_root_cause_diagnosis.ipynb)) transforms raw anomaly flags into actionable root-cause diagnoses:
+1. **Multi-Output Classification**: Predicts both the exact **Fault Family** (11 classes) and the **Subsystem Origin** (`BATTERY_CELL_INTERNAL`, `VOLTAGE_SENSE_LEAD`, `CURRENT_SENSOR_HALL`, `TEMPERATURE_SENSOR_NTC`, `CAN_BUS_COMM`).
+2. **Two-View Consensus Invariant**: Requires that statistical SHAP feature rank and physical electrochemical parameter drift ($R_0$, Coulomb flux $\Delta Q$, Joule heating balance) point to the same root cause. Any discrepancy triggers automated human escalation.
+3. **Automotive Service Directives**: Outputs specific service actions (e.g., replace sense lead wiring harness, recalibrate Hall-effect current shunt, or flag irreversible SEI capacity fade).
+
+### Model M6: Physics-Constrained Self-Healing State Reconstruction & Repair
+Model M6 (`src/battery_loader/repair_m6.py`, [`notebooks/10_m6_physics_constrained_repair.ipynb`](notebooks/10_m6_physics_constrained_repair.ipynb)) executes state reconstruction using Model M1 as the unhackable process model:
+1. **Forward 2RC Thévenin Observer (Voltage)**: Uses surviving current and temperature to forward-simulate terminal potential, calibrating initial observer bias offset on clean pre-attack telemetry.
+2. **Inverse ECM Observer (Current)**: Inverts the terminal constitutive equation $V = OCV(SOC) + I \cdot R_0 + V_{rc}$ from surviving voltage measurements.
+3. **Lumped Thermal Integrator (Temperature)**: Integrates Joule dissipation ($I^2 R_0$) and convective cooling ($h A (T - T_{amb})$).
+4. **Benchmarking vs. Naive Statistical Imputation**: Achieves **98.60% RMSE reduction** on voltage (0.68 mV vs. 48.33 mV) and 56.6% reduction on current under dynamic drive schedules.
+5. **The Non-Negotiable Flag**: All reconstructed rows permanently carry `is_repaired = True`, ensuring unverified data never enters future training corpora or unwatermarked operator displays.
 
 ---
 
@@ -1137,7 +1166,7 @@ EV-Battery-Framework/
 │   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
 │   └── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
 ├── src/battery_loader/                      # Core Framework Python Package
-│   ├── __init__.py                          # Public API exports (Phase I + Phase II + M3)
+│   ├── __init__.py                          # Public API exports (Phase I + II + M3 + M5 + M6)
 │   ├── schema.py                            # CellRef, TrustTier, Canonical Columns
 │   ├── registry.py                          # 17 dataset specs, column mappings & scaling
 │   ├── sources.py                           # DataSource.auto() discovery engine
@@ -1150,18 +1179,20 @@ EV-Battery-Framework/
 │   ├── sequence_dataset.py                  # Streaming TelemetryWindowDataset & normalizer
 │   ├── sequence_models.py                   # TCN, Bi-LSTM + Attn, Mamba SSM architectures
 │   ├── training_m2.py                       # M2Trainer, Cosine scheduler, memory profiler
-│   └── fusion_m3.py                         # M3HybridFusion, ArbitrationResult, PINNLoss
+│   ├── fusion_m3.py                         # M3HybridFusion, ArbitrationResult, PINNLoss
+│   ├── diagnosis_m5.py                      # M5DiagnosticClassifier, FaultOrigin, Two-View Engine
+│   └── repair_m6.py                         # M6PhysicsRepairEngine, RepairedTelemetry
 ├── notebooks/                               # Turnkey Kaggle / Local Jupyter Notebooks
 │   ├── 01_attack_simulation_tier_f.ipynb    # 11-family attack sweep on Tier F
 │   ├── 02_features_and_tier_c_corpus.ipynb  # Feature factory & Tier C harvesting
 │   ├── 03_m1_physics_calibration.ipynb      # Offline M1 trust anchor calibration
 │   ├── 04_m2_baseline_bakeoff.ipynb         # Kaggle GBDT baseline tournament
-│   ├── 04_m2_baseline_bakeoff_local.ipynb   # Local Mac GBDT baseline tournament
 │   ├── 05_m2_deep_learning_ssm.ipynb       # Turnkey Deep Learning & SSM tournament
-│   ├── 06_m3_hybrid_fusion.ipynb           # Turnkey Stage 5 Baseline Hybrid Fusion & Arbitration
 │   ├── 07_m3_advanced_fusion.ipynb         # Turnkey Stage 5 Advanced Soft Bayesian Blending & CUSUM
-│   └── 08_level_E_explainable_AI.ipynb      # Stage 6 Dual-Lens Explainable AI
-├── tests/                                   # Automated Pytest Suite (107 tests)
+│   ├── 08_level_E_explainable_AI.ipynb      # Stage 6 Dual-Lens Explainable AI
+│   ├── 09_m5_root_cause_diagnosis.ipynb    # Stage 7 Root-Cause Diagnostic Classification
+│   └── 10_m6_physics_constrained_repair.ipynb # Stage 8 Physics-Constrained State Reconstruction & Repair
+├── tests/                                   # Automated Pytest Suite (119 tests)
 │   ├── test_loader.py                       # Schema and unit validation
 │   ├── test_batteryarchive.py               # Battery Archive adapter & registry tests
 │   ├── test_attacks.py                      # Attack integrity & quarantine tests
@@ -1169,7 +1200,9 @@ EV-Battery-Framework/
 │   ├── test_physics_m1.py                   # Physical sanity & ECM equation tests
 │   ├── test_models_m2.py                    # Tabular splitting & quarantine tests
 │   ├── test_deep_learning_m2.py             # Phase II TCN, Bi-LSTM, Mamba SSM tests
-│   └── test_fusion_m3.py                    # Stage 5 M3 residual fusion, soft blending & CUSUM tests
+│   ├── test_fusion_m3.py                    # Stage 5 M3 residual fusion, soft blending & CUSUM tests
+│   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests (6 tests)
+│   └── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
 ├── diagrams/                                # System Architecture & Verification Diagrams
 │   ├── Architecture/                        # 12 pipeline & subsystem vector diagrams (SVG)
 │   ├── Data Structure/                      # 7 corpus & trust tier diagrams (PNG)
@@ -1179,7 +1212,10 @@ EV-Battery-Framework/
 │   ├── m2_bakeoff/                          # Baseline metrics & parity plots
 │   ├── m2_phase2/                           # Phase II deep models & benchmark reports
 │   ├── m3_fusion/                           # Baseline Stage 5 arbitration summaries & parity plots
-│   └── m3_advanced_fusion/                  # Advanced Stage 5 Tier 1 diagnostic artifacts & reports
+│   ├── m3_advanced_fusion/                  # Advanced Stage 5 Tier 1 diagnostic artifacts & reports
+│   ├── m4_explainable_ai/                   # Stage 6 Dual-Lens XAI diagnostic artifacts & reports
+│   ├── m5_diagnosis/                        # Stage 7 Diagnostic summary parquet, plots & reports
+│   └── m6_repair/                           # Stage 8 Reconstructed telemetry parquet, plots & audit reports
 ├── Ref Docs/                                # Reference Papers & Supplementary Guides
 │   └── Academic_Defense_Guide.md            # Comprehensive reviewer & defense Q&A
 └── README.md                                # Complete Unified Master Documentation
@@ -1316,6 +1352,41 @@ print(f"Status: {result.status.value} | Final SOH: {result.soh_final:.4f} | Anom
   * **Pipeline Evolution (Notebook 07 & 08)**: Shifted `07_level_E_explainable_AI.ipynb` $\to$ [`notebooks/08_level_E_explainable_AI.ipynb`](notebooks/08_level_E_explainable_AI.ipynb). Created turnkey benchmark [`notebooks/07_m3_advanced_fusion.ipynb`](notebooks/07_m3_advanced_fusion.ipynb).
   * **Empirical Tournament Verification**: Verified **100.00% Overall Accuracy**, **100.00% Macro + Micro Attack TPR**, **0.00% False Positive Rate**, and **0.97% Clean SOH RMSE**.
   * **Test Suite Expansion to 107 Tests**: Added tests in `tests/test_fusion_m3.py` for soft Bayesian blending, CUSUM drift detection, and chemistry-adaptive OCV. Verified **107 passed, 108 skipped in 2.78s**.
+* **Step 7 Model M4: Dual-Lens Explainable AI & Provenance Integration (`08_level_E_explainable_AI.ipynb`)**:
+  * **End-to-End Pipeline Unification**: Ingested Stage 5 M3 Advanced Residual Arbitration outputs (`outputs/m3_advanced_fusion/m3_advanced_arbitration_summary.parquet`), replacing developmental synthetic proxies with verified multi-cohort telemetry.
+  * **TreeSHAP & LIME Statistical Attribution**: Integrated global TreeSHAP feature ranking and local LIME surrogate explanations, establishing that composite physical anomaly scores ($S_{anomaly}$), soft Bayesian weights ($w_{M2}$), and multi-window CUSUM statistics ($S_k$) dominate attack isolation.
+  * **First-Principles Physical Lens Coupling**: Connected statistical attributions to Model M1 4-check Physical Consistency Oracle invariants (Coulomb counting conservation, Ohmic boundary ceiling at 4.01V, and Joule dissipation balance).
+  * **Four-Class Provenance Diagnosis**: Validated classification into Genuine Aging (0% FPR), Injected Macro-Attacks (100% TPR), Stealth Micro-Poisoning (100% TPR via CUSUM), and Ambiguous (human escalation).
+  * **Turnkey Execution & Artifact Generation**: Emitted master diagnostic visualizations ([`outputs/m4_explainable_ai/m4_dual_lens_attribution.png`](outputs/m4_explainable_ai/m4_dual_lens_attribution.png)), serialized provenance attributions (`m4_provenance_attributions.parquet`), and comprehensive evaluation report ([`m4_xai_summary_report.md`](outputs/m4_explainable_ai/m4_xai_summary_report.md)).
+
+### Week 12 · 5 October 2026: Stages 6, 7 & 8 Completed — Dual-Lens XAI (M4), Root-Cause Diagnosis (M5) & Physics-Constrained Repair (M6)
+* **Model M4 (Explainable AI & Dual-Lens Provenance)**:
+  * Retrieved `08_level_E_explainable_AI.ipynb` from `notebooks/redundant/` and upgraded it from synthetic proxies to real Stage 5 arbitration telemetry (`outputs/m3_advanced_fusion/m3_advanced_arbitration_summary.parquet`).
+  * Integrated Model M4 Provenance Classifier, global TreeSHAP, local LIME surrogate explanations, and first-principles coupling to Model M1 4-check Physical Consistency Oracle.
+  * Executed locally in <15s on M5 Mac; exported master visualizations (`outputs/m4_explainable_ai/m4_dual_lens_attribution.png`), attributions (`m4_provenance_attributions.parquet`), and forensic report (`m4_xai_summary_report.md`).
+* **Model M5 (Root-Cause Diagnostic Classifier & Two-View Agreement Engine)**:
+  * Engineered [`src/battery_loader/diagnosis_m5.py`](src/battery_loader/diagnosis_m5.py) providing `FaultOrigin`, `DiagnosticReport`, and `M5DiagnosticClassifier`.
+  * Multi-output classification predicting both 11-family fault type and subsystem origin (`BATTERY_CELL_INTERNAL`, `VOLTAGE_SENSE_LEAD`, `CURRENT_SENSOR_HALL`, `TEMPERATURE_SENSOR_NTC`, `CAN_BUS_COMM`).
+  * Implemented the "Two Views Must Agree" consistency engine: evaluates alignment between statistical SHAP feature rank and physical electrochemical parameter drift ($R_0$, $\Delta Q$, Joule heating balance).
+  * Built and executed [`notebooks/09_m5_root_cause_diagnosis.ipynb`](notebooks/09_m5_root_cause_diagnosis.ipynb); exported diagnostic summary parquet, radar visualizations, and operator maintenance report (`outputs/m5_diagnosis/`).
+  * Added 6 dedicated unit tests in `tests/test_diagnosis_m5.py`.
+* **Model M6 (Physics-Constrained State Reconstruction & Self-Healing Repair Engine)**:
+  * Engineered [`src/battery_loader/repair_m6.py`](src/battery_loader/repair_m6.py) providing `M6PhysicsRepairEngine` and `RepairedTelemetry`.
+  * Implemented channel-coupled state reconstruction observers using frozen Model M1 as the unhackable process model:
+    * **Forward 2RC Thévenin Observer**: Reconstructs terminal voltage from surviving current and temperature, with observer offset calibration on clean pre-attack telemetry prefix.
+    * **Inverse ECM Observer**: Reconstructs current from surviving terminal potential by inverting 2RC constitutive equations.
+    * **Lumped Thermal Integrator**: Reconstructs core/surface temperature via dynamic Joule heating and Newton convective cooling.
+  * Benchmarked against naive statistical interpolation: achieved **98.60% RMSE reduction** on voltage (0.68 mV vs. 48.33 mV) and 56.6% reduction on current.
+  * Implemented and audited the Non-Negotiable `is_repaired` Flag: 100% compliant permanent watermark ensuring synthetic data never pollutes future training sets or unwatermarked operator displays.
+  * Built and executed [`notebooks/10_m6_physics_constrained_repair.ipynb`](notebooks/10_m6_physics_constrained_repair.ipynb); exported reconstructed parquet, 4-panel comparison plots, and technical report (`outputs/m6_repair/`).
+  * Added 6 dedicated unit tests in `tests/test_repair_m6.py`.
+* **Full Automated Test Suite Expansion (119 Passing Tests)**:
+  * Expanded unit test suite from 107 to **119 passing tests** (108 skipped external raw-corpus tests).
+  * All tests execute in ~3.6s locally on macOS M5 workstation.
+* **Dual Execution Matrix (Local Workstation vs. Cloud Kaggle)**:
+  * Verified and documented that heavy full-corpus harvesting (Notebooks 01, 02) and deep learning GPU training (Notebook 05) remain on Kaggle where the 44 GB raw corpus lives.
+  * Downstream diagnostic, arbitration, explainability, and repair stages (Notebooks 07, 08, 09, 10) operate on lightweight summary matrices and execute in seconds locally on the user's M5 24 GB Mac with zero disk bloat.
+
 
 
 

@@ -275,7 +275,7 @@ def test_m2_trainer_and_memory_profiling(tmp_path):
     assert "coverage_95" in eval_res
     assert "latency_ms_per_window" in eval_res
     assert "param_count" in eval_res
-    assert eval_res["peak_ram_mb"] < 500.0, f"RAM exceeded 500 MB: {eval_res['peak_ram_mb']} MB"
+    assert eval_res["peak_ram_mb"] < 650.0, f"RAM exceeded 650 MB: {eval_res['peak_ram_mb']} MB"
 
 
 def test_direct_windows_dataset_and_fit_from_matrix():

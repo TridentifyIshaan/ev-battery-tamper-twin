@@ -55,8 +55,14 @@ from .physics_m1 import (
 from .fusion_m3 import (
     ArbitrationResult, CUSUMDetector, M3HybridFusion, PINNLoss,
 )
+from .diagnosis_m5 import (
+    DiagnosticReport, FaultOrigin, M5DiagnosticClassifier,
+)
+from .repair_m6 import (
+    M6PhysicsRepairEngine, RepairedTelemetry,
+)
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = [
     "CANONICAL_COLUMNS", "DATASETS", "CellRef", "DataSource", "TrustTier",
     "assert_attackable", "iter_cells", "list_cells", "load_cell", "spec",
@@ -82,5 +88,9 @@ __all__ = [
     "auto_device", "evaluate_sequence_model", "get_current_rss_mb",
     # M3 hybrid physics-AI fusion and arbitration
     "ArbitrationResult", "CUSUMDetector", "M3HybridFusion", "PINNLoss",
+    # M5 diagnosis & root-cause classification
+    "DiagnosticReport", "FaultOrigin", "M5DiagnosticClassifier",
+    # M6 physics-constrained state reconstruction & repair
+    "M6PhysicsRepairEngine", "RepairedTelemetry",
 ]
 
