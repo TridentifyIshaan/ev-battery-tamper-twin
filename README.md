@@ -35,6 +35,7 @@
 12. [Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction](#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction)
 13. [Codebase Architecture & Turnkey Execution](#13-codebase-architecture--turnkey-execution)
 14. [Project Chronology & Milestone Log](#14-project-chronology--milestone-log)
+15. [Engineering Self-Critique & Improvement Blueprint](#15-engineering-self-critique--improvement-blueprint)
 
 ---
 
@@ -103,6 +104,7 @@ EV-Battery-Framework/
 │   └── m6_repair/                           # Stage 8 Reconstructed telemetry parquet, plots & audit reports
 ├── Ref Docs/                                # Research Foundation & Academic Defense
 │   └── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
+├── improvements.md                          # Engineering Self-Critique, Reality Checks & Improvement Blueprint
 └── README.md                                # Complete unified project master documentation
 ```
 
@@ -1387,6 +1389,10 @@ print(f"Status: {result.status.value} | Final SOH: {result.soh_final:.4f} | Anom
   * Verified and documented that heavy full-corpus harvesting (Notebooks 01, 02) and deep learning GPU training (Notebook 05) remain on Kaggle where the 44 GB raw corpus lives.
   * Downstream diagnostic, arbitration, explainability, and repair stages (Notebooks 07, 08, 09, 10) operate on lightweight summary matrices and execute in seconds locally on the user's M5 24 GB Mac with zero disk bloat.
 
+---
 
+## 15. Engineering Self-Critique & Improvement Blueprint
 
+For an unvarnished, peer-review-grade critique of current synthetic simplifications, circular evaluation risks (e.g., observer inverse crimes), real-world pack invariants ($\sum V_{cell} = V_{pack}$), LFP flat-plateau observability challenges, and the 3-tier embedded/cloud deployment model, refer to the dedicated master document:
 
+👉 **[`improvements.md`](improvements.md)** — *A comprehensive technical critique and prioritized P0–P3 roadmap for hardening the framework for production automotive BMS and peer-reviewed defense.*
