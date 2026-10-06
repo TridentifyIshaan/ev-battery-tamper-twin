@@ -1,10 +1,10 @@
 # Model M4 (Provenance & Explainability): Dual-Lens XAI Evaluation Report
 
 ## 1. Executive Summary
-- Total Telemetry Windows Analyzed: 100
-- Clean Telemetry Windows (Tier C Genuine Aging): 40
-- Injected Cyberattack Windows (Tier F Macro):   22
-- Stealth Micro-Poisoning Windows (CUSUM Tripped): 38
+- Total Telemetry Windows Analyzed: 500
+- Clean Telemetry Windows (Tier C Genuine Aging): 200
+- Injected Cyberattack Windows (Tier F Macro):   114
+- Stealth Micro-Poisoning Windows (CUSUM Tripped): 186
 - Ambiguous Windows Escalated for Review:         0
 - Model M4 Provenance Classification Accuracy:     100.00%
 - False Positive Rate on Clean Aging:              0.00% (Target: 0.0%)

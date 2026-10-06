@@ -2,9 +2,9 @@
 
 ## 1. Executive Summary
 - Total Telemetry Window Steps:        512 seconds
-- Voltage Reconstruction RMSE:          0.68 mV (vs. Naive: 48.33 mV)
-- Voltage Error Reduction vs Naive:     98.60%
-- Current Reconstruction RMSE:          1.063 A (vs. Naive: 2.452 A)
+- Voltage Reconstruction RMSE:          16.80 mV (vs. Naive: 54.29 mV)
+- Voltage Error Reduction vs Naive:     69.06%
+- Current Reconstruction RMSE:          0.636 A (vs. Naive: 2.452 A)
 - Temperature Reconstruction RMSE:      0.00 °C (vs. Naive: 0.03 °C)
 - Non-Negotiable Repair Flag Audited:   100.0% Compliant
 

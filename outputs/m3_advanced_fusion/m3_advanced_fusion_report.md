@@ -1,10 +1,10 @@
 # Model M3 (Advanced): Tier 1 Cyber-Physical Fusion Report
 
 ## 1. Executive Tournament Summary
-- Total Telemetry Windows Evaluated: 100
+- Total Telemetry Windows Evaluated: 500
 - Baseline Hard M3 Detection Accuracy: 70.00%
-- Advanced Soft M3 Detection Accuracy: 100.00%
-- Clean Telemetry False Positive Rate: 0.00% (Target: 0.0%)
+- Advanced Soft M3 Detection Accuracy: 97.20%
+- Clean Telemetry False Positive Rate: 7.00% (Target: 0.0%)
 - Overall True Positive Rate:          100.00% (Target: 100.0%)
 
 ## 2. Key Tier 1 Innovations Implemented

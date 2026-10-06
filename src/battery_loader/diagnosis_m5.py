@@ -67,6 +67,7 @@ class M5DiagnosticClassifier:
             n_estimators=100, max_depth=8, random_state=random_state
         )
         self.is_fitted = False
+        self.baseline_stats: Dict[str, Tuple[float, float]] = {}
 
     def fit(self, X: pd.DataFrame | np.ndarray, y_family: np.ndarray | List[str],
             y_origin: Optional[np.ndarray | List[str]] = None) -> M5DiagnosticClassifier:
@@ -83,7 +84,26 @@ class M5DiagnosticClassifier:
 
         self.origin_classifier.fit(X_df, y_orig_arr)
         self.is_fitted = True
+
+        # Calibrate adaptive baseline envelopes from clean / genuine aging samples
+        clean_mask = np.isin(y_fam_arr, ["genuine_aging", "clean", "normal"])
+        if np.any(clean_mask):
+            clean_df = X_df[clean_mask]
+            for col in self.FEATURE_NAMES:
+                vals = clean_df[col].dropna().to_numpy()
+                if len(vals) > 0:
+                    mu = float(np.mean(vals))
+                    std = float(np.std(vals))
+                    self.baseline_stats[col] = (mu, max(std, 1e-4))
+
         return self
+
+    def get_adaptive_threshold(self, feature_name: str, k_sigma: float = 3.0, default: float = 0.05) -> float:
+        """Calculate adaptive statistical baseline threshold: mu + k * sigma."""
+        if self.baseline_stats and feature_name in self.baseline_stats:
+            mu, sigma = self.baseline_stats[feature_name]
+            return float(mu + k_sigma * sigma)
+        return default
 
     @staticmethod
     def _family_to_origin(family: str) -> FaultOrigin:
@@ -180,13 +200,19 @@ class M5DiagnosticClassifier:
             "oracle_norm": oracle_norm,
         }
 
-        # Physical mechanism derivation
+        # Quarantine-calibrated adaptive statistical envelopes (mu + 3*sigma)
+        thresh_oracle = self.get_adaptive_threshold("oracle_norm", 3.0, 0.05)
+        thresh_cusum = self.get_adaptive_threshold("cusum_statistic", 3.0, 4.5)
+        thresh_thermal = self.get_adaptive_threshold("thermal_rate_violation", 3.0, 0.01)
+        thresh_charge = self.get_adaptive_threshold("charge_balance_error", 3.0, 0.05)
+
+        # Physical mechanism derivation & statistical-physical consensus check
         if orig_pred == FaultOrigin.NORMAL:
             mech = (
                 f"Physical electrochemistry fully intact: Coulomb monotonicity confirmed (ΔQ={coulomb_ah:+.3f} Ah), "
                 f"ohmic impedance R0={r_app*1000:.1f} mΩ matches genuine aging curve, oracle norm={oracle_norm:.4f}."
             )
-            two_agree = True
+            two_agree = oracle_norm <= thresh_oracle
             action = "Normal healthy degradation. Continue standard operation; inspect pack at scheduled 30,000 km service."
             trajectory = "Degradation is tracking theoretical SEI capacity fade (√t rate); projected RUL > 180,000 km."
         elif orig_pred == FaultOrigin.SENSOR_VOLTAGE:
@@ -194,7 +220,7 @@ class M5DiagnosticClassifier:
                 f"Terminal voltage transducer mismatch: dynamic impedance R_app={r_app*1000:.1f} mΩ exhibits unphysical "
                 f"shift (ΔR0={delta_r0_pct:+.1f}%), exceeding physical 2RC limits. Inter-judge discrepancy Δy={discrepancy:.2f}%."
             )
-            two_agree = oracle_norm > 0.05 or feat_s.get("cusum_statistic", 0.0) > 4.5
+            two_agree = oracle_norm > thresh_oracle or feat_s.get("cusum_statistic", 0.0) > thresh_cusum
             action = "Isolate voltage sense circuit on cell harness. Perform ADC zero-point offset calibration before next charge cycle."
             trajectory = "Static measurement bias; artificial state-of-charge error will cause premature discharge cut-off if uncorrected."
         elif orig_pred == FaultOrigin.SENSOR_TEMP:
@@ -202,7 +228,7 @@ class M5DiagnosticClassifier:
                 f"Thermal energy conservation violated: observed heat rise dT/dt decouples from Joule dissipation I²R0. "
                 f"Thermal rate violation={feat_s.get('thermal_rate_violation', 0.0):.4f}."
             )
-            two_agree = float(feat_s.get("thermal_rate_violation", 0.0)) > 0.01 or oracle_norm > 0.05
+            two_agree = float(feat_s.get("thermal_rate_violation", 0.0)) > thresh_thermal or oracle_norm > thresh_oracle
             action = "Check cell surface NTC thermistor contact. Verify thermistor wiring resistance; replace module sensor if loose."
             trajectory = "Falsified thermal telemetry risks thermal runaway blindspot or false emergency contactor trip."
         elif orig_pred == FaultOrigin.SENSOR_CURRENT:
@@ -210,7 +236,7 @@ class M5DiagnosticClassifier:
                 f"Charge conservation violated: integrated Coulomb flux ΔQ={coulomb_ah:+.3f} Ah conflicts with terminal voltage OCV slope. "
                 f"Charge balance error={feat_s.get('charge_balance_error', 0.0):.4f}."
             )
-            two_agree = float(feat_s.get("charge_balance_error", 0.0)) > 0.05
+            two_agree = float(feat_s.get("charge_balance_error", 0.0)) > thresh_charge
             action = "Recalibrate pack main Hall-effect current sensor. Inspect shunt amplifier resistor for thermal drift."
             trajectory = "Ampere-hour integration error will induce severe SOC drift (+12% over 5 drive cycles)."
         elif orig_pred == FaultOrigin.CAN_BUS_COMM:
@@ -226,7 +252,7 @@ class M5DiagnosticClassifier:
                 f"Internal cell impedance degradation: apparent resistance R_app={r_app*1000:.1f} mΩ elevated above fresh baseline "
                 f"without sensor invariant violation."
             )
-            two_agree = oracle_norm < 0.10
+            two_agree = oracle_norm <= (thresh_oracle * 2.0)
             action = "Schedule cell module replacement. Derate fast-charging maximum C-rate to 0.7C to prevent lithium plating."
             trajectory = "Internal ohmic resistance acceleration; projected end of life within 250 equivalent full cycles."
 

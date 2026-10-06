@@ -134,12 +134,41 @@ class M6PhysicsRepairEngine:
             corrupted_mask = np.ones(n, dtype=bool)
 
         r0 = max(self.m1_model.ecm.r0, 1e-3)
-        ocv_val = self.m1_model.ecm.ocv(soc_estimate)
+        r1 = max(self.m1_model.ecm.r1, 1e-4)
+        c1 = max(self.m1_model.ecm.c1, 1e-1)
+        r2 = max(self.m1_model.ecm.r2, 1e-4)
+        c2 = max(self.m1_model.ecm.c2, 1e-1)
+        tau1 = max(r1 * c1, 1e-2)
+        tau2 = max(r2 * c2, 1e-2)
 
-        # Invert terminal equation: V = OCV + I*R0 + V_rc => I_approx = (V - OCV) / R0
-        # In discharge, current is negative: V < OCV => (V - OCV)/R0 < 0
-        i_physics = (v - ocv_val) / r0
-        i_physics = np.clip(i_physics, -10.0, 10.0)
+        c_usable = self.nominal_capacity_ah * (soh_anchor / 100.0)
+
+        # Dynamic Recursive 2RC State Observer
+        # Tracks polarization overpotentials V_RC1[k], V_RC2[k] and dynamic SOC
+        # Inverts terminal equation: V = OCV(SOC) + I*R0 + V_RC1 + V_RC2
+        # => I[k] = (V[k] - OCV(SOC[k]) - V_RC1[k] - V_RC2[k]) / R0
+        i_physics = np.zeros(n, dtype=np.float64)
+        v_rc1 = 0.0
+        v_rc2 = 0.0
+        soc_curr = float(soc_estimate)
+
+        for k in range(n):
+            dt_k = float(dt[k])
+            a1 = float(np.exp(-dt_k / tau1))
+            a2 = float(np.exp(-dt_k / tau2))
+
+            if k > 0:
+                prev_i = i_physics[k - 1]
+                v_rc1 = a1 * v_rc1 + r1 * (1.0 - a1) * prev_i
+                v_rc2 = a2 * v_rc2 + r2 * (1.0 - a2) * prev_i
+                soc_curr = float(np.clip(soc_curr + prev_i * dt_k / (c_usable * 3600.0), 0.05, 0.98))
+
+            if corrupted_mask[k]:
+                ocv_k = float(self.m1_model.ecm.ocv(soc_curr))
+                i_k = (v[k] - ocv_k - v_rc1 - v_rc2) / r0
+                i_physics[k] = float(np.clip(i_k, -15.0, 15.0))
+            else:
+                i_physics[k] = float(w[k, 1])
 
         # Naive interpolation baseline
         i_naive = w[:, 1].copy()

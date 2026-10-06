@@ -74,40 +74,63 @@ class CUSUMDetector:
         target_mean: float = 0.0,
         slack_k: float = 1.5,
         threshold_h: float = 5.0,
+        alpha_current_var: float = 0.15,
     ) -> None:
         self.target_mean = float(target_mean)
         self.slack_k = float(slack_k)
+        self.base_slack_k = float(slack_k)
         self.threshold_h = float(threshold_h)
+        self.alpha_current_var = float(alpha_current_var)
         self.s_pos: float = 0.0
         self.s_neg: float = 0.0
         self.history: List[Dict[str, Any]] = []
 
-    def update(self, sample: float) -> Tuple[float, bool]:
+    def update(self, sample: float, current_sigma: Optional[float] = None) -> Tuple[float, bool]:
         """Ingest next window residual or discrepancy, update CUSUM statistics.
 
         Parameters
         ----------
         sample : float
             Scalar residual or discrepancy value from current window.
+        current_sigma : float, optional
+            Current standard deviation within window to adapt slack to driving transients:
+            K[k] = K_0 + alpha * sigma_I[k]
 
         Returns
         -------
         Tuple[float, bool]
             (max_cusum_stat, is_alarm)
         """
+        effective_k = self.base_slack_k
+        if current_sigma is not None:
+            effective_k += self.alpha_current_var * float(current_sigma)
+
         dev = float(sample) - self.target_mean
-        self.s_pos = max(0.0, self.s_pos + dev - self.slack_k)
-        self.s_neg = max(0.0, self.s_neg - dev - self.slack_k)
+        self.s_pos = max(0.0, self.s_pos + dev - effective_k)
+        self.s_neg = max(0.0, self.s_neg - dev - effective_k)
         stat = max(self.s_pos, self.s_neg)
         is_alarm = bool(stat >= self.threshold_h)
         self.history.append({
             "sample": round(float(sample), 4),
+            "effective_k": round(float(effective_k), 4),
             "s_pos": round(float(self.s_pos), 4),
             "s_neg": round(float(self.s_neg), 4),
             "stat": round(float(stat), 4),
             "is_alarm": is_alarm,
         })
         return round(float(stat), 4), is_alarm
+
+    def handle_state_transition(self, new_state: str, decay_factor: float = 0.0) -> None:
+        """BMS Operational State Machine Gating (Drive <-> Charge <-> Park).
+
+        Resets or decays cumulative drift registers across regime shifts
+        to prevent spurious alarms caused by thermal chiller kicks or contactor switching.
+        """
+        if decay_factor <= 0.0:
+            self.reset()
+        else:
+            self.s_pos = max(0.0, self.s_pos * decay_factor)
+            self.s_neg = max(0.0, self.s_neg * decay_factor)
 
     def reset(self) -> None:
         """Reset cumulative registers."""
@@ -314,7 +337,9 @@ class M3HybridFusion:
         cusum_stat = 0.0
         cusum_flagged = False
         if self.enable_cusum and self.cusum_detector is not None:
-            cusum_stat, cusum_flagged = self.cusum_detector.update(discrepancy)
+            i_chan = raw_window[:, 1]
+            current_sigma = float(np.std(i_chan)) if len(i_chan) > 0 else 0.0
+            cusum_stat, cusum_flagged = self.cusum_detector.update(discrepancy, current_sigma=current_sigma)
             if cusum_flagged:
                 is_attack_flagged = True
                 soft_w = 0.0
