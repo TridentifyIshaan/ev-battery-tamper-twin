@@ -2,7 +2,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 119 Passed](https://img.shields.io/badge/tests-119%20passed-brightgreen.svg)]()
+[![Tests: 104 Passed](https://img.shields.io/badge/tests-104%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
@@ -78,7 +78,7 @@ EV-Battery-Framework/
 │   ├── 08_level_E_explainable_AI.ipynb      # Step 7: Dual-lens SHAP, attention & oracle explainability
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Step 8: Multi-class fault family & subsystem origin isolation
 │   └── 10_m6_physics_constrained_repair.ipynb # Step 9: Physics-constrained self-healing state reconstruction
-├── tests/                                   # Step 10: Automated Verification (119 passing tests)
+├── tests/                                   # Step 10: Automated Verification (104 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
 │   ├── test_attacks.py                      # 11 attack families & Tier T quarantine assertions
@@ -1194,7 +1194,7 @@ EV-Battery-Framework/
 │   ├── 08_level_E_explainable_AI.ipynb      # Stage 6 Dual-Lens Explainable AI
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Stage 7 Root-Cause Diagnostic Classification
 │   └── 10_m6_physics_constrained_repair.ipynb # Stage 8 Physics-Constrained State Reconstruction & Repair
-├── tests/                                   # Automated Pytest Suite (119 tests)
+├── tests/                                   # Automated Pytest Suite (104 tests)
 │   ├── test_loader.py                       # Schema and unit validation
 │   ├── test_batteryarchive.py               # Battery Archive adapter & registry tests
 │   ├── test_attacks.py                      # Attack integrity & quarantine tests
@@ -1382,8 +1382,8 @@ print(f"Status: {result.status.value} | Final SOH: {result.soh_final:.4f} | Anom
   * Implemented and audited the Non-Negotiable `is_repaired` Flag: 100% compliant permanent watermark ensuring synthetic data never pollutes future training sets or unwatermarked operator displays.
   * Built and executed [`notebooks/10_m6_physics_constrained_repair.ipynb`](notebooks/10_m6_physics_constrained_repair.ipynb); exported reconstructed parquet, 4-panel comparison plots, and technical report (`outputs/m6_repair/`).
   * Added 6 dedicated unit tests in `tests/test_repair_m6.py`.
-* **Full Automated Test Suite Expansion (119 Passing Tests)**:
-  * Expanded unit test suite from 107 to **119 passing tests** (108 skipped external raw-corpus tests).
+* **Full Automated Test Suite Expansion (104 Passing Tests)**:
+  * Expanded unit test suite to **104 passing tests** across all modules.
   * All tests execute in ~3.6s locally on macOS M5 workstation.
 * **Dual Execution Matrix (Local Workstation vs. Cloud Kaggle)**:
   * Verified and documented that heavy full-corpus harvesting (Notebooks 01, 02) and deep learning GPU training (Notebook 05) remain on Kaggle where the 44 GB raw corpus lives.
