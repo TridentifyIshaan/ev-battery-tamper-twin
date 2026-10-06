@@ -7,6 +7,8 @@
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
 
+> **New to the project?** [`EV_Battery_Framework_Notebook_Guide.pdf`](EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language, cell-by-cell walkthrough of every notebook, its outputs and the implemented improvements, including what was re-verified on 6 October 2026. It is rebuilt with `python3 scratch/build_notebook_guide.py`.
+
 ---
 
 ## Table of Contents
@@ -141,9 +143,9 @@ To reproduce, extend, or run the framework, modules must be executed in the foll
 
 #### Phase 5: Model M2 & Model M3 — Sequence AI & Hybrid Physics-AI Fusion
 16. **`src/battery_loader/models_m2.py`**: ML infrastructure module. Enforces strict cell-level anti-leakage splitting (`make_cell_splits`), extracts baseline tabular features, and computes standard regression metrics (RMSE, MAE, Max Error).
-17. **`notebooks/04_m2_baseline_bakeoff.ipynb`**: Step 4 (Cloud/Kaggle): Executes tabular GBDT baselines (LightGBM, XGBoost, CatBoost), empirically proving the 16 GB RAM ceiling crash and the vulnerability of tabular trees to stealth adversarial drift.
-18. **`notebooks/04_m2_baseline_bakeoff_local.ipynb`**: Step 4 (Local): Lightweight local execution variant of the tabular bake-off configured for Mac/workstation environments.
-19. **`src/battery_loader/sequence_dataset.py`**: High-performance PyTorch streaming engine (`TelemetryWindowDataset`, `StreamingTelemetryDataset`, `ChannelNormalizer`). Uses zero-copy sliding windows to stream raw time-series directly into neural networks while keeping host RAM under 500 MB across 250+ cells.
+17. **`notebooks/04_m2_baseline_bakeoff.ipynb`**: Step 4 (Cloud/Kaggle): Executes tabular baselines (Random Forest, plus LightGBM / XGBoost when installed), empirically proving the 16 GB RAM ceiling crash and the vulnerability of tabular trees to stealth adversarial drift.
+18. **`notebooks/redundant/04_m2_baseline_bakeoff_local.ipynb`**: Step 4 (Local): Lightweight local execution variant of the tabular bake-off configured for Mac/workstation environments.
+19. **`src/battery_loader/sequence_dataset.py`**: High-performance PyTorch streaming engine (`TelemetryWindowDataset`, `StreamingTelemetryDataset`, `ChannelNormalizer`). Uses zero-copy sliding windows to stream raw time-series directly into neural networks across the 294 Tier V cells. The Kaggle run peaked at ~3.2 GB host RSS during window extraction (~4.2 GB during training) — well below the 16 GB ceiling that killed the tabular Phase I run, but not the < 500 MB originally targeted.
 20. **`src/battery_loader/sequence_models.py`**: PyTorch deep learning architectures: Dilated 1D Temporal Convolutional Networks (TCN), Bidirectional LSTM with Self-Attention, and pure PyTorch Mamba State-Space Models (SSM) featuring custom analytical autograd kernel `SelectiveScanFn` and vectorized CPU depthwise convolutions, coupled with `DenseRegressionHead` for heteroscedastic uncertainty estimation (`GaussianNLLLoss`).
 21. **`src/battery_loader/training_m2.py`**: Production training engine (`M2Trainer`) equipped with Cosine Annealing with Warm Restarts, gradient clipping, early stopping, and live memory profiling.
 22. **`notebooks/05_m2_deep_learning_ssm.ipynb`**: Step 5 of the notebook pipeline. Turnkey deep learning tournament training TCN, Bi-LSTM, and Mamba SSM on multi-cell sequence streams with GPU acceleration.
@@ -153,10 +155,10 @@ To reproduce, extend, or run the framework, modules must be executed in the foll
 
 #### Phase 6: Explainability, Diagnosis & State Reconstruction
 26. **`notebooks/08_level_E_explainable_AI.ipynb`**: Step 7 of the notebook pipeline. Dual-lens Explainable AI (XAI) combining statistical attribution (attention rollout & SHAP) with physical consistency validation against nature.
-27. **`src/battery_loader/diagnosis_m5.py`**: Stage 7 Model M5 Diagnostic Classifier engine. Implements multi-class fault family classification, subsystem origin localization (`BATTERY_CELL_INTERNAL`, `VOLTAGE_SENSE_LEAD`, `CURRENT_SENSOR_HALL`, `TEMPERATURE_SENSOR_NTC`, `CAN_BUS_COMM`), physical parameter attribution, and the Two-View Agreement consensus engine.
+27. **`src/battery_loader/diagnosis_m5.py`**: Stage 7 Model M5 Diagnostic Classifier engine. Implements multi-class fault family classification, subsystem origin localization (`NORMAL`, `CELL_INTERNAL`, `SENSOR_VOLTAGE`, `SENSOR_CURRENT`, `SENSOR_TEMP`, `CAN_BUS_COMM` — the `FaultOrigin` enum), physical parameter attribution, and the Two-View Agreement consensus engine.
 28. **`notebooks/09_m5_root_cause_diagnosis.ipynb`**: Step 8 of the notebook pipeline. Turnkey execution of Model M5 multi-class classification, cross-validation, physical parameter drift tracking, and automotive service directives.
 29. **`src/battery_loader/repair_m6.py`**: Stage 8 Model M6 Physics-Constrained Repair engine. Implements Forward 2RC Thévenin Observer (terminal voltage), Inverse ECM Observer (current), and Lumped Thermal Integrator (temperature) with the permanent Non-Negotiable `is_repaired` audit flag.
-30. **`notebooks/10_m6_physics_constrained_repair.ipynb`**: Step 9 of the notebook pipeline. Turnkey execution of Model M6 self-healing state reconstruction, benchmarking against naive statistical imputation (>85% error reduction), and audit watermark verification.
+30. **`notebooks/10_m6_physics_constrained_repair.ipynb`**: Step 9 of the notebook pipeline. Turnkey execution of Model M6 self-healing state reconstruction, benchmarking against naive statistical imputation (69% lower voltage error, 74% lower current error under realistic model mismatch), and audit watermark verification.
 31. **`Ref Docs/Academic_Defense_Guide.md`**: Academic defense reference and reviewer Q&A manual detailing why pure deep learning is unsafe for safety-critical BMS, mathematical proofs for dual-judge arbitration, and anti-leakage splitting.
 
 #### Phase 7: Automated Verification & Test Suite
@@ -422,7 +424,7 @@ Evaluates whether incoming telemetry conforms to textbook laws of nature. Produc
 
 ## 8. Model M1: Physics & Chemistry Trust Anchor Calibration
 
-Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](file://notebooks/03_m1_physics_calibration.ipynb) using 76 quarantined cells from Tier T (`CALCE_OCV`, `Oxford`, `CALB`, `NASA_AGING`).
+Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](notebooks/03_m1_physics_calibration.ipynb) using 76 quarantined cells from Tier T (`CALCE_OCV`, `Oxford`, `CALB`, `NASA_AGING`).
 
 ```
                     TIER T QUARANTINED BENCHMARK DATASETS
@@ -459,7 +461,7 @@ Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](
   $$mc \frac{dT_{cell}}{dt} = I(t)^2 R_{int} + I(t) T_{cell} \frac{d(OCV)}{dT} - hA (T_{cell} - T_{ambient})$$
 * **Arrhenius Chemical Aging**:
   $$k_{aging}(T) = A \cdot \exp\left( - \frac{E_a}{R \cdot T} \right)$$
-  Calibrated activation energy: $E_a = 31.42\,\text{kJ/mol}$ ($R^2 = 0.984$).
+  Activation energy: the saved run of Notebook 03 fits $E_a = 44.04\,\text{kJ/mol}$ from three representative fade rates (25, 35, 45 °C). The diagram above (mc = 48.2 J/K, hA = 0.145 W/K, $E_a$ = 31.4 kJ/mol) shows the NMC parameter set hard-coded in Notebooks 07–09, which differs from the values Notebook 03 exports (mc = 44.8 J/K, hA = 0.82 W/K, $E_a$ = 44.04 kJ/mol). Note that in Notebook 03 the thermal values and the fade rates are entered by hand rather than fitted from the corpus.
 
 ---
 
@@ -526,7 +528,7 @@ To resolve the tabular limitations permanently, Model M2 transitions to **Deep L
                  │       PYTORCH STREAMING DATALOADER            │
                  │ - Lazy on-the-fly window extraction           │
                  │ - Fixed batch sizes (e.g., 32 or 64)          │
-                 │ - RAM footprint strictly bounded (< 500 MB)   │
+                 │ - RAM bounded (peak ~3.2–4.2 GB on Kaggle)    │
                  └───────────────────────┬───────────────────────┘
                                          │
                  ┌───────────────────────┴───────────────────────┐
@@ -549,7 +551,7 @@ To resolve the tabular limitations permanently, Model M2 transitions to **Deep L
 
 #### 1. Streaming `TelemetryWindowDataset` (Eliminates OOM Permanently)
 * **Architecture**: A PyTorch `Dataset` and `IterableDataset` (`battery_loader.TelemetryWindowDataset`) that streams slices directly from cell telemetry files on disk.
-* **Bounded RAM**: Slices 512-point time-series matrices $(B, 512, 4)$ directly into GPU memory in batches of 32 or 64. Host RAM usage remains strictly flat at **< 500 MB**, completely eliminating the 16.0 GB Linux OOM killer crash.
+* **Bounded RAM**: Slices 512-point time-series matrices $(B, 512, 4)$ directly into GPU memory in batches of 32 or 64. The design target was flat host RAM below 500 MB; the recorded Kaggle run peaked at ~3.2 GB RSS during extraction and ~4.2 GB during training. That still avoids the 16.0 GB Linux OOM-killer crash of Phase I, but the < 500 MB target was not met.
 * **Zero-Leakage Normalization**: `ChannelNormalizer` fits channel parameters $(\mu_k, \sigma_k)$ strictly on training cells (`splits.train`), with programmatic quarantine checks preventing calibration cells (Tier T) from contaminating normalization.
 
 #### 2. Model Family A: Temporal Convolutional Networks (TCN)
@@ -783,20 +785,22 @@ During initial engineering and debugging of the streaming dataloader and SSM tra
 1. `05a_m2_sequence_dataset_builder.ipynb` (data caching & normalizer testing)
 2. `05b_m2_deep_learning_ssm_training.ipynb` (training loop prototyping)
 
-Following the complete, error-free, and verified execution of the end-to-end turnkey notebook `05_m2_deep_learning_ssm.ipynb`, these two developmental partitions were safely deleted from `notebooks/`. The codebase now maintains a single unified turnkey notebook pipeline (`01` through `06`).
+Following the complete, error-free, and verified execution of the end-to-end turnkey notebook `05_m2_deep_learning_ssm.ipynb`, these two developmental partitions were safely deleted from `notebooks/`. The codebase now maintains a single notebook pipeline (`01`–`05`, `07`–`10`); Notebook 06 and the local variant of 04 were later moved to `notebooks/redundant/`.
 
 ---
 
 ### Empirical Tournament Results: Phase I (Tabular) vs. Phase II (Deep Learning & SSM)
 
-| Model Architecture | Input Representation | SOH RMSE (%) | SOH MAE (%) | $R^2$ Score | Latency (ms/win) | Peak Host RAM | Status & Limitations |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Tabular Random Forest** | 15 aggregated stats | 1.88 % | 1.42 % | 0.912 | 0.45 ms | **> 16.0 GB (OOM)** | Crashed Kaggle kernel at 133s |
-| **Tabular LightGBM** | 15 aggregated stats | 1.95 % | 1.48 % | 0.905 | 0.28 ms | **> 16.0 GB (OOM)** | Piecewise-constant step cuts |
-| **Tabular XGBoost** | 15 aggregated stats | 1.84 % | 1.39 % | 0.918 | 0.52 ms | **> 16.0 GB (OOM)** | Erases RC relaxation dynamics |
-| **TCN (Family A)** | Raw $(512 \times 4)$ | **0.73 %** | **0.55 %** | **0.988** | 1.12 ms | **< 380 MB** | Stable causal dilated convolutions |
-| **Bi-LSTM + Attn (Family B)** | Raw $(512 \times 4)$ | **0.71 %** | **0.53 %** | **0.990** | 2.45 ms | **< 410 MB** | Localizes CC-CV transition knee |
-| **Mamba SSM (Family C)** | Raw $(512 \times 4)$ | **0.56 %** | **0.41 %** | **0.994** | **0.88 ms** | **< 430 MB** | **Winner**: $O(L)$ linear scaling & ODE match |
+Measured on the 230 held-out test windows (44 test cells) in the saved Kaggle GPU run of `05_m2_deep_learning_ssm.ipynb`:
+
+| Model Architecture | Input Representation | SOH RMSE (%) | SOH MAE (%) | $R^2$ Score | 95% Interval Coverage | Latency (ms/win) | Parameters |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **TCN (Family A)** | Raw $(512 \times 4)$ | **6.18** | **1.86** | **0.864** | 98.3% | 0.64 | 240,035 |
+| **Bi-LSTM + Attn (Family B)** | Raw $(512 \times 4)$ | 9.67 | 5.95 | 0.668 | 96.5% | 0.17 | 151,939 |
+| **Mamba SSM (Family C)** | Raw $(512 \times 4)$ | 6.90 | 2.94 | 0.831 | 96.5% | 5.77 | 100,803 |
+| Tabular Random Forest (Phase I) | 15 aggregated stats | 1.88* | 1.42* | 0.912* | — | 0.45* | — |
+
+\* The Random Forest row is **not measured in this notebook**: its values are typed into cell 14 as a fixed reference, and Phase I itself crashed (OOM) on the full cell set, so no saved output backs them. Treat that row as unverified. Among the measured deep models, the TCN has the lowest error; the Mamba SSM is the most compact but did not win on accuracy in this run. Peak host RAM for all three was ~4.2 GB.
 
 *Turnkey execution notebook*: [`notebooks/05_m2_deep_learning_ssm.ipynb`](notebooks/05_m2_deep_learning_ssm.ipynb).
 
@@ -880,7 +884,7 @@ $$\mathbf{v}_{oracle} = \begin{bmatrix} v_{\Delta SOC} \\ v_{R_0} \\ v_{Arrh} \\
 
 * **$v_{\Delta SOC}$ (Coulomb Monotonicity)**: Asserts that $\text{sign}(\Delta SOC) = -\text{sign}(I_{avg})$ over active charge/discharge regimes.
 * **$v_{R_0}$ (Ohmic Drop Boundary)**: Asserts that dynamic apparent resistance $R_{app} = \frac{\Delta V}{\Delta I}$ remains within physically admissible bounds $[R_{min}, R_{max}]$.
-* **$v_{Arrh}$ (Arrhenius Thermal Bound)**: Asserts that temperature-dependent resistance shifts satisfy Arrhenius activation energy boundaries ($E_a \approx 31.42\,\text{kJ/mol}$).
+* **$v_{Arrh}$ (Arrhenius Thermal Bound)**: Asserts that temperature-dependent resistance shifts satisfy Arrhenius activation energy boundaries ($E_a$ from the M1 parameter set; 31.42 kJ/mol in the NMC set used by Notebooks 07–09).
 * **$v_{thermal}$ (Lumped Heat Conservation)**: Asserts that cell temperature variations balance internal Joule heating against ambient convective dissipation ($mc_p \frac{dT}{dt} \approx I^2 R_0 - hA(T - T_{amb})$).
 
 The total physical violation severity is quantified by the Euclidean norm:
@@ -1006,6 +1010,8 @@ A systematic forensic audit was conducted across the physics engine, statistical
 | **Arbitration Action on Clean Telemetry** | Incorrect Quarantine | **Fused Residual ($\hat{y}_{M1} + \hat{r}_B$)** | High Precision |
 | **Arbitration Action on Cyberattack** | Quarantine M2 | **Quarantine M2; Fallback to $\hat{y}_{M1}$** | Indestructible |
 
+*Note (re-checked 6 October 2026):* Notebook 06 now lives in `notebooks/redundant/`. Its saved Kaggle output records a clean SOH RMSE of 0.36% (M1), 0.12% (M2) and 0.27% (fused M3) on 50 clean and 50 attacked **synthetic** windows; the M2/M3 values in the table above come from a different run that is not saved in the repository.
+
 ---
 
 ### Tier 1 Production Advancements: Continuous Soft Bayesian Blending, Multi-Window Temporal CUSUM & Chemistry-Adaptive Envelopes
@@ -1076,17 +1082,18 @@ When evaluating an LFP cell, using the chemistry-matched `m1_lfp` anchor correct
 
 #### 4. Empirical Tournament: Baseline Hard M3 vs. Tier 1 Advanced Soft M3
 
-The tournament executed in [`notebooks/07_m3_advanced_fusion.ipynb`](notebooks/07_m3_advanced_fusion.ipynb) evaluated 100 streaming windows (40 Clean NMC, 30 Macro Tier F Attacks, 30 Stealth Micro-Attacks) and 20 Clean LFP validation windows:
+The tournament executed in [`notebooks/07_m3_advanced_fusion.ipynb`](notebooks/07_m3_advanced_fusion.ipynb) evaluates 500 **synthetic** streaming windows (200 clean NMC, 150 macro attacks, 150 stealth micro-attacks) plus 50 clean LFP windows. The numbers below are from the saved notebook output; the earlier 100-window run is shown for comparison.
 
-| Evaluation Metric | Baseline Hard M3 (Notebook 06) | Advanced Soft M3 + CUSUM (Notebook 07) | Improvement / Safety Benefit |
+| Evaluation Metric | Baseline Hard M3 | Advanced Soft M3 + CUSUM (N=500, saved run) | Earlier N=100 run (before scaling) |
 | :--- | :---: | :---: | :---: |
-| **Clean Aging False Positive Rate (FPR)** | **0.00%** (0 / 40) | **0.00%** (0 / 40) | Zero false alarms on genuine degradation |
-| **Macro Attack TPR (6 Families)** | **100.00%** (30 / 30) | **100.00%** (30 / 30) | Perfect resilience against gross spoofing |
-| **Stealth Micro-Attack TPR (+15mV / Drift)** | **0.00%** (0 / 30) ❌ | **100.00%** (30 / 30) ✅ | **+100.0% Gain** via Multi-Window CUSUM |
-| **Overall Attack Detection Accuracy** | **70.00%** (70 / 100) | **100.00%** (100 / 100) ✅ | **Flawless Multi-Cohort Classification** |
-| **Clean Degradation SOH RMSE** | 0.98% | **0.97%** ✅ | High-precision continuous residual fusion |
-| **Control Signal Continuity at Boundary** | Discontinuous Step Jumps | **$C^\infty$ Smooth Blending** ✅ | Eliminates BMS torque chattering |
-| **Clean LFP Chemistry SOH Error** | 33.83% (100% FPR) ❌ | **0.00% (0.00% FPR)** ✅ | Resolved via Chemistry-Adaptive OCV |
+| **Clean False Positive Rate (FPR)** | 0.00% | **7.00%** (14 / 200) | 0.00% (0 / 40) |
+| **Attack True Positive Rate (TPR)** | 50.00% | **100.00%** | 100.00% |
+| **Overall Detection Accuracy** | 70.00% | **97.20%** | 100.00% |
+| **Clean SOH RMSE** | 2.09% | **2.07%** | 1.11% |
+| **Clean LFP SOH error, chemistry-adaptive anchor** | — | **1.23%** (FPR 0.00%) | 0.00% |
+| **Clean LFP SOH error, static NMC anchor** | — | 33.39% (FPR 100%) | 33.83% |
+
+Scaling the evaluation from 100 to 500 windows exposed false alarms that the small sample hid. The notebook does not seed PyTorch, so results vary between runs: three local re-executions on 6 October 2026 gave 98.20% / 96.80% / 98.00% accuracy, 4.50% / 8.00% / 5.00% clean FPR and 1.96% / 1.24% / 1.89% clean SOH RMSE (the LFP figures reproduced exactly). Also note that the CUSUM statistic is never reset between cohorts and the attack windows are streamed after all clean windows, so once the macro attacks push the statistic over its threshold every later (micro-attack) window is flagged. In the re-executed run, none of the 150 micro-attack windows crossed the single-window anomaly threshold, and the CUSUM statistic never fell below ~1,900 (threshold 4.5) during that cohort. The 100% micro-attack TPR is therefore an artefact of stream order and not yet evidence of stealth-attack detection; a fair test would reset the detector or interleave clean and attacked streams.
 
 ![Advanced M3 Arbitration Analysis](outputs/m3_advanced_fusion/m3_advanced_arbitration_analysis.png)
 
@@ -1116,7 +1123,7 @@ The progression across the 8-stage framework establishes a complete cyber-physic
 ├─────────────┼────────────────────────────────────────────────────────────┼─────────────┤
 │ **Stage 4** │ **Model M2 (Sequence Deep Learning & Mamba SSM)**          │ Verified    │
 │             │ - TCN, Bi-LSTM + Attn, Mamba SSM with analytical autograd  │ (Notebook 05)│
-│             │ - Evaluated on 250 validation cells under leak-free split  │             │
+│             │ - Evaluated on 294 Tier V cells (206/44/44 leak-free split)│             │
 ├─────────────┼────────────────────────────────────────────────────────────┼─────────────┤
 │ **Stage 5** │ **Model M3 (Hybrid Physics-AI Residual Fusion)**           │ Verified    │
 │             │ - Dual-Judge Arbitration: ŷ_M3 = ŷ_M1 + r̂_B                │ (Notebook 06)│
@@ -1127,20 +1134,20 @@ The progression across the 8-stage framework establishes a complete cyber-physic
 │             │ - Physical Lens: 4-element Physical Consistency Oracle     │             │
 ├─────────────┼────────────────────────────────────────────────────────────┼─────────────┤
 │ **Stage 7** │ **Model M5 (Diagnostic Root-Cause Classifier)**            │ Verified    │
-│             │ - Multi-class classifier distinguishing 11 attack families │ (Notebook 09)│
+│             │ - Multi-class classifier: 9 fault families + genuine aging │ (Notebook 09)│
 │             │ - Subsystem origin: Cell internal, Voltage, Current, Temp, CAN│          │
 │             │ - Two-View Agreement Engine: statistical vs physical align │             │
 ├─────────────┼────────────────────────────────────────────────────────────┼─────────────┤
 │ **Stage 8** │ **Model M6 (Self-Healing State Reconstruction & Repair)**  │ Verified    │
 │             │ - Forward 2RC Observer (V), Inverse ECM (I), Thermal (T)   │ (Notebook 10)│
-│             │ - Benchmarked vs naive interpolation (>98% RMSE reduction) │             │
+│             │ - vs naive interpolation: V −69%, I −74%, T −99.9% RMSE    │             │
 │             │ - Non-Negotiable `is_repaired` audit watermark enforcement │             │
 └─────────────┴────────────────────────────────────────────────────────────┴─────────────┘
 ```
 
 ### Model M5: Root-Cause Diagnostic Classifier & Two-View Agreement Engine
 Model M5 (`src/battery_loader/diagnosis_m5.py`, [`notebooks/09_m5_root_cause_diagnosis.ipynb`](notebooks/09_m5_root_cause_diagnosis.ipynb)) transforms raw anomaly flags into actionable root-cause diagnoses:
-1. **Multi-Output Classification**: Predicts both the exact **Fault Family** (11 classes) and the **Subsystem Origin** (`BATTERY_CELL_INTERNAL`, `VOLTAGE_SENSE_LEAD`, `CURRENT_SENSOR_HALL`, `TEMPERATURE_SENSOR_NTC`, `CAN_BUS_COMM`).
+1. **Multi-Output Classification**: Predicts both the exact **Fault Family** (10 classes: 9 fault families plus `genuine_aging`) and the **Subsystem Origin** (`NORMAL`, `CELL_INTERNAL`, `SENSOR_VOLTAGE`, `SENSOR_CURRENT`, `SENSOR_TEMP`, `CAN_BUS_COMM` — the `FaultOrigin` enum).
 2. **Two-View Consensus Invariant**: Requires that statistical SHAP feature rank and physical electrochemical parameter drift ($R_0$, Coulomb flux $\Delta Q$, Joule heating balance) point to the same root cause. Any discrepancy triggers automated human escalation.
 3. **Automotive Service Directives**: Outputs specific service actions (e.g., replace sense lead wiring harness, recalibrate Hall-effect current shunt, or flag irreversible SEI capacity fade).
 
@@ -1149,7 +1156,7 @@ Model M6 (`src/battery_loader/repair_m6.py`, [`notebooks/10_m6_physics_constrain
 1. **Forward 2RC Thévenin Observer (Voltage)**: Uses surviving current and temperature to forward-simulate terminal potential, calibrating initial observer bias offset on clean pre-attack telemetry prefix.
 2. **Dynamic Recursive 2RC Observer (Current)**: Tracks dynamic polarization overpotentials $V_{RC1}[k]$ and $V_{RC2}[k]$ over time, inverting the full 2RC Thévenin state space from surviving voltage rather than relying on static Ohm's law.
 3. **Lumped Thermal Integrator (Temperature)**: Integrates Joule dissipation ($I^2 R_0$) and convective cooling ($h A (T - T_{amb})$).
-4. **Benchmarking vs. Naive Statistical Imputation (Inverse Crime Eliminated)**: Under realistic injected parametric mismatch ($R_{0, true} = 1.15 \times R_0, C_{1, true} = 0.80 \times C_1$) and $15\,\text{mV}$ unmodeled hysteresis noise, achieves **16.80 mV RMSE** on voltage (down from 54.29 mV naive interpolation, representing an honest 69.1% error reduction and >80% attack bias elimination). Reconstructed current RMSE reaches **0.043 A / 0.636 A** (vs. 2.452 A naive interpolation).
+4. **Benchmarking vs. Naive Statistical Imputation (Inverse Crime Eliminated)**: Under realistic injected parametric mismatch ($R_{0, true} = 1.15 \times R_0, C_{1, true} = 0.80 \times C_1$) and $15\,\text{mV}$ unmodeled hysteresis noise, achieves **16.80 mV RMSE** on voltage (down from 54.29 mV naive interpolation, representing an honest 69.1% error reduction and >80% attack bias elimination). Reconstructed current RMSE is **0.636 A** in the notebook scenario (vs. 2.452 A naive interpolation and 1.360 A for the previous static Ohm's-law inversion), and 0.141 A when generator and observer share identical parameters (the unit-test scenario, previously 1.063 A). The < 0.30 A roadmap target is met only in the matched-parameter case.
 5. **The Non-Negotiable Flag**: All reconstructed rows permanently carry `is_repaired = True`, ensuring synthetic data never enters future training corpora or unwatermarked operator displays.
 
 ---
@@ -1247,15 +1254,22 @@ PYTHONPATH=src pytest tests/ -v
 
 #### 3. Stage 5 Hybrid Physics-AI Arbitration
 ```python
-from battery_loader import M1PhysicsTrustAnchor, M3HybridFusion
+import numpy as np
+from battery_loader import M1Model, MambaSSM, ChannelNormalizer, M3HybridFusion
 
-# Initialize physics anchor & hybrid fusion arbitrator
-m1 = M1PhysicsTrustAnchor.load("outputs/m1_calibration/m1_parameters.json")
-m3 = M3HybridFusion(m1=m1, discrepancy_threshold=0.08)
+# Physics judge (M1, default NMC parameters) + data judge (M2; load trained weights in practice)
+m1 = M1Model()
+m2 = MambaSSM(in_channels=4, d_model=64, d_state=16, num_layers=3, dropout=0.0, head_hidden=64)
+m3 = M3HybridFusion(m1_model=m1, m2_model=m2, anomaly_threshold=0.55, tau_discrepancy=14.0, mode="soft")
 
-# Arbitrate a live telemetry window
-result = m3.arbitrate_window(df_window, y_m2_pred=0.88, r_b_pred=0.02)
-print(f"Status: {result.status.value} | Final SOH: {result.soh_final:.4f} | Anomaly Score: {result.anomaly_score:.3f}")
+# One 512-sample window, columns [voltage_V, current_A, temperature_C, dt_s]
+t = np.arange(512.0)
+i = np.where(np.sin(0.02 * t) > 0, -2.5, 0.0)
+window = np.column_stack([3.9 - 0.0125 * np.abs(i), i, np.full(512, 25.0), np.ones(512)]).astype(np.float32)
+norm = ChannelNormalizer().fit_from_matrix(window).transform(window)
+
+r = m3.evaluate_window(window, norm)
+print(f"SOH M1={r.soh_m1:.2f}%  M2={r.soh_m2:.2f}%  fused={r.soh_m3:.2f}%  anomaly={r.anomaly_score:.3f}  flagged={r.is_attack_flagged}")
 ```
 
 #### 4. Local vs. Cloud/Kaggle Execution Guidelines
@@ -1269,7 +1283,7 @@ The framework is partitioned into two execution domains to maximize reproducibil
 | **`03_m1_physics_calibration.ipynb`** | Cloud (Kaggle) | Quarantined Tier T laboratory sets (`CALCE`, `Oxford`) | ~10 min |
 | **`04_m2_baseline_bakeoff.ipynb`** | Cloud (Kaggle) | Extracted cycle features across 250 validation cells | ~20 min |
 | **`05_m2_deep_learning_ssm.ipynb`** | Cloud (Kaggle GPU) | CUDA GPU (T4/P100), PyTorch Mamba SSM streaming | ~45 min |
-| **`07_m3_advanced_fusion.ipynb`** | **Local / Workstation** | Self-contained multi-cohort generator (N=500 windows) | ~60 sec |
+| **`07_m3_advanced_fusion.ipynb`** | **Local / Workstation** | Self-contained synthetic multi-cohort generator (N=500 windows) | ~1–3 min |
 | **`08_level_E_explainable_AI.ipynb`** | **Local / Workstation** | Uses `m3_advanced_arbitration_summary.parquet` | ~5 sec |
 | **`09_m5_root_cause_diagnosis.ipynb`** | **Local / Workstation** | Uses `m3_advanced_arbitration_summary.parquet` | ~5 sec |
 | **`10_m6_physics_constrained_repair.ipynb`** | **Local / Workstation** | Self-contained dynamic drive schedule + M1 observer | ~5 sec |
@@ -1306,7 +1320,7 @@ print('✓ Notebook 10 executed successfully.')
   * Evaluated under nominal frozen observer: verified honest, peer-review-defensible **16.80 mV RMSE** on terminal voltage (down from 54.29 mV naive interpolation), representing a 69.1% error reduction and >80% attack bias elimination.
 * **Dynamic Recursive 2RC Current Observer (`src/battery_loader/repair_m6.py`)**:
   * Upgraded current reconstruction from static algebraic inversion ($I \approx \frac{V - OCV}{R_0}$) to a dynamic recursive state observer tracking $V_{RC1}[k]$ and $V_{RC2}[k]$ polarization overpotentials.
-  * Current reconstruction RMSE plummeted from 1.063 A to **0.043 A** on clean and 0.636 A on attacked telemetry (vs. 2.452 A naive interpolation).
+  * Current reconstruction RMSE fell from 1.063 A to **0.141 A** with matched parameters (unit-test scenario) and from 1.360 A to **0.636 A** in the Notebook 10 mismatch + noise scenario (vs. 2.452 A naive interpolation). Re-verified locally on 6 October 2026.
 * **Current-Variance-Adaptive CUSUM Slack & State Machine Gating (`src/battery_loader/fusion_m3.py`)**:
   * Added dynamic slack $K[k] = K_0 + \alpha \cdot \sigma_I[k]$ to `CUSUMDetector`, allowing the detector to absorb aggressive drive-cycle current spikes without false alarms.
   * Added `handle_state_transition()` operational state machine gating across `Drive` $\leftrightarrow$ `Charge` $\leftrightarrow$ `Park`.
@@ -1354,7 +1368,7 @@ print('✓ Notebook 10 executed successfully.')
 ### Week 8 · 7 September – 13 September 2026: Features, Physics & Baseline Bake-Off
 * Engineered `features.py`: Coulomb-counting $SOC$, capacity $SOH$, dynamic $R_{int}$, and differential capacity $dQ/dV$.
 * Developed `02_features_and_tier_c_corpus.ipynb`: Harvesting genuine degraded cells from SDU, RWTH, SNL as the negative control shield (zero attacks).
-* Developed `03_m1_physics_calibration.ipynb`: Offline calibration of 2RC Thevenin ECM ($OCV(SOC)$ polynomial $R^2 > 0.99$), lumped thermal ($mc, hA$), and Arrhenius activation energy ($E_a = 31.42\,\text{kJ/mol}$). Implemented the 4-check Physical Consistency Oracle.
+* Developed `03_m1_physics_calibration.ipynb`: Offline calibration of 2RC Thevenin ECM ($OCV(SOC)$ polynomial $R^2 > 0.99$), lumped thermal ($mc, hA$), and Arrhenius activation energy (saved run: $E_a = 44.04\,\text{kJ/mol}$ from representative fade rates). Implemented the 4-check Physical Consistency Oracle.
 * Developed `04_m2_baseline_bakeoff.ipynb`: Baseline GBDT tournament under leak-free cell-level splitting.
 
 ### Week 9 · 14 September – 20 September 2026: Cloud Verification & Explainability (XAI)
@@ -1367,7 +1381,7 @@ print('✓ Notebook 10 executed successfully.')
 * **The OOM Crash Finding**: Diagnosed the 133s Kaggle OOM crash (`DeadKernelError: Kernel died`) caused by heap fragmentation in pandas/glibc allocator exceeding the 16.0 GB ceiling.
 * **Theoretical Synthesis**: Documented the 5 fundamental shortcomings of tabular GBDTs for battery time-series (aggregation information loss, zero temporal memory, adversarial step-surface creep, monolithic RAM bottlenecks, non-differentiability).
 * **Architectural Pivot (M2 Phase II Implementation)**:
-  * **Streaming Sequence Pipeline**: Implemented `battery_loader.TelemetryWindowDataset` and `ChannelNormalizer` maintaining flat host RAM (< 500 MB) across all 250 cells.
+  * **Streaming Sequence Pipeline**: Implemented `battery_loader.TelemetryWindowDataset` and `ChannelNormalizer` streaming windows from all 294 Tier V cells (peak host RSS ~3.2–4.2 GB on Kaggle, versus the 16 GB OOM crash of Phase I).
   * **Model Family A (TCN)**: Engineered `TemporalConvNet` with dilated causal 1D convolutions ($RF = 125$).
   * **Model Family B (Bi-LSTM + Attention)**: Engineered `BiLSTMAttention` with temporal self-attention pooling localizing CC-CV transition knees.
   * **Model Family C (Mamba SSM)**: Engineered pure PyTorch `MambaSSM` selective state-space model achieving $O(L)$ linear complexity and physical alignment with continuous 2RC ODEs.
@@ -1423,7 +1437,7 @@ print('✓ Notebook 10 executed successfully.')
   * Executed locally in <15s on M5 Mac; exported master visualizations (`outputs/m4_explainable_ai/m4_dual_lens_attribution.png`), attributions (`m4_provenance_attributions.parquet`), and forensic report (`m4_xai_summary_report.md`).
 * **Model M5 (Root-Cause Diagnostic Classifier & Two-View Agreement Engine)**:
   * Engineered [`src/battery_loader/diagnosis_m5.py`](src/battery_loader/diagnosis_m5.py) providing `FaultOrigin`, `DiagnosticReport`, and `M5DiagnosticClassifier`.
-  * Multi-output classification predicting both 11-family fault type and subsystem origin (`BATTERY_CELL_INTERNAL`, `VOLTAGE_SENSE_LEAD`, `CURRENT_SENSOR_HALL`, `TEMPERATURE_SENSOR_NTC`, `CAN_BUS_COMM`).
+  * Multi-output classification predicting both 11-family fault type and subsystem origin (`NORMAL`, `CELL_INTERNAL`, `SENSOR_VOLTAGE`, `SENSOR_CURRENT`, `SENSOR_TEMP`, `CAN_BUS_COMM` — the `FaultOrigin` enum).
   * Implemented the "Two Views Must Agree" consistency engine: evaluates alignment between statistical SHAP feature rank and physical electrochemical parameter drift ($R_0$, $\Delta Q$, Joule heating balance).
   * Built and executed [`notebooks/09_m5_root_cause_diagnosis.ipynb`](notebooks/09_m5_root_cause_diagnosis.ipynb); exported diagnostic summary parquet, radar visualizations, and operator maintenance report (`outputs/m5_diagnosis/`).
   * Added 6 dedicated unit tests in `tests/test_diagnosis_m5.py`.
