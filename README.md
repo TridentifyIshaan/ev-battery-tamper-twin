@@ -2,7 +2,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 123 Passed](https://img.shields.io/badge/tests-123%20passed-brightgreen.svg)]()
+[![Tests: 141 Passed](https://img.shields.io/badge/tests-141%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
@@ -69,7 +69,9 @@ EV-Battery-Framework/
 │   ├── training_m2.py                       # Step 5: Deep learning M2Trainer with live memory profiler
 │   ├── fusion_m3.py                         # Step 6: Stage 5 Hybrid Physics-AI residual fusion & arbitration
 │   ├── diagnosis_m5.py                      # Step 7: Stage 7 Root-Cause Diagnostic Classifier & Two-View Engine
-│   └── repair_m6.py                         # Step 8: Stage 8 Physics-Constrained Self-Healing State Reconstruction
+│   ├── repair_m6.py                         # Step 8: Stage 8 Physics-Constrained Self-Healing State Reconstruction
+│   ├── pack_m1.py                           # P1: Series-string invariants (string sum, shared current)
+│   └── export_m2.py                         # P2: M2 ONNX FP32 / INT8 export & benchmarking
 ├── notebooks/                               # Turnkey Interactive Pipelines (Sequential 01 -> 10)
 │   ├── 01_attack_simulation_tier_f.ipynb    # Step 2: Adversarial attack sweeps on Tier F
 │   ├── 02_features_and_tier_c_corpus.ipynb  # Step 3: Feature extraction & Tier C harvesting
@@ -79,8 +81,10 @@ EV-Battery-Framework/
 │   ├── 07_m3_advanced_fusion.ipynb         # Step 6: Advanced Soft Bayesian Blending & Temporal CUSUM
 │   ├── 08_level_E_explainable_AI.ipynb      # Step 7: Dual-lens SHAP, attention & oracle explainability
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Step 8: Multi-class fault family & subsystem origin isolation
-│   └── 10_m6_physics_constrained_repair.ipynb # Step 9: Physics-constrained self-healing state reconstruction
-├── tests/                                   # Step 10: Automated Verification (104 passing tests)
+│   ├── 10_m6_physics_constrained_repair.ipynb # Step 9: Physics-constrained self-healing state reconstruction
+│   └── 11_p1_pack_invariants_and_lfp.ipynb  # P1: Pack invariant isolation & LFP plateau observability
+├── embedded/                                # P2: Tier 1 MISRA-style C99 port (observer, CUSUM, string sum)
+├── tests/                                   # Step 10: Automated Verification (141 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
 │   ├── test_attacks.py                      # 11 attack families & Tier T quarantine assertions
@@ -89,8 +93,10 @@ EV-Battery-Framework/
 │   ├── test_models_m2.py                    # Anti-leakage splitting & tabular metrics tests
 │   ├── test_deep_learning_m2.py             # Phase II streaming datasets & neural model tests
 │   ├── test_fusion_m3.py                    # Stage 5 hybrid fusion and arbitration tests (9 tests)
-│   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests (6 tests)
-│   └── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
+│   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests
+│   ├── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
+│   ├── test_pack_m1.py                      # P1 pack string-sum / shared-current isolation tests
+│   └── test_export_m2.py                    # P2 ONNX FP32 fidelity & INT8 quantization tests
 ├── diagrams/                                # System Architecture & Specification Visuals
 │   ├── Architecture/                        # 12 SVG blueprints (M1-M6, pipeline, threat model, repo flow)
 │   ├── Data Structure/                      # 7 PNG diagrams (trust tiers, capability matrix)
@@ -1069,31 +1075,42 @@ where:
 
 #### 3. Chemistry-Adaptive Physical Envelopes (NMC vs. LFP)
 
-To ensure zero false alarms across diverse cell chemistries, `ECMParams` and `evaluate_m1_consistency` support dynamic multi-chemistry parameterization:
+`ECMParams` and `evaluate_m1_consistency` are chemistry-aware:
 
 $$\begin{aligned}
 \text{NMC Cell}: & \quad OCV(SOC) = \sum_{j=0}^7 p_j SOC^j, \quad R_0 = 12.5\,\text{m}\Omega, \quad V_{ceiling}^{discharge} = 4.01\,\text{V} \\
-\text{LFP Cell}: & \quad OCV(SOC) = 3.32 - 0.08(1 - SOC) + \dots, \quad R_0 = 18.0\,\text{m}\Omega, \quad V_{ceiling}^{discharge} = 3.45\,\text{V}
+\text{LFP Cell}: & \quad OCV(SOC) = \text{analytic two-phase plateau (2.70 V empty, 3.26–3.33 V plateau, 3.58 V full)}, \quad R_0 = 18.0\,\text{m}\Omega, \quad V_{ceiling}^{discharge} = 3.45\,\text{V}
 \end{aligned}$$
 
-When evaluating an LFP cell, using the chemistry-matched `m1_lfp` anchor correctly references $R_0 = 18.0\,\text{m}\Omega$, calculating an apparent resistance ratio $R / R_0 = 1.0$, producing an exact $85.0\%$ SOH estimate ($0.00\%$ error) and $0.00\%$ False Positive Rate.
+The LFP curve used to be a 7th-order polynomial that *decreased* with SOC above 50 %. It is now the monotonic `lfp_ocv` function, flat between 18 % and 87 % SOC. On that plateau the OCV-based charge-balance check has no observability, so `evaluate_m1_consistency` (with `plateau_aware=True`, the default) replaces it with a pulse-impedance check ($|\Delta V/\Delta I|$ against $R_0$) and a thermal energy-balance check on current magnitude. Clean LFP windows that the old check flagged 100 % of the time now pass. See Notebook 11 and the P1 section of [`improvements.md`](improvements.md).
 
 ---
 
 #### 4. Empirical Tournament: Baseline Hard M3 vs. Tier 1 Advanced Soft M3
 
-The tournament executed in [`notebooks/07_m3_advanced_fusion.ipynb`](notebooks/07_m3_advanced_fusion.ipynb) evaluates 500 **synthetic** streaming windows (200 clean NMC, 150 macro attacks, 150 stealth micro-attacks) plus 50 clean LFP windows. The numbers below are from the saved notebook output; the earlier 100-window run is shown for comparison.
+The tournament in [`notebooks/07_m3_advanced_fusion.ipynb`](notebooks/07_m3_advanced_fusion.ipynb) evaluates 500 **synthetic** windows (200 clean NMC, 150 macro attacks, 150 stealth micro-attacks) plus 50 clean LFP windows. All random number generators are seeded (`SEED = 42`), and two consecutive re-executions on 15 October 2026 produced identical output.
 
-| Evaluation Metric | Baseline Hard M3 | Advanced Soft M3 + CUSUM (N=500, saved run) | Earlier N=100 run (before scaling) |
+**Evaluation protocol.** Windows are grouped into 53 telemetry streams of up to 10 consecutive windows from a single cohort and attack family (one "drive" each). Streams are shuffled, so clean and attacked drives are interleaved, and the CUSUM detector is reset at the start of every stream. The earlier protocol streamed all attack windows after all clean ones and never reset CUSUM. Its 100 % micro-attack TPR came from drift carried over from the macro-attack cohort.
+
+| Evaluation Metric | Baseline Hard M3 | Advanced Soft M3 + CUSUM (per-stream reset) | Previous run (no reset, cohort order) |
 | :--- | :---: | :---: | :---: |
-| **Clean False Positive Rate (FPR)** | 0.00% | **7.00%** (14 / 200) | 0.00% (0 / 40) |
-| **Attack True Positive Rate (TPR)** | 50.00% | **100.00%** | 100.00% |
-| **Overall Detection Accuracy** | 70.00% | **97.20%** | 100.00% |
-| **Clean SOH RMSE** | 2.09% | **2.07%** | 1.11% |
-| **Clean LFP SOH error, chemistry-adaptive anchor** | — | **1.23%** (FPR 0.00%) | 0.00% |
-| **Clean LFP SOH error, static NMC anchor** | — | 33.39% (FPR 100%) | 33.83% |
+| **Clean False Positive Rate (FPR)** | 0.00% | **3.00%** (6 / 200, all from CUSUM) | 7.00% |
+| **Macro-attack TPR** | 100.00% | **100.00%** (all single-window) | 100.00% |
+| **Stealth micro-attack TPR** | 0.00% | **70.00%** (all via CUSUM) | 100.00% (stream-order artefact) |
+| **Overall Detection Accuracy** | 70.00% | **89.80%** | 97.20% |
+| **Clean SOH RMSE** | 1.52% | **1.51%** | 2.07% |
 
-Scaling the evaluation from 100 to 500 windows exposed false alarms that the small sample hid. The notebook does not seed PyTorch, so results vary between runs: three local re-executions on 6 October 2026 gave 98.20% / 96.80% / 98.00% accuracy, 4.50% / 8.00% / 5.00% clean FPR and 1.96% / 1.24% / 1.89% clean SOH RMSE (the LFP figures reproduced exactly). Also note that the CUSUM statistic is never reset between cohorts and the attack windows are streamed after all clean windows, so once the macro attacks push the statistic over its threshold every later (micro-attack) window is flagged. In the re-executed run, none of the 150 micro-attack windows crossed the single-window anomaly threshold, and the CUSUM statistic never fell below ~1,900 (threshold 4.5) during that cohort. The 100% micro-attack TPR is therefore an artefact of stream order and not yet evidence of stealth-attack detection; a fair test would reset the detector or interleave clean and attacked streams.
+Per micro-attack family (5 streams of 10 windows each):
+
+| Family | Window TPR | Streams detected | Mean windows to first alarm |
+| :--- | :---: | :---: | :---: |
+| +15 mV voltage bias | 62% | 5 / 5 | 4.6 |
+| Slow 25 mV voltage drift | 58% | 5 / 5 | 4.8 |
+| +5 % current scaling | 90% | 5 / 5 | 2.0 |
+
+No micro-attack window crosses the single-window threshold. Every micro-attack stream is caught by CUSUM after 2–5 windows, and the windows before the first alarm count as misses.
+
+**LFP cohort.** The chemistry-adaptive anchor estimates LFP SOH with 1.23 % mean error (static NMC anchor: 33.39 %). The full M3 fusion still flags 98 % of clean LFP windows. The cause is **not** the physics oracle (100 % of LFP windows pass the plateau-aware oracle). It is the inter-judge discrepancy: M2 was calibrated on NMC only, so its median disagreement with the LFP anchor is 13.0 % SOH, against 0.6 % on NMC. The earlier "FPR 0.00 %" for LFP was a hard-coded string, not a measurement.
 
 ![Advanced M3 Arbitration Analysis](outputs/m3_advanced_fusion/m3_advanced_arbitration_analysis.png)
 
@@ -1151,6 +1168,18 @@ Model M5 (`src/battery_loader/diagnosis_m5.py`, [`notebooks/09_m5_root_cause_dia
 2. **Two-View Consensus Invariant**: Requires that statistical SHAP feature rank and physical electrochemical parameter drift ($R_0$, Coulomb flux $\Delta Q$, Joule heating balance) point to the same root cause. Any discrepancy triggers automated human escalation.
 3. **Automotive Service Directives**: Outputs specific service actions (e.g., replace sense lead wiring harness, recalibrate Hall-effect current shunt, or flag irreversible SEI capacity fade).
 
+**Measured results (Notebooks 08–09, re-run 15 October 2026 on the stream-protocol Notebook 07 output, all synthetic).**
+
+| Metric | Value | Previous claim |
+| :--- | :---: | :---: |
+| M4 provenance classifier, test accuracy (150-window split) | 96.67% | 100% |
+| M4 clean-aging FPR / attack TPR (test split) | 6.67% / 98.89% | 0.00% / 100.00% (hard-coded in the report) |
+| M5 fault-family accuracy, 5-fold CV | 95.60% ± 2.87% | 100% |
+| M5 subsystem-origin accuracy, 5-fold CV | 95.40% ± 2.65% | 100% |
+| Two-view agreement, out-of-fold over all 500 windows | 86.80% | 98.00% (hard-coded) |
+
+The earlier 100 % figures depended on the CUSUM statistic carrying over between cohorts, which made `cusum_statistic` an ordering leak. Two-view agreement by origin: `NORMAL` 96.5 %, `SENSOR_VOLTAGE` 94.0 %, `SENSOR_TEMP` 100 %, `CAN_BUS_COMM` 100 %, `SENSOR_CURRENT` 33.3 %. Low agreement on current faults is the intended escalation signal: the +5 % current-scaling micro-attack is classified correctly but does not break the charge-balance invariant, so the physical view cannot confirm it. CAN-bus diagnoses used to agree unconditionally. They now need physical evidence (frozen samples while current flows, an oracle violation, or CUSUM drift).
+
 ### Model M6: Physics-Constrained Self-Healing State Reconstruction & Repair
 Model M6 (`src/battery_loader/repair_m6.py`, [`notebooks/10_m6_physics_constrained_repair.ipynb`](notebooks/10_m6_physics_constrained_repair.ipynb)) executes state reconstruction using Model M1 as the unhackable process model:
 1. **Forward 2RC Thévenin Observer (Voltage)**: Uses surviving current and temperature to forward-simulate terminal potential, calibrating initial observer bias offset on clean pre-attack telemetry prefix.
@@ -1190,7 +1219,9 @@ EV-Battery-Framework/
 │   ├── training_m2.py                       # M2Trainer, Cosine scheduler, memory profiler
 │   ├── fusion_m3.py                         # M3HybridFusion, ArbitrationResult, PINNLoss
 │   ├── diagnosis_m5.py                      # M5DiagnosticClassifier, FaultOrigin, Two-View Engine
-│   └── repair_m6.py                         # M6PhysicsRepairEngine, RepairedTelemetry
+│   ├── repair_m6.py                         # M6PhysicsRepairEngine, RepairedTelemetry
+│   ├── pack_m1.py                           # evaluate_pack_consistency, simulate_pack
+│   └── export_m2.py                         # export_onnx, quantize_int8, export_and_evaluate
 ├── notebooks/                               # Turnkey Kaggle / Local Jupyter Notebooks
 │   ├── 01_attack_simulation_tier_f.ipynb    # 11-family attack sweep on Tier F
 │   ├── 02_features_and_tier_c_corpus.ipynb  # Feature factory & Tier C harvesting
@@ -1200,8 +1231,10 @@ EV-Battery-Framework/
 │   ├── 07_m3_advanced_fusion.ipynb         # Turnkey Stage 5 Advanced Soft Bayesian Blending & CUSUM
 │   ├── 08_level_E_explainable_AI.ipynb      # Stage 6 Dual-Lens Explainable AI
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Stage 7 Root-Cause Diagnostic Classification
-│   └── 10_m6_physics_constrained_repair.ipynb # Stage 8 Physics-Constrained State Reconstruction & Repair
-├── tests/                                   # Automated Pytest Suite (104 tests)
+│   ├── 10_m6_physics_constrained_repair.ipynb # Stage 8 Physics-Constrained State Reconstruction & Repair
+│   └── 11_p1_pack_invariants_and_lfp.ipynb  # P1 pack invariants & LFP plateau evaluation
+├── embedded/                                # Tier 1 C99 port + golden-vector tests (make -C embedded test)
+├── tests/                                   # Automated Pytest Suite (141 tests)
 │   ├── test_loader.py                       # Schema and unit validation
 │   ├── test_batteryarchive.py               # Battery Archive adapter & registry tests
 │   ├── test_attacks.py                      # Attack integrity & quarantine tests
@@ -1210,9 +1243,10 @@ EV-Battery-Framework/
 │   ├── test_models_m2.py                    # Tabular splitting & quarantine tests
 │   ├── test_deep_learning_m2.py             # Phase II TCN, Bi-LSTM, Mamba SSM tests
 │   ├── test_fusion_m3.py                    # Stage 5 M3 residual fusion, soft blending & CUSUM tests
-│   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests (6 tests)
-│   └── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
-├── diagrams/                                # System Architecture & Verification Diagrams
+│   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests
+│   ├── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
+│   ├── test_pack_m1.py                      # P1 pack invariant tests
+│   └── test_export_m2.py                    # P2 ONNX export tests
 │   ├── Architecture/                        # 12 pipeline & subsystem vector diagrams (SVG)
 │   ├── Data Structure/                      # 7 corpus & trust tier diagrams (PNG)
 │   └── Tests/                               # 4 schema & test distribution diagrams (PNG)
@@ -1224,7 +1258,9 @@ EV-Battery-Framework/
 │   ├── m3_advanced_fusion/                  # Advanced Stage 5 Tier 1 diagnostic artifacts & reports
 │   ├── m4_explainable_ai/                   # Stage 6 Dual-Lens XAI diagnostic artifacts & reports
 │   ├── m5_diagnosis/                        # Stage 7 Diagnostic summary parquet, plots & reports
-│   └── m6_repair/                           # Stage 8 Reconstructed telemetry parquet, plots & audit reports
+│   ├── m6_repair/                           # Stage 8 Reconstructed telemetry parquet, plots & audit reports
+│   ├── p1_pack_lfp/                         # P1 pack-invariant & LFP plateau report and figure
+│   └── m2_edge/                             # P2 ONNX FP32/INT8 export report (models regenerated, not committed)
 ├── Ref Docs/                                # Reference Papers & Supplementary Guides
 │   └── Academic_Defense_Guide.md            # Comprehensive reviewer & defense Q&A
 └── README.md                                # Complete Unified Master Documentation
@@ -1313,6 +1349,14 @@ print('✓ Notebook 10 executed successfully.')
 ---
 
 ## 14. Project Chronology & Milestone Log
+
+### Week 14 · 15 October 2026: P0 Evaluation Hygiene, P1 Pack & LFP Invariants, P2 Edge Deployment
+* **P0, fair and reproducible evaluation (Notebooks 07–09)**: seeded every RNG (two re-runs identical); evaluated M3 on 53 interleaved streams with the CUSUM detector reset per stream (`evaluate_arbitration_batch(..., stream_ids=...)`); replaced every hard-coded FPR / TPR / agreement figure with a measured one; computed M5 two-view agreement out-of-fold on the real raw windows. Headline numbers changed: M3 accuracy 89.8 % (micro-attack TPR 70 %, clean FPR 3 %), M5 CV 95.6 % / 95.4 %, agreement 86.8 %. These supersede the Week 11–13 figures below.
+* **P1, pack invariants (`pack_m1.py`, Notebook 11)**: series-string simulator plus string-sum and shared-current checks. On a 96s pack (40 Monte-Carlo trials per scenario) the check isolates single and double tampered cell channels, pack-voltage-sensor offsets and ±20–25 % current-sensor gain errors 100 % of the time with 0 % false alarms. Offsets of 30 mV and gain errors of 10 % stay inside the default tolerances.
+* **P1, LFP plateau observability (`physics_m1.py`)**: replaced the non-monotonic LFP OCV polynomial with an analytic plateau curve. Added a plateau-aware oracle (pulse impedance + thermal energy balance). Clean LFP false alarms went from 100 % to 0 %, and current under-reporting (×0.5, ×0.3) is now caught 100 % of the time (previously 0 %).
+* **P2, embedded C (`embedded/`)**: C99 port of the 2RC observer, adaptive CUSUM, Coulomb counter and string-sum check, verified against Python golden vectors (max error 1.4 µV). Cortex-M7 object size 1.6 KB, no static RAM.
+* **P2, INT8 edge export (`export_m2.py`, `tools/export_m2_int8.py`)**: ONNX FP32 / INT8 (static QDQ) export of the TCN and Mamba SSM. Fixed two Mamba export bugs (`Tensor.unfold` has no ONNX symbolic, and the in-place selective-scan kernel traced incorrectly). TCN INT8: 0.35 MB (from 1.01 MB), 2.9 ms on the host CPU, +0.09 % SOH error. The Mamba SSM is not edge-ready as an ONNX graph: its unrolled 512-step scan takes 26 ms in FP32 on the host, and INT8 does not help. Results in `outputs/m2_edge/m2_edge_report.md`.
+* **Tests**: 141 passed, 108 skipped (corpus-dependent).
 
 ### Week 13 · 6 October 2026: Local Realism Hardening, Inverse Crime Elimination & Recursive Observer
 * **Inverse Crime Elimination in Model M6 (`10_m6_physics_constrained_repair.ipynb`)**:
@@ -1464,4 +1508,4 @@ print('✓ Notebook 10 executed successfully.')
 
 For an unvarnished, peer-review-grade critique of current synthetic simplifications, circular evaluation risks (e.g., observer inverse crimes), real-world pack invariants ($\sum V_{cell} = V_{pack}$), LFP flat-plateau observability challenges, and the 3-tier embedded/cloud deployment model, refer to the dedicated master document:
 
-👉 **[`improvements.md`](improvements.md)** — *A comprehensive technical critique and prioritized P0–P3 roadmap for hardening the framework for production automotive BMS and peer-reviewed defense.*
+👉 **[`improvements.md`](improvements.md)** — *A comprehensive technical critique and prioritized P0–P2 roadmap (P0–P2 implemented 15 October 2026; remaining owner tasks listed there) for hardening the framework for production automotive BMS and peer-reviewed defense.*

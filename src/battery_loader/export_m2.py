@@ -88,8 +88,15 @@ class _WindowReader:
 
 
 def quantize_int8(fp32_path: str | Path, int8_path: str | Path,
-                  calibration_windows: np.ndarray, per_channel: bool = True) -> Path:
-    """Static INT8 QDQ quantization (int8 weights and activations) calibrated on clean windows."""
+                  calibration_windows: np.ndarray, per_channel: bool = True,
+                  op_types: tuple = ("MatMul", "Gemm", "Conv")) -> Path:
+    """Static INT8 QDQ quantization (int8 weights and activations) calibrated on clean windows.
+
+    Only the weight-bearing ops are quantized. Quantizing element-wise Mul/Add as
+    well would wrap every step of the unrolled Mamba scan in Q/DQ pairs, which is
+    slow to calibrate, slower to run, and compounds rounding error through the
+    recurrence; the scan therefore stays in FP32.
+    """
     _require_onnx()
     from onnxruntime.quantization import (
         CalibrationMethod, QuantFormat, QuantType, quantize_static,
@@ -104,6 +111,7 @@ def quantize_int8(fp32_path: str | Path, int8_path: str | Path,
         quant_format=QuantFormat.QDQ, activation_type=QuantType.QInt8,
         weight_type=QuantType.QInt8, per_channel=per_channel,
         calibrate_method=CalibrationMethod.MinMax,
+        op_types_to_quantize=list(op_types),
     )
     prep.unlink(missing_ok=True)
     return int8_path

@@ -1,0 +1,49 @@
+{
+  "host": "arm64 / macOS-27.0.1-arm64-arm-64bit-Mach-O / 1 thread(s)",
+  "models": [
+    {
+      "name": "tcn",
+      "fp32_mb": 1.013241,
+      "int8_mb": 0.350195,
+      "fp32_vs_torch_max_abs": 7.62939453125e-06,
+      "int8_vs_fp32_mae": 0.08853172302246094,
+      "int8_vs_fp32_max_abs": 0.20250701904296875,
+      "fp32_vs_truth_mae": 0.2134521484375,
+      "int8_vs_truth_mae": 0.23596153259277344,
+      "fp32_latency": {
+        "p50_ms": 5.615937000129634,
+        "p95_ms": 5.71392709985048,
+        "mean_ms": 5.638063750038782
+      },
+      "int8_latency": {
+        "p50_ms": 2.9153745003895892,
+        "p95_ms": 3.001743100276144,
+        "mean_ms": 2.9289420249915565
+      },
+      "n_nodes_fp32": 312,
+      "weights": "synthetic calibration (Notebook 07 recipe)"
+    },
+    {
+      "name": "mamba",
+      "fp32_mb": 4.24399,
+      "int8_mb": 4.775577,
+      "fp32_vs_torch_max_abs": 7.62939453125e-06,
+      "int8_vs_fp32_mae": 0.8182317352294922,
+      "int8_vs_fp32_max_abs": 2.4003524780273438,
+      "fp32_vs_truth_mae": 0.4220574951171875,
+      "int8_vs_truth_mae": 0.5934197235107422,
+      "fp32_latency": {
+        "p50_ms": 25.685937499929423,
+        "p95_ms": 27.303802699407242,
+        "mean_ms": 25.833669989992813
+      },
+      "int8_latency": {
+        "p50_ms": 44.10539599984986,
+        "p95_ms": 47.16674165038057,
+        "mean_ms": 44.15707773501708
+      },
+      "n_nodes_fp32": 23836,
+      "weights": "synthetic calibration (Notebook 07 recipe)"
+    }
+  ]
+}
