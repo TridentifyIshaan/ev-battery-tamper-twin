@@ -28,3 +28,6 @@ venv/
 
 # Large generated arrays (re-created by Notebook 07)
 *.npy
+
+# Embedded host build output
+embedded/build/
