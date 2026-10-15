@@ -31,3 +31,6 @@ venv/
 
 # Embedded host build output
 embedded/build/
+
+# Exported models (regenerate with tools/export_m2_int8.py)
+*.onnx

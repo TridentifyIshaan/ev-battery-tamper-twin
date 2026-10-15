@@ -374,6 +374,23 @@ if TORCH_AVAILABLE:
             )
 
 
+    def selective_scan_reference(
+        u: torch.Tensor, a_bar: torch.Tensor, b_bar: torch.Tensor, c_mat: torch.Tensor
+    ) -> torch.Tensor:
+        """Out-of-place selective scan (same maths as SelectiveScanFn.forward).
+
+        h_t = A_bar_t * h_{t-1} + B_bar_t * u_t ;  y_t = sum_n C_t * h_t
+        Used for ONNX export; slower than the autograd kernel for training.
+        """
+        b_sz, seq_len, d_inner = u.shape
+        h = torch.zeros(b_sz, d_inner, a_bar.shape[-1], dtype=u.dtype, device=u.device)
+        ys = []
+        for t in range(seq_len):
+            h = a_bar[:, t] * h + b_bar[:, t] * u[:, t].unsqueeze(-1)
+            ys.append(torch.sum(h * c_mat[:, t].unsqueeze(1), dim=-1))
+        return torch.stack(ys, dim=1)
+
+
     class PurePyTorchSelectiveScan(nn.Module):
         """Pure PyTorch vectorized selective state-space scan.
 
@@ -432,8 +449,14 @@ if TORCH_AVAILABLE:
             b_expanded = b_mat.unsqueeze(2)  # (B, L, 1, d_state)
             b_bar = delta_expanded * b_expanded
 
-            # High-performance selective state-space scan via analytical autograd kernel
-            y = SelectiveScanFn.apply(u, a_bar, b_bar, c_mat)
+            if torch.onnx.is_in_onnx_export():
+                # The custom autograd kernel writes into torch.empty buffers in place,
+                # which the ONNX tracer does not capture correctly; export the same
+                # recurrence written with out-of-place ops instead.
+                y = selective_scan_reference(u, a_bar, b_bar, c_mat)
+            else:
+                # High-performance selective state-space scan via analytical autograd kernel
+                y = SelectiveScanFn.apply(u, a_bar, b_bar, c_mat)
 
             # Add direct feedthrough D * u
             y = y + u * self.d.unsqueeze(0).unsqueeze(0)
@@ -493,8 +516,10 @@ if TORCH_AVAILABLE:
 
             # Causal 1D depthwise conv on data path
             x_t = x_path.transpose(1, 2)
-            if x.device.type == "cpu":
-                # Fast vectorized depthwise conv on CPU (60x faster than nn.Conv1d grouped fallback)
+            if x.device.type == "cpu" and not torch.onnx.is_in_onnx_export():
+                # Fast vectorized depthwise conv on CPU (60x faster than nn.Conv1d grouped fallback).
+                # Skipped during ONNX export: Tensor.unfold has no ONNX symbolic, and the
+                # nn.Conv1d branch below computes the same result.
                 if self.pad > 0:
                     x_pad = F.pad(x_t, (self.pad, 0))
                 else:
@@ -585,6 +610,9 @@ else:
     class PurePyTorchSelectiveScan:  # type: ignore
         pass
 
+    def selective_scan_reference(*args, **kwargs):  # type: ignore
+        raise ImportError("selective_scan_reference requires torch")
+
     class MambaSSM:  # type: ignore
         pass
 
@@ -595,6 +623,7 @@ __all__ = [
     "TemporalConvNet",
     "BiLSTMAttention",
     "SelectiveScanFn",
+    "selective_scan_reference",
     "PurePyTorchSelectiveScan",
     "MambaSSM",
 ]

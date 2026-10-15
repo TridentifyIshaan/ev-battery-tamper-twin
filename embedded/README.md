@@ -41,8 +41,8 @@ These numbers are **not** from the target. The Infineon AURIX TC397 (TriCore) fi
 
 Written to MISRA C:2012 conventions but **not formally checked**: fixed-width types, no dynamic memory, no recursion, no stdio in the library, braces on every branch, explicit `else` terminators, `f`-suffixed float literals, pointer validation with status codes, and no use of `NaN` comparisons except the explicit finiteness guard. The host build uses `-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wcast-qual -Werror` and is warning-free. Keep `-fno-fast-math`: the Kahan summation in `bms_pack_string_residual` and the finiteness guard both depend on IEEE semantics.
 
-Known deviations a checker will raise:
-- Rule 15.5 (single point of exit) is followed. Directive 4.6 is satisfied by the `float32_t` typedef.
+Expected checker findings:
+- Rule 15.5 (single point of exit) and Directive 4.6 (sized types, via the `float32_t` typedef) are followed and should not fire.
 - Rule 21.x: `<math.h>` functions (`expf`, `tanhf`, `fabsf`) are used. Most ASIL projects accept these from a qualified libm; otherwise replace them with table lookups.
 
 ## Still needs the project owner
