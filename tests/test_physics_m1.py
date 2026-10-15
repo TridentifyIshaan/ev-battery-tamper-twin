@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -101,3 +102,75 @@ if __name__ == "__main__":
     test_clean_trace_is_consistent()
     test_unphysical_thermal_spike_triggers_violation()
     print("\nAll M1 physics tests passed successfully!")
+
+
+# --- LFP plateau observability -------------------------------------------------
+
+def _lfp_window(scale_current=1.0, v_bias=0.0, soh=85.0, t0=24.0, n=512, seed=0):
+    rng = np.random.default_rng(seed)
+    t = np.arange(n, dtype=float)
+    i = np.where(np.sin(0.02 * t) > 0, -2.5, 0.0) + rng.normal(0, 0.05, n)
+    r = 0.018 * (1.0 + (1.0 - soh / 100.0))
+    v = 3.30 + 0.025 * np.cumsum(i) / 3600.0 - r * np.abs(i)
+    temp = t0 + np.cumsum(i ** 2 * r) / 52.0
+    return pd.DataFrame({"time_s": t, "voltage_V": v + v_bias,
+                         "current_A": i * scale_current, "temperature_C": temp})
+
+
+def _lfp_model():
+    from battery_loader.physics_m1 import ThermalParams
+    return M1Model(ecm=ECMParams(chemistry="LFP", r0=0.018),
+                   thermal=ThermalParams(mc=52.0, hA=0.16, t_ambient=25.0))
+
+
+def test_lfp_ocv_is_monotonic_with_plateau():
+    ecm = ECMParams(chemistry="LFP")
+    soc = np.linspace(0, 1, 501)
+    assert np.all(np.diff(ecm.ocv(soc)) > 0)
+    lo, hi = ecm.plateau_soc_range()
+    assert lo < 0.25 and hi > 0.75
+    assert ecm.ocv(hi) - ecm.ocv(lo) < 0.1          # < 100 mV across the plateau
+    assert ECMParams(chemistry="NMC").plateau_soc_range() is None
+
+
+def test_pulse_impedance_recovers_r():
+    from battery_loader.physics_m1 import pulse_impedance
+    i = np.repeat([0.0, -3.0, 0.0, -3.0], 50)
+    v = 3.3 + 0.02 * i
+    assert pulse_impedance(v, i) == pytest.approx(0.02, rel=1e-6)
+    assert np.isnan(pulse_impedance(v, np.zeros_like(i)))
+
+
+def test_lfp_clean_plateau_window_is_consistent():
+    c = evaluate_m1_consistency(_lfp_window(), _lfp_model())
+    assert not c.ocv_observable
+    assert c.is_consistent
+    # The legacy linear charge check misreads the flat plateau as a violation
+    legacy = evaluate_m1_consistency(_lfp_window(), _lfp_model(), plateau_aware=False)
+    assert not legacy.is_consistent
+
+
+def test_lfp_current_under_reporting_detected_on_plateau():
+    c = evaluate_m1_consistency(_lfp_window(scale_current=0.5), _lfp_model())
+    assert not c.is_consistent
+    assert c.impedance_ratio > 1.8          # |dV/dI| doubles when current is halved
+
+
+def test_lfp_current_over_reporting_detected_on_plateau():
+    c = evaluate_m1_consistency(_lfp_window(scale_current=2.5), _lfp_model())
+    assert not c.is_consistent
+    assert c.impedance_ratio < 0.85
+
+
+def test_nmc_unchanged_by_plateau_awareness():
+    n = 300
+    t = np.arange(n, dtype=float)
+    i = np.where(np.sin(0.05 * t) > 0, -2.0, 0.0)
+    v = 3.85 + 0.4 * np.cumsum(i) / 3600.0 - 0.0125 * np.abs(i)
+    df = pd.DataFrame({"time_s": t, "voltage_V": v, "current_A": i,
+                       "temperature_C": 25.0 + np.cumsum(i ** 2 * 0.0125) / 48.2})
+    a = evaluate_m1_consistency(df, M1Model())
+    b = evaluate_m1_consistency(df, M1Model(), plateau_aware=False)
+    assert a.is_consistent == b.is_consistent
+    assert a.charge_balance_error == b.charge_balance_error
+    assert a.ocv_observable

@@ -50,13 +50,17 @@ from .models_m2 import (
 )
 from .physics_m1 import (
     ConsistencyVector, ECMParams, KineticsParams, M1Model, ThermalParams,
-    evaluate_m1_consistency,
+    evaluate_m1_consistency, lfp_ocv, pulse_impedance, thermal_current_ratio,
 )
 from .fusion_m3 import (
     ArbitrationResult, CUSUMDetector, M3HybridFusion, PINNLoss,
 )
 from .diagnosis_m5 import (
     DiagnosticReport, FaultOrigin, M5DiagnosticClassifier,
+)
+from .pack_m1 import (
+    PackConsistencyReport, PackTopology, SimulatedPack,
+    calibrate_pulse_impedance, evaluate_pack_consistency, simulate_pack,
 )
 from .repair_m6 import (
     M6PhysicsRepairEngine, RepairedTelemetry,
@@ -77,6 +81,11 @@ __all__ = [
     # M1 physics and consistency
     "ECMParams", "ThermalParams", "KineticsParams", "M1Model",
     "ConsistencyVector", "evaluate_m1_consistency",
+    "lfp_ocv", "pulse_impedance", "thermal_current_ratio",
+    # M1 pack-level invariants (series string)
+    "PackTopology", "PackConsistencyReport", "evaluate_pack_consistency",
+    "calibrate_pulse_impedance",
+    "SimulatedPack", "simulate_pack",
     # M2 data-driven models and splitting (Phase I + Phase II)
     "DatasetSplits", "make_cell_splits", "extract_window_tabular_features",
     "evaluate_regression_metrics",

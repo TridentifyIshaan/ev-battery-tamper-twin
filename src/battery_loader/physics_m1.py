@@ -29,16 +29,59 @@ class ECMParams:
     ocv_poly: tuple[float, ...] = (
         -18.52, 65.48, -94.21, 69.83, -28.15, 6.22, 0.45, 3.12
     )
-    # LFP dual-phase plateau OCV polynomial
-    lfp_poly: tuple[float, ...] = (
-        -1.2, 4.1, -5.3, 3.1, -0.8, 0.05, 0.02, 3.22
-    )
+    # Optional fitted LFP OCV polynomial (descending order). None uses the analytic
+    # two-phase plateau curve in `lfp_ocv`, which a 7th-order polynomial cannot
+    # represent well because of the sharp knees at both ends.
+    lfp_poly: tuple[float, ...] | None = None
+
+    @property
+    def is_lfp(self) -> bool:
+        return self.chemistry.upper() == "LFP"
 
     def ocv(self, soc: np.ndarray | float) -> np.ndarray | float:
         """Evaluate Open-Circuit Voltage from SOC [0, 1] tailored to cell chemistry."""
         s = np.clip(soc, 0.0, 1.0)
-        poly = self.lfp_poly if self.chemistry.upper() == "LFP" else self.ocv_poly
-        return np.polyval(poly, s)
+        if self.is_lfp:
+            return np.polyval(self.lfp_poly, s) if self.lfp_poly is not None else lfp_ocv(s)
+        return np.polyval(self.ocv_poly, s)
+
+    def ocv_slope(self, soc: np.ndarray | float) -> np.ndarray | float:
+        """dOCV/dSOC in V per unit SOC (central difference)."""
+        h = 1e-3
+        s = np.clip(soc, h, 1.0 - h)
+        return (self.ocv(s + h) - self.ocv(s - h)) / (2.0 * h)
+
+    def plateau_soc_range(self, slope_threshold: float = 0.15) -> tuple[float, float] | None:
+        """SOC interval between the two knees of a flat OCV plateau.
+
+        Spans from the first to the last SOC where |dOCV/dSOC| < slope_threshold V/SOC,
+        so short phase-transition steps inside the plateau (LFP ~62 % SOC) stay
+        included. Inside this interval terminal voltage carries almost no SOC
+        information, so OCV-based charge checks are unobservable. Returns None if the
+        curve has no plateau (e.g. NMC).
+        """
+        grid = np.linspace(0.0, 1.0, 1001)
+        flat = np.flatnonzero(np.abs(self.ocv_slope(grid)) < slope_threshold)
+        if flat.size == 0 or grid[flat[-1]] - grid[flat[0]] < 0.1:
+            return None
+        return float(grid[flat[0]]), float(grid[flat[-1]])
+
+
+def lfp_ocv(soc: np.ndarray | float) -> np.ndarray | float:
+    """Analytic LiFePO4 open-circuit voltage curve.
+
+    Steep lithiation knee below ~10 % SOC (~2.7 V at empty), a nearly flat two-phase
+    plateau from ~20 % to ~80 % SOC (3.26-3.32 V, with the small phase step near
+    62 %), and a steep rise to ~3.55 V at full charge. Monotonic in SOC.
+    """
+    s = np.clip(soc, 0.0, 1.0)
+    return (
+        3.29
+        + 0.05 * (s - 0.5)
+        + 0.015 * np.tanh((s - 0.62) / 0.02)
+        - 0.55 * np.exp(-s / 0.035)
+        + 0.25 * np.exp(-(1.0 - s) / 0.03)
+    )
 
 
 @dataclass
@@ -151,13 +194,77 @@ class ConsistencyVector:
     thermal_rate_violation: float   # Excess temperature slope above physical inertia bound
     monotonicity_violation: float   # Unphysical capacity increase
     is_consistent: bool             # True if all physical checks hold within tolerances
+    # Plateau-aware fields (LFP). On the flat OCV plateau the charge-balance check
+    # is unobservable and the two current-sensitive checks below replace it.
+    ocv_observable: bool = True     # False when the window sits on the OCV plateau
+    impedance_ratio: float = float("nan")       # pulse |dV/dI| / reference R0 (nan: no pulses)
+    thermal_current_ratio: float = float("nan")  # measured I^2 R heat / heat implied by temperature
+
+
+def pulse_impedance(v: np.ndarray, i: np.ndarray, min_step_a: float = 0.5) -> float:
+    """Apparent internal resistance from current steps: median |dV / dI| over |dI| > min_step_a.
+
+    Stays observable on the LFP plateau, where OCV is flat but ohmic drop is not.
+    Returns nan if the window has no current step large enough.
+    """
+    di = np.diff(i)
+    dv = np.diff(v)
+    mask = np.isfinite(di) & np.isfinite(dv) & (np.abs(di) > min_step_a)
+    if not mask.any():
+        return float("nan")
+    return float(np.median(np.abs(dv[mask] / di[mask])))
+
+
+def thermal_current_ratio(i: np.ndarray, temp: np.ndarray, dt: np.ndarray,
+                          r_ohm: float, model: "M1Model",
+                          min_rise_c: float = 0.2,
+                          t_ambient: float | None = None) -> float:
+    """Ratio of reported Joule heat (sum I^2 R dt) to the heat implied by the thermistor.
+
+    Heat implied by temperature: mc * dT_total + hA * sum((T - T_amb) dt). Under a
+    current-sensor gain error k with R taken from pulse impedance (which scales as
+    1/k), the ratio scales as k, so it checks current magnitude independently of
+    voltage. Returns nan when the temperature rise is too small to be informative.
+
+    Ambient temperature is rarely known per window, so by default the window's first
+    temperature sample is used (assumes the window starts near thermal equilibrium).
+    """
+    if temp is None or len(temp) < 3 or not np.isfinite(temp).all():
+        return float("nan")
+    rise = float(temp[-1] - temp[0])
+    if abs(rise) < min_rise_c or not np.isfinite(r_ohm):
+        return float("nan")
+    q_reported = float(np.sum((i[:-1] ** 2) * r_ohm * dt))
+    q_thermal = model.thermal.mc * rise + model.thermal.hA * float(
+        np.sum((temp[:-1] - (temp[0] if t_ambient is None else t_ambient)) * dt)
+    )
+    if q_thermal <= 0:
+        return float("nan")
+    return q_reported / q_thermal
 
 
 def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
                             tol_charge: float = 0.15,
                             tol_thermal: float = 0.035,
-                            tol_energy: float = 0.15) -> ConsistencyVector:
-    """Evaluate physical constraints over a window."""
+                            tol_energy: float = 0.15,
+                            plateau_aware: bool = True,
+                            nominal_capacity_ah: float = 2.0,
+                            min_impedance_ratio: float = 0.85,
+                            thermal_ratio_band: tuple[float, float] = (0.4, 2.5),
+                            min_step_a: float = 0.5) -> ConsistencyVector:
+    """Evaluate physical constraints over a window.
+
+    With ``plateau_aware`` (default) and an OCV curve that has a flat plateau (LFP),
+    windows whose estimated OCV lies on the plateau skip the OCV-based charge-balance
+    check, which has no observability there, and instead require:
+
+    * pulse impedance |dV/dI| >= ``min_impedance_ratio`` x R0 (genuine aging only
+      raises resistance, so a large drop means the current channel is over-reporting);
+    * reported Joule heat / temperature-implied heat inside ``thermal_ratio_band``.
+
+    ``plateau_aware=False`` reproduces the legacy linear charge-balance check for
+    every chemistry. NMC behaviour is identical either way.
+    """
     n = len(df)
     if n < 5:
         return ConsistencyVector(0.0, 0.0, 0.0, 0.0, True)
@@ -178,6 +285,34 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
     delta_v = v[-1] - v[0]
     expected_delta_q = (delta_v / 0.8) * 2.0  # scaled to 2 Ah nominal
     charge_err = float(np.abs(delta_q - expected_delta_q)) if np.isfinite(delta_v) else 0.0
+
+    # Plateau-aware observability (LFP): estimate OCV = V - I*R0 (sign convention of
+    # predict_voltage) and test whether it lies inside the plateau voltage band.
+    ocv_observable = True
+    impedance_ratio = float("nan")
+    thermal_ratio = float("nan")
+    plateau = model.ecm.plateau_soc_range() if plateau_aware else None
+    if plateau is not None:
+        ocv_est = float(np.nanmedian(v - i * model.ecm.r0))
+        lo_v = float(model.ecm.ocv(plateau[0])) - 0.02
+        hi_v = float(model.ecm.ocv(plateau[1])) + 0.02
+        if lo_v <= ocv_est <= hi_v:
+            ocv_observable = False
+        else:
+            # Off the plateau: use the local OCV slope instead of the NMC-tuned 0.8 V/SOC
+            soc_grid = np.linspace(0.0, 1.0, 1001)
+            soc_est = float(soc_grid[np.argmin(np.abs(model.ecm.ocv(soc_grid) - ocv_est))])
+            slope = float(model.ecm.ocv_slope(soc_est))
+            ocv_start = float(v[0] - i[0] * model.ecm.r0)
+            ocv_end = float(v[-1] - i[-1] * model.ecm.r0)
+            expected = (ocv_end - ocv_start) / max(abs(slope), 1e-3) * np.sign(slope) * nominal_capacity_ah
+            charge_err = float(abs(delta_q - expected))
+        r_pulse = pulse_impedance(v, i, min_step_a=min_step_a)
+        impedance_ratio = r_pulse / max(model.ecm.r0, 1e-6)
+        if "temperature_C" in df.columns:
+            thermal_ratio = thermal_current_ratio(
+                i, df["temperature_C"].to_numpy(dtype="float64"), valid_dt, r_pulse, model
+            )
 
     # 2. Thermal rate constraint:
     # Pack thermal mass mc limits max |dT/dt| <= (I^2 * R0) / mc + ambient drift
@@ -223,8 +358,17 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
     v_max = float(np.nanmax(v)) if len(v) else 0.0
     is_v_oob = bool(v_max > v_ceiling and (i < -0.5).any())
 
+    if ocv_observable:
+        charge_ok = charge_err < tol_charge
+    else:
+        impedance_ok = not np.isfinite(impedance_ratio) or impedance_ratio >= min_impedance_ratio
+        thermal_ok = not np.isfinite(thermal_ratio) or (
+            thermal_ratio_band[0] <= thermal_ratio <= thermal_ratio_band[1]
+        )
+        charge_ok = impedance_ok and thermal_ok
+
     is_consistent = (
-        charge_err < tol_charge and
+        charge_ok and
         thermal_violation < tol_thermal and
         energy_err < tol_energy and
         mono_violation < 0.01 and
@@ -238,6 +382,9 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
         thermal_rate_violation=round(thermal_violation, 4),
         monotonicity_violation=round(mono_violation, 4),
         is_consistent=is_consistent,
+        ocv_observable=ocv_observable,
+        impedance_ratio=round(float(impedance_ratio), 4) if np.isfinite(impedance_ratio) else float("nan"),
+        thermal_current_ratio=round(float(thermal_ratio), 4) if np.isfinite(thermal_ratio) else float("nan"),
     )
 
 
@@ -248,4 +395,7 @@ __all__ = [
     "M1Model",
     "ConsistencyVector",
     "evaluate_m1_consistency",
+    "lfp_ocv",
+    "pulse_impedance",
+    "thermal_current_ratio",
 ]
