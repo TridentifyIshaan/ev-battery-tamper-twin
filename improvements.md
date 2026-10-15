@@ -14,7 +14,6 @@ This document provides a forward-looking engineering critique and architectural 
 | Item | How it was checked | Result |
 | :--- | :--- | :--- |
 | Test suite | `PYTHONPATH=src pytest tests/` | 141 passed, 108 skipped (all skips need the 44 GB corpus) |
-| Embedded C | `make -C embedded test` | Golden-vector tests pass (max observer error 1.4 µV) |
 | Notebooks 07–11 | Re-executed end-to-end locally (Python 3.14, torch 2.14, Apple MPS) | All ran without error. Notebook 07 is now seeded, and two consecutive runs gave identical output |
 | Notebooks 01–05 | Not re-executed | Need the 44 GB Kaggle corpus, a Kaggle `github_token` secret, and (for 05) a CUDA GPU. Saved outputs only |
 
@@ -71,8 +70,6 @@ The last two are inside the default tolerances on purpose. The 50 mV string-sum 
 
 \* The legacy check flags every LFP window, so its detections carry no information.
 
-**P2, C port of the core routines (done).** `embedded/` holds a C99 port of the 2RC observer step, OCV (NMC polynomial and LFP curve), adaptive CUSUM with state-transition gating, Coulomb counter and string-sum residual. The code uses no heap, no recursion, status codes and fixed-width types, and it builds warning-free under `-Wall -Wextra -Wpedantic -Wconversion -Werror`. It is verified against golden vectors from the Python reference: observer max error 1.4 µV (NMC) and 0.5 µV (LFP), CUSUM 1e-5 with identical alarms, string residual 20 µV. Compiled object size is about 1.6 KB with no static RAM; per-cell state is 8 B (observer) + 24 B (CUSUM).
-
 **P2, INT8 quantization (done).** `src/battery_loader/export_m2.py` and `tools/export_m2_int8.py` export the TCN and Mamba SSM (Notebook 05 configurations) to ONNX FP32 and to INT8 (ONNX Runtime static QDQ, per-channel weights, calibrated on clean windows). Two Mamba export bugs were fixed along the way. `Tensor.unfold` in the CPU fast path has no ONNX symbolic, and the in-place `SelectiveScanFn` kernel traced to a wrong graph (errors of hundreds of % SOH). Export now goes through an out-of-place reference scan and matches PyTorch exactly.
 
 Results (`outputs/m2_edge/m2_edge_report.md`; Apple-silicon host CPU, 1 thread, batch 1, window 512 × 4; weights calibrated with the Notebook 07 recipe on synthetic windows because no trained checkpoint is available locally; 100 held-out windows):
@@ -95,7 +92,7 @@ The previous Version 1.0 critique identified six urgent reality checks that appl
    * *Caveat found during re-verification:* the CUSUM detector is never reset between cohorts, and attack windows are streamed after all clean ones. None of the 150 micro-attack windows crossed the single-window threshold; they are all flagged only because the statistic carried over from the macro-attack cohort (it stayed above ~1,900 against a threshold of 4.5). Resetting the detector per stream or interleaving cohorts is needed before the micro-attack result can be claimed. **Fixed in v3.0:** the detector is now reset per stream and streams are interleaved; micro-attack TPR is 70 %.
 6. **Elimination of Magic Constants via Adaptive Statistical Envelopes**: In [`src/battery_loader/diagnosis_m5.py`](src/battery_loader/diagnosis_m5.py), hardcoded constants (`0.05`, `4.5`, `0.01`) were replaced with dynamically calibrated $(\mu + 3\sigma)$ baseline envelopes via `get_adaptive_threshold()`.
 
-The remaining sections below detail the **open physical, multi-cell, and embedded hardware architectures** prioritized for future production integration.
+The remaining sections below detail the **open physical and multi-cell challenges** prioritized for future production integration.
 
 ---
 
@@ -189,7 +186,6 @@ For LFP chemistries:
 | **P0** | **Evaluation hygiene** | Seed PyTorch in Notebook 07; reset `CUSUMDetector` per stream; compute M5 agreement. | **Done.** Reproducible; numbers corrected (see above). |
 | **P1** | **Multicell Pack Invariants** | $\sum V_{cell, i} = V_{pack}$ and shared-current checks. | **Done** (synthetic pack). Real pack telemetry still needed. |
 | **P1** | **LFP Plateau Observability** | Pulse impedance $\|\Delta V / \Delta I\|$ + thermal check on the plateau. | **Done** in the single-window oracle. |
-| **P2** | **C port of core routines** | C99 port of the 2RC observer, CUSUM, Coulomb counter and string-sum check. | **Done.** Matches Python to 1.4 µV (golden-vector tests). |
 | **P2** | **INT8 Model Quantization** | ONNX INT8 export of the TCN and Mamba SSM. | **Done.** TCN INT8: 0.35 MB, 2.9 ms, +0.09 % SOH. Mamba ONNX is slow (26 ms FP32). To be re-measured with trained weights. |
 
 ### 2.1 Remaining Work
@@ -209,4 +205,4 @@ For LFP chemistries:
 
 ## 3. Conclusion
 
-P0–P2 are implemented. The evaluation is now reproducible and fair, and the headline numbers are lower but honest: M3 89.8 %, stealth micro-attack TPR 70 %, M5 95.5 %, two-view agreement 86.8 %. The pack and LFP invariants work on synthetic data, the core routines have a verified C port, and the TCN quantizes to INT8 with negligible loss. What remains is re-measuring M2 with the trained Notebook 05 checkpoints and the engineering items in Section 2.1, chiefly M2's NMC-only training.
+P0–P2 are implemented. The evaluation is now reproducible and fair, and the headline numbers are lower but honest: M3 89.8 %, stealth micro-attack TPR 70 %, M5 95.5 %, two-view agreement 86.8 %. The pack and LFP invariants work on synthetic data and the TCN quantizes to INT8 with negligible loss. What remains is re-measuring M2 with the trained Notebook 05 checkpoints and the engineering items in Section 2.1, chiefly M2's NMC-only training.

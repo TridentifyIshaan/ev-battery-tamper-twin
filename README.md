@@ -83,7 +83,6 @@ EV-Battery-Framework/
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Step 8: Multi-class fault family & subsystem origin isolation
 │   ├── 10_m6_physics_constrained_repair.ipynb # Step 9: Physics-constrained self-healing state reconstruction
 │   └── 11_p1_pack_invariants_and_lfp.ipynb  # P1: Pack invariant isolation & LFP plateau observability
-├── embedded/                                # P2: C99 port of the observer, CUSUM & string-sum check
 ├── tests/                                   # Step 10: Automated Verification (141 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
@@ -1233,7 +1232,6 @@ EV-Battery-Framework/
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Stage 7 Root-Cause Diagnostic Classification
 │   ├── 10_m6_physics_constrained_repair.ipynb # Stage 8 Physics-Constrained State Reconstruction & Repair
 │   └── 11_p1_pack_invariants_and_lfp.ipynb  # P1 pack invariants & LFP plateau evaluation
-├── embedded/                                # C99 port + golden-vector tests (make -C embedded test)
 ├── tests/                                   # Automated Pytest Suite (141 tests)
 │   ├── test_loader.py                       # Schema and unit validation
 │   ├── test_batteryarchive.py               # Battery Archive adapter & registry tests
@@ -1350,11 +1348,10 @@ print('✓ Notebook 10 executed successfully.')
 
 ## 14. Project Chronology & Milestone Log
 
-### Week 14 · 15 October 2026: P0 Evaluation Hygiene, P1 Pack & LFP Invariants, P2 C Port & INT8 Export
+### Week 14 · 15 October 2026: P0 Evaluation Hygiene, P1 Pack & LFP Invariants, P2 INT8 Export
 * **P0, fair and reproducible evaluation (Notebooks 07–09)**: seeded every RNG (two re-runs identical); evaluated M3 on 53 interleaved streams with the CUSUM detector reset per stream (`evaluate_arbitration_batch(..., stream_ids=...)`); replaced every hard-coded FPR / TPR / agreement figure with a measured one; computed M5 two-view agreement out-of-fold on the real raw windows. Headline numbers changed: M3 accuracy 89.8 % (micro-attack TPR 70 %, clean FPR 3 %), M5 CV 95.6 % / 95.4 %, agreement 86.8 %. These supersede the Week 11–13 figures below.
 * **P1, pack invariants (`pack_m1.py`, Notebook 11)**: series-string simulator plus string-sum and shared-current checks. On a 96s pack (40 Monte-Carlo trials per scenario) the check isolates single and double tampered cell channels, pack-voltage-sensor offsets and ±20–25 % current-sensor gain errors 100 % of the time with 0 % false alarms. Offsets of 30 mV and gain errors of 10 % stay inside the default tolerances.
 * **P1, LFP plateau observability (`physics_m1.py`)**: replaced the non-monotonic LFP OCV polynomial with an analytic plateau curve. Added a plateau-aware oracle (pulse impedance + thermal energy balance). Clean LFP false alarms went from 100 % to 0 %, and current under-reporting (×0.5, ×0.3) is now caught 100 % of the time (previously 0 %).
-* **P2, C port (`embedded/`)**: C99 port of the 2RC observer, adaptive CUSUM, Coulomb counter and string-sum check, verified against Python golden vectors (max error 1.4 µV). Compiled size about 1.6 KB, no static RAM.
 * **P2, INT8 export (`export_m2.py`, `tools/export_m2_int8.py`)**: ONNX FP32 / INT8 (static QDQ) export of the TCN and Mamba SSM. Fixed two Mamba export bugs (`Tensor.unfold` has no ONNX symbolic, and the in-place selective-scan kernel traced incorrectly). TCN INT8: 0.35 MB (from 1.01 MB), 2.9 ms on CPU, +0.09 % SOH error. The Mamba SSM exports correctly but slowly: its unrolled 512-step scan takes 26 ms in FP32, and INT8 does not help. Results in `outputs/m2_edge/m2_edge_report.md`.
 * **Tests**: 141 passed, 108 skipped (corpus-dependent).
 
@@ -1506,6 +1503,6 @@ print('✓ Notebook 10 executed successfully.')
 
 ## 15. Engineering Self-Critique & Improvement Blueprint
 
-For an unvarnished, peer-review-grade critique of current synthetic simplifications, circular evaluation risks (e.g., observer inverse crimes), real-world pack invariants ($\sum V_{cell} = V_{pack}$), LFP flat-plateau observability challenges, and the 3-tier embedded/cloud deployment model, refer to the dedicated master document:
+For an unvarnished, peer-review-grade critique of current synthetic simplifications, circular evaluation risks (e.g., observer inverse crimes), real-world pack invariants ($\sum V_{cell} = V_{pack}$), LFP flat-plateau observability challenges, refer to the dedicated master document:
 
 👉 **[`improvements.md`](improvements.md)** — *A comprehensive technical critique and prioritized P0–P2 roadmap (P0–P2 implemented 15 October 2026; remaining work listed there) for hardening the framework for production automotive BMS and peer-reviewed defense.*
