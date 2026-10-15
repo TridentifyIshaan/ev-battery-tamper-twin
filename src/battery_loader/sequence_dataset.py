@@ -535,6 +535,53 @@ def extract_cell_windows(
         return np.empty((0, win_len, 4), dtype=np.float32), 100.0, 0.0
 
 
+CACHE_FILES = ("m2_train_windows.npz", "m2_val_windows.npz", "m2_test_windows.npz", "m2_normalizer.json")
+CACHE_MANIFEST = "m2_cache_manifest.json"
+
+
+def _cache_manifest(splits: Any, win_len: int, train_windows_per_cell: int,
+                    eval_windows_per_cell: int, seed: int) -> dict:
+    """Everything that determines the cache contents; a cache is reused only if this matches."""
+    return {
+        "version": 1,
+        "win_len": int(win_len),
+        "train_windows_per_cell": int(train_windows_per_cell),
+        "eval_windows_per_cell": int(eval_windows_per_cell),
+        "seed": int(seed),
+        "train_cells": [str(c) for c in splits.train],
+        "val_cells": [str(c) for c in splits.val],
+        "test_cells": [str(c) for c in splits.test],
+    }
+
+
+def find_m2_window_cache(search_dirs: Sequence[Union[str, Path]], manifest: Optional[dict] = None,
+                         verbose: bool = True) -> Optional[Path]:
+    """Return the first directory (searched recursively) holding a reusable window cache.
+
+    A cache with a manifest is accepted only if it matches ``manifest``. A cache
+    without a manifest (written before manifests existed) is accepted with a note.
+    """
+    for root in search_dirs:
+        root = Path(root)
+        if not root.is_dir():
+            continue
+        for hit in sorted(root.rglob(CACHE_FILES[0])):
+            d = hit.parent
+            if not all((d / f).is_file() for f in CACHE_FILES):
+                continue
+            m_path = d / CACHE_MANIFEST
+            if m_path.is_file() and manifest is not None:
+                with open(m_path) as f:
+                    if json.load(f) != manifest:
+                        if verbose:
+                            print(f"ℹ Ignoring cache at {d}: built from a different split or settings", flush=True)
+                        continue
+            elif not m_path.is_file() and verbose:
+                print(f"ℹ Cache at {d} has no manifest (older run); assuming it matches this split", flush=True)
+            return d
+    return None
+
+
 def build_m2_window_cache(
     src: DataSource,
     splits: Any,
@@ -545,103 +592,111 @@ def build_m2_window_cache(
     force_rebuild: bool = False,
     seed: int = 42,
     verbose: bool = True,
+    cache_dirs: Sequence[Union[str, Path]] = (),
+    n_workers: int = 1,
 ) -> Tuple[TelemetryWindowDataset, TelemetryWindowDataset, TelemetryWindowDataset, ChannelNormalizer]:
-    """Extract and cache sequence windows across splits with strictly bounded host RAM (< 500 MB).
+    """Extract and cache sequence windows across splits with bounded host RAM.
 
-    If precomputed .npz artifacts exist in out_dir, they are loaded immediately (< 0.1s).
-    Otherwise, cells are streamed one by one, windows extracted, normalizer fit strictly
-    on training windows (zero data leakage), and compressed .npz caches saved to disk.
+    Reuse: ``out_dir`` and then every directory in ``cache_dirs`` (searched
+    recursively, e.g. ``/kaggle/input`` with a previous run's output attached) are
+    checked for a matching cache. A cache found elsewhere is copied into ``out_dir``
+    so this run's output carries it forward.
+
+    Otherwise cells are read with ``n_workers`` threads (Parquet decoding releases
+    the GIL) and one progress line per cell is printed. Each cell keeps its own
+    seed, so the windows are identical for any ``n_workers``. The normalizer is fit
+    strictly on training windows (zero data leakage).
     """
+    import shutil
+    import time
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
-    train_npz = out_path / "m2_train_windows.npz"
-    val_npz = out_path / "m2_val_windows.npz"
-    test_npz = out_path / "m2_test_windows.npz"
-    norm_json = out_path / "m2_normalizer.json"
+    train_npz, val_npz, test_npz, norm_json = (out_path / f for f in CACHE_FILES)
+    manifest = _cache_manifest(splits, win_len, train_windows_per_cell, eval_windows_per_cell, seed)
 
-    # Fast path: Load existing cache
-    if not force_rebuild and train_npz.is_file() and val_npz.is_file() and test_npz.is_file() and norm_json.is_file():
+    # Fast path: reuse an existing cache
+    found = None if force_rebuild else find_m2_window_cache([out_path, *cache_dirs], manifest, verbose)
+    if found is not None:
+        if found.resolve() != out_path.resolve():
+            for f in (*CACHE_FILES, CACHE_MANIFEST):
+                if (found / f).is_file():
+                    shutil.copy2(found / f, out_path / f)
+        if not (out_path / CACHE_MANIFEST).is_file():
+            with open(out_path / CACHE_MANIFEST, "w") as f:
+                json.dump(manifest, f, indent=2)
         if verbose:
-            print(f"✓ Found existing sequence cache at {out_path}. Loading precomputed artifacts...")
+            print(f"✓ Reusing sequence cache from {found} (skipping extraction)", flush=True)
         with open(norm_json) as f:
             normalizer = ChannelNormalizer.from_dict(json.load(f))
 
-        tr_data = np.load(train_npz)
-        va_data = np.load(val_npz)
-        te_data = np.load(test_npz)
+        def _load(path: Path) -> TelemetryWindowDataset:
+            data = np.load(path)
+            return TelemetryWindowDataset(
+                windows=data["x"], targets_soh=data["y"], targets_residual=data["res"],
+                normalizer=normalizer, win_len=win_len,
+            )
 
-        train_ds = TelemetryWindowDataset(
-            windows=tr_data["x"],
-            targets_soh=tr_data["y"],
-            targets_residual=tr_data["res"],
-            normalizer=normalizer,
-            win_len=win_len,
-        )
-        val_ds = TelemetryWindowDataset(
-            windows=va_data["x"],
-            targets_soh=va_data["y"],
-            targets_residual=va_data["res"],
-            normalizer=normalizer,
-            win_len=win_len,
-        )
-        test_ds = TelemetryWindowDataset(
-            windows=te_data["x"],
-            targets_soh=te_data["y"],
-            targets_residual=te_data["res"],
-            normalizer=normalizer,
-            win_len=win_len,
-        )
+        train_ds, val_ds, test_ds = _load(train_npz), _load(val_npz), _load(test_npz)
         if verbose:
             import psutil
             rss = psutil.Process(os.getpid()).memory_info().rss / (1024.0 * 1024.0)
-            print(f"✓ Loaded sequence dataset: {len(train_ds)} train, {len(val_ds)} val, {len(test_ds)} test windows")
-            print(f"✓ Current Process RSS Memory: {rss:.1f} MB (strictly bounded)")
+            print(f"✓ Loaded sequence dataset: {len(train_ds)} train, {len(val_ds)} val, {len(test_ds)} test windows", flush=True)
+            print(f"✓ Current Process RSS Memory: {rss:.1f} MB", flush=True)
         return train_ds, val_ds, test_ds, normalizer
 
-    # Slow path: Stream and extract cell by cell
+    # Slow path: extract cell by cell
     import psutil
 
     def _rss_mb():
         return psutil.Process(os.getpid()).memory_info().rss / (1024.0 * 1024.0)
 
+    # zipfile handles are not thread-safe; only parallelise directory sources
+    workers = max(1, int(n_workers))
+    if workers > 1 and type(src).__name__ == "ZipSource":
+        workers = 1
+    t_start = time.time()
+
+    def _fmt(sec: float) -> str:
+        sec = int(sec)
+        return f"{sec // 3600}h{(sec % 3600) // 60:02d}m{sec % 60:02d}s" if sec >= 3600 else f"{sec // 60}m{sec % 60:02d}s"
+
     if verbose:
-        print(f"Extracting sequence windows from {len(splits.train)} train, {len(splits.val)} val, {len(splits.test)} test cells...")
-        print(f"Initial RSS Memory: {_rss_mb():.1f} MB")
+        print(f"Extracting sequence windows from {len(splits.train)} train, {len(splits.val)} val, "
+              f"{len(splits.test)} test cells with {workers} worker(s)...", flush=True)
+        print(f"Initial RSS Memory: {_rss_mb():.1f} MB", flush=True)
 
     def _extract_split(cells: Sequence[CellRef], num_w: int, split_name: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        win_list = []
-        soh_list = []
-        res_list = []
-        for i, c in enumerate(cells):
-            w_arr, soh, res = extract_cell_windows(
-                src=src,
-                cell=c,
-                win_len=win_len,
-                windows_per_cell=num_w,
-                seed=seed + i,
-            )
-            if len(w_arr) > 0:
-                win_list.append(w_arr)
-                soh_list.append(np.full(len(w_arr), soh, dtype=np.float32))
-                res_list.append(np.full(len(w_arr), res, dtype=np.float32))
+        results: List[Optional[Tuple[np.ndarray, float, float]]] = [None] * len(cells)
+        split_start = time.time()
 
-            if verbose and ((i + 1) % 15 == 0 or (i + 1) == len(cells)):
-                tot_w = sum(len(w) for w in win_list)
-                print(f"[{split_name} {i + 1}/{len(cells)}] Extracted {tot_w} windows | RSS: {_rss_mb():.1f} MB")
+        def _one(i: int):
+            return i, extract_cell_windows(src=src, cell=cells[i], win_len=win_len,
+                                           windows_per_cell=num_w, seed=seed + i)
 
-            del w_arr
-            gc.collect()
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(_one, i) for i in range(len(cells))]
+            for done, fut in enumerate(as_completed(futures), start=1):
+                i, res = fut.result()
+                results[i] = res
+                if verbose:
+                    elapsed = time.time() - split_start
+                    eta = elapsed / done * (len(cells) - done)
+                    tot_w = sum(len(r[0]) for r in results if r is not None)
+                    print(f"[{split_name} {done}/{len(cells)}] {cells[i]}: {len(res[0])} windows "
+                          f"(total {tot_w}) | split {_fmt(elapsed)}, ETA {_fmt(eta)} | "
+                          f"run {_fmt(time.time() - t_start)} | RSS {_rss_mb():.0f} MB", flush=True)
 
+        win_list = [r[0] for r in results if r is not None and len(r[0]) > 0]
+        soh_list = [np.full(len(r[0]), r[1], dtype=np.float32) for r in results if r is not None and len(r[0]) > 0]
+        res_list = [np.full(len(r[0]), r[2], dtype=np.float32) for r in results if r is not None and len(r[0]) > 0]
+        del results
+        gc.collect()
         if not win_list:
             return np.empty((0, win_len, 4), dtype=np.float32), np.empty((0,), dtype=np.float32), np.empty((0,), dtype=np.float32)
-
-        x_mat = np.concatenate(win_list, axis=0)
-        y_vec = np.concatenate(soh_list, axis=0)
-        res_vec = np.concatenate(res_list, axis=0)
-        del win_list, soh_list, res_list
-        gc.collect()
-        return x_mat, y_vec, res_vec
+        return np.concatenate(win_list, axis=0), np.concatenate(soh_list, axis=0), np.concatenate(res_list, axis=0)
 
     # 1. Train split
     tr_x, tr_y, tr_res = _extract_split(splits.train, train_windows_per_cell, "Train")
@@ -664,15 +719,18 @@ def build_m2_window_cache(
     del te_x
     gc.collect()
 
-    # 5. Save compressed caches
+    # 5. Save compressed caches + manifest
     np.savez_compressed(train_npz, x=tr_x_norm, y=tr_y, res=tr_res)
     np.savez_compressed(val_npz, x=va_x_norm, y=va_y, res=va_res)
     np.savez_compressed(test_npz, x=te_x_norm, y=te_y, res=te_res)
     with open(norm_json, "w") as f:
         json.dump(normalizer.to_dict(), f, indent=2)
+    with open(out_path / CACHE_MANIFEST, "w") as f:
+        json.dump(manifest, f, indent=2)
 
     if verbose:
-        print(f"✓ Cached sequence arrays saved to {out_path} ({_rss_mb():.1f} MB RSS)")
+        print(f"✓ Cached sequence arrays saved to {out_path} in {_fmt(time.time() - t_start)} "
+              f"({_rss_mb():.1f} MB RSS)", flush=True)
 
     train_ds = TelemetryWindowDataset(windows=tr_x_norm, targets_soh=tr_y, targets_residual=tr_res, normalizer=normalizer, win_len=win_len)
     val_ds = TelemetryWindowDataset(windows=va_x_norm, targets_soh=va_y, targets_residual=va_res, normalizer=normalizer, win_len=win_len)
@@ -691,4 +749,5 @@ __all__ = [
     "StreamingTelemetryDataset",
     "extract_cell_windows",
     "build_m2_window_cache",
+    "find_m2_window_cache",
 ]

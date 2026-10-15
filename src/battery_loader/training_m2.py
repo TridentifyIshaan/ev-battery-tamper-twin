@@ -169,7 +169,8 @@ class M2Trainer:
                     f"Epoch {epoch:02d}/{epochs:02d} [{epoch_time:.1f}s] "
                     f"Train NLL: {train_loss:.4f} | Val NLL: {val_loss:.4f} "
                     f"Val MAE: {val_mae:.3f}% RMSE: {val_rmse:.3f}% | "
-                    f"RAM: {current_ram:.1f}MB"
+                    f"RAM: {current_ram:.1f}MB",
+                    flush=True,
                 )
 
             # Checkpoint & Early stopping
@@ -183,7 +184,7 @@ class M2Trainer:
                 patience_counter += 1
                 if patience_counter >= patience:
                     if verbose:
-                        print(f"Early stopping triggered after {epoch} epochs (patience={patience}).")
+                        print(f"Early stopping triggered after {epoch} epochs (patience={patience}).", flush=True)
                     break
 
         if best_state is not None:
