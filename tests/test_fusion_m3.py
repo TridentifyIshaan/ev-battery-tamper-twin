@@ -220,3 +220,31 @@ def test_chemistry_adaptive_ocv():
     c_lfp = evaluate_m1_consistency(df_lfp_attack, model=model_lfp)
     assert not c_lfp.is_consistent
 
+
+
+def test_cusum_resets_between_streams():
+    from battery_loader.fusion_m3 import CUSUMDetector
+
+    n = 512
+    i = np.where(np.sin(np.linspace(0, 10, n)) > 0, -2.0, 0.0)
+    v = np.linspace(3.8, 3.75, n) - 0.025 * np.abs(i)
+    raw = np.column_stack([v, i, np.linspace(25.0, 25.5, n), np.full(n, 1.0)])
+
+    def make_fusion():
+        det = CUSUMDetector(target_mean=0.0, slack_k=1.0, threshold_h=4.0, alpha_current_var=0.0)
+        return M3HybridFusion(enable_cusum=True, cusum_detector=det)
+
+    soh_m1 = make_fusion().estimate_m1_soh(raw)
+    # Without M2 the fusion uses y_true as the M2 estimate, so y_true sets the discrepancy.
+    # Stream A drifts by 10 % SOH per window; stream B has zero discrepancy.
+    y_true = np.array([soh_m1 + 10.0] * 3 + [soh_m1] * 3)
+    raws = np.array([raw] * 6)
+
+    df_carry, _ = make_fusion().evaluate_arbitration_batch(raws, None, y_true)
+    assert df_carry["cusum_flagged"].iloc[3:].all()
+
+    streams = np.array(["a"] * 3 + ["b"] * 3)
+    df_reset, _ = make_fusion().evaluate_arbitration_batch(raws, None, y_true, stream_ids=streams)
+    assert df_reset["cusum_flagged"].iloc[:3].any()
+    assert not df_reset["cusum_flagged"].iloc[3:].any()
+    assert list(df_reset["stream_id"]) == list(streams)

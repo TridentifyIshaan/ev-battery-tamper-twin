@@ -2,9 +2,19 @@
 
 ## 1. Executive Summary
 - Total Evaluation Windows Diagnosed: 500
-- Subsystem Origin Accuracy:          100.00%
-- Fault Family Classification Accuracy: 100.00%
-- Dual-View Consensus Agreement Rate:  98.00% (Target: >95.0%)
+- Subsystem Origin Accuracy:          95.40%
+- Fault Family Classification Accuracy: 95.60%
+- Dual-View Consensus Agreement Rate:  86.80% (Target: >95.0%; out-of-fold over all 500 windows)
+
+### Agreement by subsystem origin (%)
+```
+origin
+CAN_BUS_COMM      100.0
+NORMAL             96.5
+SENSOR_CURRENT     33.3
+SENSOR_TEMP       100.0
+SENSOR_VOLTAGE     94.0
+```
 
 ## 2. Key Diagnostic Innovations Implemented
 1. **Two-View Consensus Engine**: Enforces that statistical SHAP feature importance and physical M1 parameter drift (R0, Coulomb flux, thermal dissipation) point to the same failure mechanism.

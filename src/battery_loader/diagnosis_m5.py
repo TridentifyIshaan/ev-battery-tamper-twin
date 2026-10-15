@@ -244,7 +244,15 @@ class M5DiagnosticClassifier:
                 f"CAN bus signal freeze or packet dropout detected: static voltage/current telemetry while driving, or "
                 f"correlated multi-channel manipulation. CUSUM persistent alarm={feat_s.get('cusum_statistic', 0.0):.1f}."
             )
-            two_agree = True
+            # Physical evidence of a bus fault: frozen voltage samples while current flows,
+            # or a broken invariant / persistent drift from correlated multi-channel injection.
+            moving = np.abs(i[1:]) > 0.5
+            frozen_fraction = float(np.mean(np.diff(v)[moving] == 0.0)) if moving.any() else 0.0
+            two_agree = (
+                frozen_fraction > 0.5
+                or oracle_norm > thresh_oracle
+                or float(feat_s.get("cusum_statistic", 0.0)) > thresh_cusum
+            )
             action = "Audit CAN bus gateway traffic for rogue frame injection. Check terminating resistors for bus reflections."
             trajectory = "Adversarial cyber-intrusion or telematics bridge lockup; vehicle control bus compromised."
         else:

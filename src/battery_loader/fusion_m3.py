@@ -387,12 +387,25 @@ class M3HybridFusion:
         norm_windows: np.ndarray,
         true_sohs: np.ndarray,
         attack_labels: Optional[np.ndarray] = None,
+        stream_ids: Optional[np.ndarray] = None,
     ) -> Tuple[pd.DataFrame, Dict[str, float]]:
-        """Evaluate a full batch of windows across M1, M2, and M3 arbitration."""
+        """Evaluate a full batch of windows across M1, M2, and M3 arbitration.
+
+        If ``stream_ids`` is given, consecutive windows sharing an id are treated as
+        one telemetry stream (e.g. one drive) and the CUSUM detector is reset
+        whenever the id changes, so drift accumulated in one stream cannot raise
+        alarms in the next.
+        """
         records = []
         n = len(raw_windows)
+        prev_stream = None
 
         for i in range(n):
+            if stream_ids is not None:
+                sid = stream_ids[i]
+                if sid != prev_stream and self.cusum_detector is not None:
+                    self.cusum_detector.reset()
+                prev_stream = sid
             res = self.evaluate_window(
                 raw_window=raw_windows[i],
                 norm_window=norm_windows[i] if norm_windows is not None else None,
@@ -401,6 +414,8 @@ class M3HybridFusion:
             d = res.__dict__.copy()
             if attack_labels is not None:
                 d["is_attack_true"] = bool(attack_labels[i])
+            if stream_ids is not None:
+                d["stream_id"] = stream_ids[i]
             records.append(d)
 
         df = pd.DataFrame(records)

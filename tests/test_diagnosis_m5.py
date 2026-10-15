@@ -128,3 +128,21 @@ def test_m5_batch_diagnose(clean_synthetic_window):
     assert len(reports) == 2
     assert isinstance(reports[0], DiagnosticReport)
     assert isinstance(reports[1], DiagnosticReport)
+
+
+def test_m5_can_bus_agreement_requires_physical_evidence(clean_synthetic_window):
+    m5 = M5DiagnosticClassifier()
+    # Rule-based path routes this row to CAN_BUS_COMM (no oracle / thermal / CUSUM signal)
+    feature_row = {
+        "anomaly_score": 0.60, "discrepancy": 5.0, "oracle_norm": 0.02,
+        "cusum_statistic": 0.0, "soft_weight_m2": 0.3, "charge_balance_error": 0.0,
+        "energy_balance_error": 0.0, "thermal_rate_violation": 0.0,
+    }
+    live = m5.diagnose_window(clean_synthetic_window, feature_row)
+    assert live.origin == FaultOrigin.CAN_BUS_COMM
+    assert live.two_views_agree is False  # telemetry is not frozen: the views disagree
+
+    frozen = clean_synthetic_window.copy()
+    frozen[20:, 0] = frozen[20, 0]  # stuck-at voltage frame
+    stuck = m5.diagnose_window(frozen, feature_row)
+    assert stuck.two_views_agree is True

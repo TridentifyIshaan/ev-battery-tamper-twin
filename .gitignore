@@ -25,3 +25,6 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 *.log
+
+# Large generated arrays (re-created by Notebook 07)
+*.npy
