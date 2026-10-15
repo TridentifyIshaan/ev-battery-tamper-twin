@@ -1,8 +1,7 @@
-# Host build + golden-vector regression for the Tier 1 C routines.
+# Build + golden-vector regression for the C routines.
 #   make test        build and run against Python-generated golden vectors
 #   make golden      regenerate golden vectors (needs the project venv)
 #   make size        object-code size of the library on this host
-# For the target build see embedded/README.md.
 CC      ?= cc
 PYTHON  ?= python3
 CFLAGS  ?= -std=c99 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wcast-qual \

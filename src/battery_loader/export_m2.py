@@ -1,4 +1,4 @@
-"""Model M2 edge export: ONNX FP32 and INT8 (Tier 2, vehicle edge gateway).
+"""Model M2 export: ONNX FP32 and INT8.
 
 Exports a trained M2 sequence model (TCN or Mamba SSM) to ONNX with a fixed
 window shape, quantizes it to INT8 with ONNX Runtime static QDQ quantization
@@ -7,8 +7,8 @@ and latency.
 
 The Mamba selective scan is a Python loop, so the exported graph unrolls it over
 the fixed window length (512 steps x num_layers). That is valid ONNX and runs on
-any ONNX runtime, but the graph is large; edge compilers that support the ONNX
-`Scan` op or a native SSM kernel would produce a smaller graph.
+any ONNX runtime, but the graph is large; a runtime with the ONNX `Scan` op or a
+native SSM kernel would produce a smaller, faster graph.
 
 Requires the optional packages `onnx` and `onnxruntime`.
 """
@@ -128,7 +128,7 @@ def _session(path: str | Path, threads: int = 1):
 
 
 def run_onnx(path: str | Path, windows: np.ndarray, threads: int = 1) -> np.ndarray:
-    """SOH predictions for each window (batch 1, as on the gateway)."""
+    """SOH predictions for each window (batch 1)."""
     sess = _session(path, threads)
     return np.array([float(sess.run(["soh"], {INPUT_NAME: w[None].astype(np.float32)})[0][0])
                      for w in windows])

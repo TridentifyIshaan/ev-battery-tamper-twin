@@ -99,7 +99,7 @@ def main():
     (args.out / "m2_edge_report.json").write_text(json.dumps(
         {"host": host, "models": [{**asdict(r), "weights": s} for r, s in reports]}, indent=2))
     lines = [
-        "# Model M2 Edge Export (ONNX FP32 / INT8)", "",
+        "# Model M2 ONNX Export (FP32 / INT8)", "",
         f"Host: {host}. Batch 1, window 512 x 4. INT8 = ONNX Runtime static QDQ, per-channel weights, "
         f"MinMax calibration on 60 clean windows; evaluation on {len(x_eval)} held-out windows.", "",
         "| Model | Weights | FP32 MB | INT8 MB | ONNX vs PyTorch max abs (%SOH) | INT8 vs FP32 MAE (%SOH) | INT8 vs FP32 max (%SOH) | FP32 MAE vs truth | INT8 MAE vs truth | FP32 p50 ms | INT8 p50 ms | INT8 p95 ms |",
@@ -111,8 +111,6 @@ def main():
             f"{r.int8_vs_fp32_mae:.4f} | {r.int8_vs_fp32_max_abs:.4f} | {r.fp32_vs_truth_mae:.2f} | "
             f"{r.int8_vs_truth_mae:.2f} | {r.fp32_latency['p50_ms']:.2f} | {r.int8_latency['p50_ms']:.2f} | "
             f"{r.int8_latency['p95_ms']:.2f} |")
-    lines += ["", "Latency is for this host CPU, not an automotive gateway. Run "
-              "`tools/benchmark_onnx.py` on the target (e.g. Cortex-A53) for the <15 ms check."]
     (args.out / "m2_edge_report.md").write_text("\n".join(lines) + "\n")
     print("report:", args.out / "m2_edge_report.md")
 

@@ -1,6 +1,6 @@
 /**
  * @file bms_tier1.c
- * @brief Tier 1 BMS routines. See bms_tier1.h for the contract.
+ * @brief Core BMS routines. See bms_tier1.h for the contract.
  */
 #include "bms_tier1.h"
 

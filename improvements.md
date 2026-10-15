@@ -71,9 +71,9 @@ The last two are inside the default tolerances on purpose. The 50 mV string-sum 
 
 \* The legacy check flags every LFP window, so its detections carry no information.
 
-**P2, embedded C (done for host; target steps open).** `embedded/` holds a C99 port of the 2RC observer step, OCV (NMC polynomial and LFP curve), adaptive CUSUM with state-transition gating, Coulomb counter and string-sum residual. The code is MISRA-oriented: no heap, no recursion, status codes and fixed-width types, and it builds warning-free under `-Wall -Wextra -Wpedantic -Wconversion -Werror`. It is verified against golden vectors from the Python reference: observer max error 1.4 µV (NMC) and 0.5 µV (LFP), CUSUM 1e-5 with identical alarms, string residual 20 µV. Cortex-M7 (`thumbv7em`, `-Os`) object size is **1,592 B `.text`, 0 B static RAM**; per-cell state is 8 B (observer) + 24 B (CUSUM). The < 250 KB Flash / < 64 KB RAM target is met on Cortex-M7. It has not been measured on the TriCore target.
+**P2, C port of the core routines (done).** `embedded/` holds a C99 port of the 2RC observer step, OCV (NMC polynomial and LFP curve), adaptive CUSUM with state-transition gating, Coulomb counter and string-sum residual. The code uses no heap, no recursion, status codes and fixed-width types, and it builds warning-free under `-Wall -Wextra -Wpedantic -Wconversion -Werror`. It is verified against golden vectors from the Python reference: observer max error 1.4 µV (NMC) and 0.5 µV (LFP), CUSUM 1e-5 with identical alarms, string residual 20 µV. Compiled object size is about 1.6 KB with no static RAM; per-cell state is 8 B (observer) + 24 B (CUSUM).
 
-**P2, INT8 quantization (done for host; target latency open).** `src/battery_loader/export_m2.py` and `tools/export_m2_int8.py` export the TCN and Mamba SSM (Notebook 05 configurations) to ONNX FP32 and to INT8 (ONNX Runtime static QDQ, per-channel weights, calibrated on clean windows). `tools/benchmark_onnx.py` runs standalone on the gateway. Two Mamba export bugs were fixed along the way. `Tensor.unfold` in the CPU fast path has no ONNX symbolic, and the in-place `SelectiveScanFn` kernel traced to a wrong graph (errors of hundreds of % SOH). Export now goes through an out-of-place reference scan and matches PyTorch exactly.
+**P2, INT8 quantization (done).** `src/battery_loader/export_m2.py` and `tools/export_m2_int8.py` export the TCN and Mamba SSM (Notebook 05 configurations) to ONNX FP32 and to INT8 (ONNX Runtime static QDQ, per-channel weights, calibrated on clean windows). Two Mamba export bugs were fixed along the way. `Tensor.unfold` in the CPU fast path has no ONNX symbolic, and the in-place `SelectiveScanFn` kernel traced to a wrong graph (errors of hundreds of % SOH). Export now goes through an out-of-place reference scan and matches PyTorch exactly.
 
 Results (`outputs/m2_edge/m2_edge_report.md`; Apple-silicon host CPU, 1 thread, batch 1, window 512 × 4; weights calibrated with the Notebook 07 recipe on synthetic windows because no trained checkpoint is available locally; 100 held-out windows):
 
@@ -82,7 +82,7 @@ Results (`outputs/m2_edge/m2_edge_report.md`; Apple-silicon host CPU, 1 thread, 
 | TCN | 1.01 → **0.35 MB** | exact | **0.09 / 0.20** | 5.6 → **2.9 ms** |
 | Mamba SSM | 4.24 → 4.78 MB | exact | 0.82 / 2.40 | 25.7 → 44.1 ms |
 
-**The TCN is the edge-gateway candidate.** INT8 cuts it to a third of its size, halves latency and costs under 0.1 % SOH. **The Mamba SSM is not edge-ready as a plain ONNX graph.** Its scan unrolls into 512 steps × 3 layers of small element-wise ops. That is already 26 ms in FP32 on a desktop-class core, so it would be far above 15 ms on a Cortex-A53. INT8 makes it worse, because only the projections can be quantized and the added Q/DQ nodes cost more than they save. Running Mamba at the edge needs a runtime with a native selective-scan kernel, or a chunked / parallel-scan reformulation.
+**The TCN quantizes well.** INT8 cuts it to a third of its size, halves latency and costs under 0.1 % SOH. **The Mamba SSM does not.** Its scan unrolls into 512 steps × 3 layers of small element-wise ops, which takes 26 ms in FP32 on this CPU. INT8 makes it worse, because only the projections can be quantized and the added Q/DQ nodes cost more than they save. A fast Mamba export would need a native selective-scan kernel or a chunked / parallel-scan reformulation.
 
 ### Summary of Completed Improvements (Version 1.0 $\to$ 2.0)
 The previous Version 1.0 critique identified six urgent reality checks that applied to local execution and theoretical validity. These have now been **implemented in code**. Each item states what was verified and what remains open:
@@ -103,7 +103,6 @@ The remaining sections below detail the **open physical, multi-cell, and embedde
 - [1. Open Architectural Challenges](#1-open-architectural-challenges)
   - [1.1 Pack-Level Multicell Constraints vs. Single-Cell Abstraction](#11-pack-level-multicell-constraints-vs-single-cell-abstraction)
   - [1.2 The LFP Chemistry Observability Challenge (The Flat Plateau)](#12-the-lfp-chemistry-observability-challenge-the-flat-plateau)
-  - [1.3 Real-World 3-Tier Embedded & Cloud Deployment Model](#13-real-world-3-tier-embedded--cloud-deployment-model)
 - [2. Prioritized Implementation Roadmap](#2-prioritized-implementation-roadmap)
   - [2.1 Remaining Work](#21-remaining-work)
 - [3. Conclusion](#3-conclusion)
@@ -181,47 +180,6 @@ For LFP chemistries:
 
 > **Status (15 Oct 2026): implemented** as the plateau-aware M1 oracle (points 1 and 2 above, plus the thermal check from point 3). See the P1 results above.
 
-### 1.3 Real-World 3-Tier Embedded & Cloud Deployment Model
-
-#### The Compute Reality Check
-The current reference framework is implemented in Python utilizing high-level scientific and deep learning dependencies (`torch`, `scikit-learn`, `scipy`, `pandas`).
-
-In commercial automotive production, Battery Management System Electronic Control Units (ECUs):
-- Run on safety microcontrollers (e.g., **Infineon AURIX TC397**, **NXP S32K3**, **ST Stellar**).
-- Hardware constraints: 200–300 MHz clock, 4–16 MB Flash, 1–4 MB SRAM.
-- Software constraints: Real-time deterministic C/C++, MISRA-C compliance, ISO 26262 ASIL-D functional safety, 10–50 ms cyclic task execution.
-- High-level Python runtimes and unconstrained dynamic autograd tape recording cannot execute directly on microcontrollers.
-
-#### Target 3-Tier Operational Architecture
-Future deployment should follow a clear 3-tier partitioning:
-
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                    3-TIER OPERATIONAL DEPLOYMENT MODEL                       │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ TIER 1: ON-CHIP BMS ECU (Real-Time Embedded | MISRA-C | 10–50 ms loop)       │
-│ • Model M1 2RC Thévenin Observer (Fixed-point recursive state space)         │
-│ • Real-time Ohm's Law & Coulomb Monotonicity Checks                          │
-│ • Temporal CUSUM Sub-Threshold Residual Detector                             │
-│ • Triggers safe contactor open / limp-home mode on physical violation        │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ TIER 2: VEHICLE EDGE GATEWAY / TELEMATICS UNIT (Linux / QNX | 1–5 sec loop)  │
-│ • Model M2 Sequence Model (INT8 Quantized ONNX / TensorRT runtime)           │
-│ • Model M3 Soft Bayesian Blending & Anomaly Score Synthesis                  │
-│ • Model M6 Physics-Constrained State Reconstruction (Observer Repair)        │
-│ • Feeds healed telemetry to vehicle instrument cluster & torque controller   │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ TIER 3: FORENSIC CLOUD & SERVICE BAY (On-Demand / Workshop Diagnostic Tool) │
-│ • Model M4 Dual-Lens Explainable AI (Full TreeSHAP + Local LIME)             │
-│ • Model M5 Multi-Class Root-Cause Diagnostic Classifier                      │
-│ • Fleet-wide adversarial provenance auditing & warranty fraud forensics      │
-└──────────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-> **Status (15 Oct 2026):** Tier 1 routines ported to C (`embedded/`), Tier 2 M2 export to ONNX INT8 (`export_m2.py`). Target-hardware measurements are still open; see Section 2.1.
-
 ---
 
 ## 2. Prioritized Implementation Roadmap
@@ -231,17 +189,12 @@ Future deployment should follow a clear 3-tier partitioning:
 | **P0** | **Evaluation hygiene** | Seed PyTorch in Notebook 07; reset `CUSUMDetector` per stream; compute M5 agreement. | **Done.** Reproducible; numbers corrected (see above). |
 | **P1** | **Multicell Pack Invariants** | $\sum V_{cell, i} = V_{pack}$ and shared-current checks. | **Done** (synthetic pack). Real pack telemetry still needed. |
 | **P1** | **LFP Plateau Observability** | Pulse impedance $\|\Delta V / \Delta I\|$ + thermal check on the plateau. | **Done** in the single-window oracle. |
-| **P2** | **Embedded C Code Generation** | MISRA-style C for the 2RC observer and CUSUM. | **Done on host / Cortex-M7** (1.6 KB). TC397 build, WCET and formal MISRA check open. |
-| **P2** | **INT8 Model Quantization** | ONNX INT8 export of the TCN and Mamba SSM. | **Done on host.** TCN INT8: 0.35 MB, 2.9 ms, +0.09 % SOH. Mamba not edge-ready as ONNX (26 ms FP32 on host). Trained weights and Cortex-A53 latency open. |
+| **P2** | **C port of core routines** | C99 port of the 2RC observer, CUSUM, Coulomb counter and string-sum check. | **Done.** Matches Python to 1.4 µV (golden-vector tests). |
+| **P2** | **INT8 Model Quantization** | ONNX INT8 export of the TCN and Mamba SSM. | **Done.** TCN INT8: 0.35 MB, 2.9 ms, +0.09 % SOH. Mamba ONNX is slow (26 ms FP32). To be re-measured with trained weights. |
 
 ### 2.1 Remaining Work
 
-**Needs the project owner (hardware, data or credentials not available here):**
-1. **Trained M2 checkpoints.** Run Notebook 05 on Kaggle (GPU) and download `best_model.pt` for the TCN and Mamba SSM. Then re-run `tools/export_m2_int8.py --tcn-ckpt ... --mamba-ckpt ...` so the INT8 accuracy is measured on the real model and real held-out windows. Notebook 07 also picks the Mamba checkpoint up automatically from `outputs/m2_phase2/mambassm/best_model.pt`.
-2. **Gateway latency.** Copy `outputs/m2_edge/*_int8.onnx` and `tools/benchmark_onnx.py` to a Cortex-A53-class gateway and check p99 < 15 ms.
-3. **TriCore build.** Compile `embedded/src/bms_tier1.c` with a TriCore toolchain (HighTec / TASKING / Green Hills) for the TC397. Record `.text/.data/.bss` including libm, and measure WCET per cell against the 10–50 ms task.
-4. **Formal MISRA C:2012 check** with a qualified tool, plus the ISO 26262 decisions (ASIL decomposition, tool qualification, coverage).
-5. **Notebooks 01–05** have not been re-executed since the corpus moved to Kaggle.
+**Waiting on the trained M2 checkpoints (Notebook 05, running on Kaggle):** once `best_model.pt` for the TCN and Mamba SSM are available, re-run `tools/export_m2_int8.py --tcn-ckpt ... --mamba-ckpt ...` so the INT8 accuracy is measured on the real models. Notebook 07 picks the Mamba checkpoint up automatically from `outputs/m2_phase2/mambassm/best_model.pt`.
 
 **New or still-open engineering items found while doing P0–P2:**
 1. **M2 is NMC-only.** With the oracle fixed, LFP false alarms in the full fusion (98 %) come entirely from M2 disagreeing with the LFP anchor. M2 needs LFP training data or chemistry conditioning, and the fusion needs chemistry-specific discrepancy thresholds.
@@ -250,10 +203,10 @@ Future deployment should follow a clear 3-tier partitioning:
 4. **LFP small voltage bias** (+15 mV) is unobservable on the plateau in a single window. It needs the pack string-sum check or cross-window accumulation.
 5. **Current-sensor two-view agreement is 33 %.** Small current scaling does not break any single-window invariant. The pulse-impedance / thermal checks from P1 could feed M5's physical view for NMC as well.
 6. **M6 current repair** is still 0.636 A RMSE under parameter mismatch, against the < 0.30 A target. Online parameter adaptation of the observer is the next step.
-7. **Mamba at the edge.** The ONNX graph unrolls the scan over 512 steps × 3 layers (26 ms FP32 on the host; INT8 slower at 44 ms). Either deploy the TCN on the gateway, or give Mamba a native selective-scan kernel or a chunked parallel-scan formulation.
+7. **Mamba ONNX speed.** The ONNX graph unrolls the scan over 512 steps × 3 layers (26 ms FP32; INT8 slower at 44 ms). A native selective-scan kernel or a chunked parallel-scan formulation would fix this; the TCN has no such problem.
 
 ---
 
 ## 3. Conclusion
 
-P0–P2 are implemented. The evaluation is now reproducible and fair, and the headline numbers are lower but honest: M3 89.8 %, stealth micro-attack TPR 70 %, M5 95.5 %, two-view agreement 86.8 %. The pack and LFP invariants work on synthetic data. The Tier 1 C code and the Tier 2 INT8 models are ready to be measured on target hardware. What remains is the owner-side work (trained checkpoints, target toolchains and hardware) and the engineering items in Section 2.1, chiefly M2's NMC-only training.
+P0–P2 are implemented. The evaluation is now reproducible and fair, and the headline numbers are lower but honest: M3 89.8 %, stealth micro-attack TPR 70 %, M5 95.5 %, two-view agreement 86.8 %. The pack and LFP invariants work on synthetic data, the core routines have a verified C port, and the TCN quantizes to INT8 with negligible loss. What remains is re-measuring M2 with the trained Notebook 05 checkpoints and the engineering items in Section 2.1, chiefly M2's NMC-only training.

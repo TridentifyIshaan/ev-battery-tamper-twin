@@ -1,14 +1,14 @@
 /**
  * @file bms_tier1.h
- * @brief Tier 1 (on-chip BMS ECU) routines ported from the Python reference.
+ * @brief Core physics and detection routines ported from the Python reference.
  *
  * - 2RC Thevenin ECM observer step  (battery_loader.physics_m1.M1Model.predict_voltage)
  * - Adaptive two-sided CUSUM         (battery_loader.fusion_m3.CUSUMDetector)
  * - Coulomb counter with SOC clamp
  * - Series-string sum residual       (battery_loader.pack_m1, invariant 1)
  *
- * Design rules (MISRA C:2012 oriented):
- * - C99, fixed-width types only, single-precision float (TC3xx / S32K3 FPU).
+ * Design rules:
+ * - C99, fixed-width types only, single-precision float.
  * - No dynamic memory, no recursion, no stdio, all state in caller-owned structs.
  * - Every function returns a bms_status_t and validates its pointers / inputs.
  * - Sign convention as the Python reference: discharge current is negative,
