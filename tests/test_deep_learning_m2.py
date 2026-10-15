@@ -321,6 +321,10 @@ def test_build_m2_window_cache_load(tmp_path):
     np.savez_compressed(tmp_path / "m2_test_windows.npz", x=np.zeros((5, 512, 4), dtype=np.float32), y=np.full(5, 85.0, dtype=np.float32), res=np.zeros(5, dtype=np.float32))
 
     dummy_splits = DatasetSplits(train=[], val=[], test=[])
+    # A cache is only reused when its manifest matches the requested split and settings
+    from battery_loader.sequence_dataset import CACHE_MANIFEST, _cache_manifest
+    with open(tmp_path / CACHE_MANIFEST, "w") as f:
+        json.dump(_cache_manifest(dummy_splits, 512, 25, 15, 42), f)
     tr_ds, va_ds, te_ds, loaded_norm = build_m2_window_cache(
         src=None,  # type: ignore
         splits=dummy_splits,

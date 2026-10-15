@@ -15,7 +15,7 @@ WIN = 16
 def fake_extract(monkeypatch):
     calls = []
 
-    def _extract(src, cell, win_len=512, windows_per_cell=25, stride=None, seed=42):
+    def _extract(src, cell, win_len=512, windows_per_cell=25, stride=None, seed=42, raise_errors=False):
         calls.append(str(cell))
         rng = np.random.default_rng(seed)
         k = int(cell.cell_id[1:]) % 3 + 1          # 1-3 windows, deterministic per cell
@@ -65,3 +65,46 @@ def test_cache_from_different_split_is_ignored(tmp_path, fake_extract):
     fake_extract.clear()
     _build(tmp_path / "new", cache_dirs=[old])
     assert fake_extract                             # mismatched manifest -> rebuilt
+
+
+def test_unreadable_cell_is_reported_not_silent(tmp_path, monkeypatch, capsys):
+    def _extract(src, cell, win_len=512, windows_per_cell=25, stride=None, seed=42, raise_errors=False):
+        if cell.cell_id == "c1":
+            raise ValueError("No match for FieldRef.Name(test_time)")
+        return np.ones((2, win_len, 4), dtype=np.float32), 90.0, 0.0
+
+    monkeypatch.setattr(sd, "extract_cell_windows", _extract)
+    sd.build_m2_window_cache(src=None, splits=_splits(), out_dir=tmp_path, win_len=WIN,
+                             train_windows_per_cell=2, eval_windows_per_cell=2, verbose=True, n_workers=2)
+    out = capsys.readouterr().out
+    assert "SKIPPED: ValueError: No match for FieldRef.Name(test_time)" in out
+    assert "1 of 9 cells skipped" in out
+
+
+def test_read_parquet_ignores_missing_columns():
+    import io
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from battery_loader.adapters import _read_parquet
+
+    buf = io.BytesIO()
+    pq.write_table(pa.table({"voltage": [3.7, 3.6], "current": [1.0, -1.0]}), buf)
+    src = SimpleNamespace(open=lambda path: io.BytesIO(buf.getvalue()))
+    df = _read_parquet(src, "cell.parquet", columns=["voltage", "current", "test_time"])
+    assert list(df.columns) == ["voltage", "current"]
+
+
+def test_old_or_manifestless_cache_is_rebuilt(tmp_path, fake_extract):
+    old = tmp_path / "old"
+    _build(old)
+    m = json.loads((old / sd.CACHE_MANIFEST).read_text())
+    m["version"] = 1                                   # cache from before the Stanford fix
+    (old / sd.CACHE_MANIFEST).write_text(json.dumps(m))
+    fake_extract.clear()
+    _build(tmp_path / "new1", cache_dirs=[old])
+    assert fake_extract
+
+    (old / sd.CACHE_MANIFEST).unlink()                 # cache with no manifest at all
+    fake_extract.clear()
+    _build(tmp_path / "new2", cache_dirs=[old])
+    assert fake_extract

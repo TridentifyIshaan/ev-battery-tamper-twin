@@ -478,6 +478,128 @@ class StreamingTelemetryDataset(IterableDataset):
                 continue
 
 
+def _ffill_bfill(x: np.ndarray) -> np.ndarray:
+    """Fill NaNs from the previous valid value, then the next one."""
+    x = np.asarray(x, dtype=np.float64).copy()
+    valid = np.isfinite(x)
+    if not valid.any():
+        return x
+    idx = np.where(valid, np.arange(len(x)), 0)
+    np.maximum.accumulate(idx, out=idx)
+    x = x[idx]
+    first = int(np.argmax(valid))
+    x[:first] = x[first]
+    return x
+
+
+def derive_soh_series(df: pd.DataFrame, min_cycles: int = 3,
+                      n_initial_cycles: int = 5) -> Tuple[Optional[np.ndarray], str]:
+    """Per-row SOH (%) = discharge capacity of the row's cycle / the cell's initial capacity.
+
+    Works from whatever each dataset records, because SOH is a ratio against the
+    cell's own early cycles (units and nominal capacity cancel out):
+
+    * cycles: ``cycle_index`` where recorded, otherwise one cycle per charge
+      segment (a new cycle starts each time charging begins);
+    * capacity per cycle: the range of ``capacity_Ah`` over the cycle's discharge
+      rows where that column exists, otherwise the integral of |I| dt over them
+      (dt from ``time_s``, or one sample = 1 s when there is no time column);
+    * cycles smaller than half the median capacity (partial cycles, rests) are
+      dropped and filled from neighbouring cycles;
+    * initial capacity = median of the first ``n_initial_cycles`` complete cycles.
+
+    Returns (soh_per_row, "") or (None, reason) when the cell has no usable aging
+    information (e.g. fewer than ``min_cycles`` complete cycles).
+    """
+    n = len(df)
+    if "soh" in df.columns:
+        soh = pd.to_numeric(df["soh"], errors="coerce").to_numpy(dtype=np.float64)
+        if np.isfinite(soh).mean() > 0.5:
+            soh = _ffill_bfill(soh)
+            if np.nanmax(soh) <= 1.5:          # fraction, not percent
+                soh = soh * 100.0
+            return soh, ""
+
+    if "current_A" not in df.columns:
+        return None, "no current channel"
+    cur = pd.to_numeric(df["current_A"], errors="coerce").to_numpy(dtype=np.float64)
+    if np.isfinite(cur).mean() < 0.5:
+        return None, "current channel mostly missing"
+    cur = np.nan_to_num(cur, nan=0.0)
+    volt = (pd.to_numeric(df["voltage_V"], errors="coerce").to_numpy(dtype=np.float64)
+            if "voltage_V" in df.columns else np.full(n, np.nan))
+
+    thr = 0.05 * float(np.nanpercentile(np.abs(cur), 99))
+    if thr <= 0:
+        return None, "no load current"
+    pos, neg = cur > thr, cur < -thr
+
+    # Which current sign discharges this cell? The one under which voltage falls.
+    dv = np.diff(volt, prepend=volt[0]) if n > 1 else np.zeros(n)
+    m_pos = np.nanmean(dv[pos]) if pos.any() else np.nan
+    m_neg = np.nanmean(dv[neg]) if neg.any() else np.nan
+    if np.isfinite(m_pos) and np.isfinite(m_neg):
+        dis_sign = 1.0 if m_pos < m_neg else -1.0
+    else:
+        dis_sign = -1.0 if neg.sum() >= pos.sum() else 1.0   # canonical: positive = charge
+    dis = cur * dis_sign > thr
+    chg = cur * dis_sign < -thr
+
+    # Cycle membership
+    cyc_col = (pd.to_numeric(df["cycle_index"], errors="coerce").to_numpy(dtype=np.float64)
+               if "cycle_index" in df.columns else np.full(n, np.nan))
+    if np.isfinite(cyc_col).mean() > 0.9 and len(np.unique(cyc_col[np.isfinite(cyc_col)])) >= min_cycles:
+        cyc_raw = _ffill_bfill(cyc_col)
+        _, cycle_id = np.unique(cyc_raw, return_inverse=True)
+        # keep chronological order of first appearance
+        order = np.argsort([np.argmax(cycle_id == k) for k in range(cycle_id.max() + 1)])
+        remap = np.empty_like(order)
+        remap[order] = np.arange(len(order))
+        cycle_id = remap[cycle_id]
+    else:
+        chg_start = chg & ~np.concatenate([[False], chg[:-1]])
+        cycle_id = np.cumsum(chg_start)
+    n_cyc = int(cycle_id.max()) + 1
+
+    # Capacity per cycle
+    cap = (pd.to_numeric(df["capacity_Ah"], errors="coerce").to_numpy(dtype=np.float64)
+           if "capacity_Ah" in df.columns else np.full(n, np.nan))
+    use_cap = np.isfinite(cap).mean() > 0.5 and np.nanmax(cap) > np.nanmin(cap)
+    if not use_cap:
+        t = (pd.to_numeric(df["time_s"], errors="coerce").to_numpy(dtype=np.float64)
+             if "time_s" in df.columns else np.full(n, np.nan))
+        dt = np.diff(t, prepend=t[0]) if n > 1 else np.ones(n)
+        med = np.nanmedian(dt[(dt > 0) & np.isfinite(dt)]) if np.any((dt > 0) & np.isfinite(dt)) else 1.0
+        dt = np.where(np.isfinite(dt) & (dt > 0) & (dt < 10 * med), dt, med)
+        charge_rows = np.where(dis, np.abs(cur) * dt, 0.0)
+
+    caps = np.full(n_cyc, np.nan)
+    for k in range(n_cyc):
+        rows = cycle_id == k
+        sel = rows & dis
+        if use_cap:
+            if sel.sum() < 3:
+                sel = rows
+            vals = cap[sel]
+            vals = vals[np.isfinite(vals)]
+            if len(vals) >= 3:
+                caps[k] = vals.max() - vals.min()
+        elif sel.sum() >= 3:
+            caps[k] = charge_rows[sel].sum()
+
+    finite = np.isfinite(caps) & (caps > 0)
+    if finite.sum() == 0:
+        return None, "no discharge capacity could be measured"
+    valid = finite & (caps >= 0.5 * np.median(caps[finite]))
+    if valid.sum() < min_cycles:
+        return None, f"only {int(valid.sum())} complete discharge cycle(s); need {min_cycles}"
+
+    c0 = float(np.median(caps[valid][:n_initial_cycles]))
+    soh_cycle = np.where(valid, 100.0 * caps / c0, np.nan)
+    soh_cycle = np.clip(_ffill_bfill(soh_cycle), 30.0, 120.0)
+    return soh_cycle[cycle_id], ""
+
+
 def extract_cell_windows(
     src: DataSource,
     cell: CellRef,
@@ -485,32 +607,31 @@ def extract_cell_windows(
     windows_per_cell: int = 25,
     stride: Optional[int] = None,
     seed: int = 42,
-) -> Tuple[np.ndarray, float, float]:
-    """Safely extract windows (K, win_len, 4) from a single cell with immediate RAM cleanup.
+    raise_errors: bool = False,
+) -> Tuple[np.ndarray, np.ndarray, float]:
+    """Extract windows (K, win_len, 4) and their SOH labels (K,) from one cell.
 
-    Guarantees that the underlying cell dataframe is deleted and garbage-collected
-    immediately after extraction.
+    Each window's label is the mean per-row SOH from `derive_soh_series`, so it
+    tracks how far the cell has aged at that point in its life. The cell
+    dataframe is released immediately after extraction. Cells that cannot be read,
+    are shorter than one window or carry no aging information return zero windows,
+    or raise with the reason when ``raise_errors`` is set.
     """
     tier = cell.meta.get("trust_tier")
     if tier is TrustTier.CALIBRATION:
         raise PermissionError(f"Quarantine violation: Tier T cell {cell} cannot be used in M2.")
 
+    empty = (np.empty((0, win_len, 4), dtype=np.float32), np.empty((0,), dtype=np.float32), 0.0)
     try:
-        df = load_cell(src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s", "capacity_Ah"])
+        df = load_cell(src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s",
+                                           "capacity_Ah", "cycle_index"])
         n = len(df)
         if n < win_len:
-            del df
-            gc.collect()
-            return np.empty((0, win_len, 4), dtype=np.float32), 100.0, 0.0
+            raise ValueError(f"only {n} samples, shorter than one {win_len}-sample window")
 
-        if "soh" in df.columns:
-            soh = float(df["soh"].mean())
-        elif "capacity_Ah" in df.columns:
-            nom = float(cell.meta.get("nominal_capacity_Ah", 2.0))
-            c_max = float(df["capacity_Ah"].max())
-            soh = float(min(100.0, max(50.0, (c_max / nom) * 100.0))) if nom > 0 else 100.0
-        else:
-            soh = 100.0
+        soh_rows, reason = derive_soh_series(df)
+        if soh_rows is None:
+            raise ValueError(f"no SOH label: {reason}")
 
         mat = extract_raw_channel_matrix(df)
         del df
@@ -524,15 +645,19 @@ def extract_cell_windows(
             starts = sorted(rng.choice(max_start + 1, size=num_w, replace=False).tolist())
 
         windows = np.empty((len(starts), win_len, 4), dtype=np.float32)
-        for i, s in enumerate(starts):
-            windows[i] = mat[s : s + win_len]
+        labels = np.empty(len(starts), dtype=np.float32)
+        for i, s0 in enumerate(starts):
+            windows[i] = mat[s0 : s0 + win_len]
+            labels[i] = float(np.mean(soh_rows[s0 : s0 + win_len]))
 
-        del mat
+        del mat, soh_rows
         gc.collect()
-        return windows, soh, 0.0
+        return windows, labels, 0.0
     except Exception:
         gc.collect()
-        return np.empty((0, win_len, 4), dtype=np.float32), 100.0, 0.0
+        if raise_errors:
+            raise
+        return empty
 
 
 CACHE_FILES = ("m2_train_windows.npz", "m2_val_windows.npz", "m2_test_windows.npz", "m2_normalizer.json")
@@ -543,7 +668,10 @@ def _cache_manifest(splits: Any, win_len: int, train_windows_per_cell: int,
                     eval_windows_per_cell: int, seed: int) -> dict:
     """Everything that determines the cache contents; a cache is reused only if this matches."""
     return {
-        "version": 1,
+        # Bump when extraction changes what a cache contains. v2: Stanford cells are
+        # readable and SOH labels are per window (cycle capacity / initial capacity).
+        "version": 2,
+        "soh_label": "per-window: discharge capacity of the cycle / median of first 5 complete cycles",
         "win_len": int(win_len),
         "train_windows_per_cell": int(train_windows_per_cell),
         "eval_windows_per_cell": int(eval_windows_per_cell),
@@ -558,8 +686,8 @@ def find_m2_window_cache(search_dirs: Sequence[Union[str, Path]], manifest: Opti
                          verbose: bool = True) -> Optional[Path]:
     """Return the first directory (searched recursively) holding a reusable window cache.
 
-    A cache with a manifest is accepted only if it matches ``manifest``. A cache
-    without a manifest (written before manifests existed) is accepted with a note.
+    A cache is accepted only if its manifest matches ``manifest``; caches without
+    a manifest predate the current extraction and are rebuilt.
     """
     for root in search_dirs:
         root = Path(root)
@@ -570,14 +698,16 @@ def find_m2_window_cache(search_dirs: Sequence[Union[str, Path]], manifest: Opti
             if not all((d / f).is_file() for f in CACHE_FILES):
                 continue
             m_path = d / CACHE_MANIFEST
-            if m_path.is_file() and manifest is not None:
+            if manifest is not None:
+                if not m_path.is_file():
+                    if verbose:
+                        print(f"ℹ Ignoring cache at {d}: no manifest (written by an older version)", flush=True)
+                    continue
                 with open(m_path) as f:
                     if json.load(f) != manifest:
                         if verbose:
-                            print(f"ℹ Ignoring cache at {d}: built from a different split or settings", flush=True)
+                            print(f"ℹ Ignoring cache at {d}: built by an older version or from a different split", flush=True)
                         continue
-            elif not m_path.is_file() and verbose:
-                print(f"ℹ Cache at {d} has no manifest (older run); assuming it matches this split", flush=True)
             return d
     return None
 
@@ -669,28 +799,51 @@ def build_m2_window_cache(
         print(f"Initial RSS Memory: {_rss_mb():.1f} MB", flush=True)
 
     def _extract_split(cells: Sequence[CellRef], num_w: int, split_name: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        results: List[Optional[Tuple[np.ndarray, float, float]]] = [None] * len(cells)
+        results: List[Optional[Tuple[np.ndarray, np.ndarray, float]]] = [None] * len(cells)
+        skipped: List[str] = []
         split_start = time.time()
 
         def _one(i: int):
-            return i, extract_cell_windows(src=src, cell=cells[i], win_len=win_len,
-                                           windows_per_cell=num_w, seed=seed + i)
+            try:
+                return i, extract_cell_windows(src=src, cell=cells[i], win_len=win_len,
+                                               windows_per_cell=num_w, seed=seed + i,
+                                               raise_errors=True), ""
+            except Exception as exc:  # report, skip the cell, keep going
+                empty = (np.empty((0, win_len, 4), dtype=np.float32), np.empty((0,), dtype=np.float32), 0.0)
+                return i, empty, f"{type(exc).__name__}: {str(exc).splitlines()[0][:120]}"
 
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = [pool.submit(_one, i) for i in range(len(cells))]
             for done, fut in enumerate(as_completed(futures), start=1):
-                i, res = fut.result()
+                i, res, err = fut.result()
                 results[i] = res
+                if err:
+                    skipped.append(f"{cells[i]} ({err})")
                 if verbose:
                     elapsed = time.time() - split_start
                     eta = elapsed / done * (len(cells) - done)
                     tot_w = sum(len(r[0]) for r in results if r is not None)
                     print(f"[{split_name} {done}/{len(cells)}] {cells[i]}: {len(res[0])} windows "
                           f"(total {tot_w}) | split {_fmt(elapsed)}, ETA {_fmt(eta)} | "
-                          f"run {_fmt(time.time() - t_start)} | RSS {_rss_mb():.0f} MB", flush=True)
+                          f"run {_fmt(time.time() - t_start)} | RSS {_rss_mb():.0f} MB"
+                          + (f" | SKIPPED: {err}" if err else ""), flush=True)
 
+        if skipped and verbose:
+            print(f"⚠ {split_name}: {len(skipped)} of {len(cells)} cells skipped, e.g. "
+                  + "; ".join(skipped[:3]), flush=True)
+        if verbose:
+            by_ds: dict = {}
+            for c, r in zip(cells, results):
+                if r is not None and len(r[0]) > 0:
+                    by_ds.setdefault(c.dataset_id, []).append(
+                        np.broadcast_to(np.asarray(r[1], dtype=np.float32), (len(r[0]),)))
+            for ds_id, labs in sorted(by_ds.items()):
+                lab = np.concatenate(labs)
+                print(f"  {split_name} SOH labels | {ds_id}: {len(labs)} cells, {len(lab)} windows, "
+                      f"min {lab.min():.1f}% / median {np.median(lab):.1f}% / max {lab.max():.1f}%", flush=True)
         win_list = [r[0] for r in results if r is not None and len(r[0]) > 0]
-        soh_list = [np.full(len(r[0]), r[1], dtype=np.float32) for r in results if r is not None and len(r[0]) > 0]
+        soh_list = [np.broadcast_to(np.asarray(r[1], dtype=np.float32), (len(r[0]),)).copy()
+                    for r in results if r is not None and len(r[0]) > 0]
         res_list = [np.full(len(r[0]), r[2], dtype=np.float32) for r in results if r is not None and len(r[0]) > 0]
         del results
         gc.collect()
@@ -748,6 +901,7 @@ __all__ = [
     "TelemetryWindowDataset",
     "StreamingTelemetryDataset",
     "extract_cell_windows",
+    "derive_soh_series",
     "build_m2_window_cache",
     "find_m2_window_cache",
 ]

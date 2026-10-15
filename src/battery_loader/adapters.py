@@ -24,7 +24,18 @@ def _empty_canonical(n: int = 0) -> pd.DataFrame:
 
 
 def _read_parquet(src: DataSource, path: str, columns=None) -> pd.DataFrame:
-    table = pq.read_table(src.open(path), columns=columns)
+    """Read a Parquet file, requesting only the columns it actually has.
+
+    Some datasets (e.g. half of Stanford lacks `test_time`) do not carry every
+    mapped column; asking pyarrow for a missing one raises ArrowInvalid. Missing
+    channels are filled with NaN later by `_to_canonical`.
+    """
+    fh = src.open(path)
+    if columns is not None:
+        present = set(pq.ParquetFile(fh).schema_arrow.names)
+        columns = [c for c in columns if c in present]
+        fh.seek(0)
+    table = pq.read_table(fh, columns=columns)
     return table.to_pandas()
 
 
