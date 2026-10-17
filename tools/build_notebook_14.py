@@ -1,0 +1,159 @@
+"""Generate notebooks/14_m3_twin_detection.ipynb (runs locally on the real-data bundle)."""
+from pathlib import Path
+import nbformat as nbf
+
+md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
+cells = [
+md("""# M1 v2 + M3 v2: Per-Cell Physics Twin and Attack Detection (real data)
+
+**Twin.** For every cell, a linear equivalent-circuit model learned from that cell's own trusted cycles predicts terminal voltage from current alone: voltage-vs-charge curve (OCV over Coulomb-counted charge), ohmic and RC polarisation terms. Each evaluation cycle is predicted with the twin fitted on the cell's two previous cycles; the first 30 % of the cycle aligns the starting state of charge.
+
+**Attacks** (applied from 30 % of the cycle onward, on copies of real recordings): voltage bias, slow voltage drift, current gain error, current offset, frozen voltage, and a coordinated current+voltage attack that keeps the ohmic jump consistent.
+
+**Detectors.** `twin` (this work) — residual shift + CUSUM of the twin residual; baselines `arx` (one-step-ahead predictor innovations) and `limits` (voltage outside the range seen in history).
+
+**Protocol.** Datasets with real time stamps only (Stanford's interpolated files have none). Twin variant and alarm thresholds (1 % false alarms on clean validation cycles) are chosen on validation cells; test cells are scored once. Tier C genuine-ageing cells measure false alarms on honest degradation."""),
+code("""import sys, os, time, warnings
+from pathlib import Path
+import numpy as np, pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+warnings.filterwarnings("ignore")
+
+repo_root = Path.cwd().resolve()
+repo_root = repo_root if (repo_root / "src").is_dir() else repo_root.parent
+sys.path.insert(0, str(repo_root / "src"))
+from battery_loader.bundle import load_bundle
+from battery_loader.detect import evaluate_cell, roc_auc, threshold_at_fpr, ATTACKS
+from battery_loader.twin import fit_twin, cell_cycles
+BUNDLE = Path(os.environ.get("REAL_BUNDLE", repo_root / "outputs" / "real_bundle"))   # override only for dry runs
+OUT_DIR = Path(os.environ.get("REAL_OUT", repo_root / "outputs")) / "m3_v2"
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+MAX_EVAL = int(os.environ.get("MAX_EVAL_CYCLES", 15))
+b = load_bundle(BUNDLE)
+audit = pd.DataFrame(b.manifest["audit"])
+timed = set(audit.loc[audit.time_source.isin(["recorded", "recorded_stitched"]), "cell"])
+split_of = {c: s for s, cs in b.manifest["splits"].items() for c in cs}
+def cells(split, datasets=None):
+    return [c for c in b.manifest["splits"].get(split, []) if c in timed and (datasets is None or c.split("/")[0] in datasets)
+            and c in set(b.streams.cell)]
+DETECTORS = ["twin", "arx", "limits"]
+TIER_V = ["HUST", "XJTU", "Farasis"]
+print(f"✓ Bundle v{b.manifest['version']}; timed cells: train {len(cells('train'))}, val {len(cells('val'))}, "
+      f"test {len(cells('test'))}, control {len(cells('control'))}")"""),
+md("## 1. Validation: twin variant and alarm thresholds"),
+code("""def run(cell_list, **kw):
+    rows = []
+    for c in cell_list:
+        rows += evaluate_cell(b.streams, c, max_eval_cycles=MAX_EVAL, **kw)
+    return pd.DataFrame(rows)
+
+def auc_table(df):
+    out = []
+    for ds, g in df.groupby("dataset"):
+        cl = g[g.attack == "clean"]
+        for (a, m), gg in g[g.attack != "clean"].groupby(["attack", "magnitude"]):
+            out.append({"dataset": ds, "attack": a, "magnitude": m, **{d: roc_auc(cl[d], gg[d]) for d in DETECTORS}})
+    return pd.DataFrame(out)
+
+variants = {"simple": dict(hysteresis=False), "hysteresis": dict(hysteresis=True)}
+val_runs, val_auc = {}, {}
+for name, kw in variants.items():
+    t0 = time.time()
+    val_runs[name] = run(cells("val", TIER_V), twin_kw=kw)
+    val_auc[name] = auc_table(val_runs[name])
+    print(f"{name:11s}: mean validation twin AUC {val_auc[name].twin.mean():.3f} ({time.time() - t0:.0f} s)")
+best_variant = max(val_auc, key=lambda k: val_auc[k].twin.mean())
+TWIN_KW = variants[best_variant]
+val = val_runs[best_variant]
+thresholds = {(ds, d): threshold_at_fpr(val[(val.dataset == ds) & (val.attack == "clean")][d], 0.01)
+              for ds in val.dataset.unique() for d in DETECTORS}
+print("Selected twin variant:", best_variant)
+print(pd.Series({f"{ds}/{d}": round(v, 3) for (ds, d), v in thresholds.items()}).to_string())"""),
+md("## 2. Held-out test cells (scored once)"),
+code("""t0 = time.time()
+test = run(cells("test", TIER_V), twin_kw=TWIN_KW)
+test.to_parquet(OUT_DIR / "m3_v2_test_scores.parquet", index=False)
+print(f"✓ {test.cell.nunique()} test cells, {len(test):,} scored cycles ({time.time() - t0:.0f} s)")
+
+def detection_table(df):
+    rows = []
+    for ds, g in df.groupby("dataset"):
+        cl = g[g.attack == "clean"]
+        rows.append({"dataset": ds, "attack": "clean (false alarms)", "magnitude": 0,
+                     **{f"{d}_rate": float((cl[d] > thresholds[(ds, d)]).mean()) for d in DETECTORS},
+                     **{f"{d}_auc": np.nan for d in DETECTORS}})
+        for (a, m), gg in g[g.attack != "clean"].groupby(["attack", "magnitude"]):
+            rows.append({"dataset": ds, "attack": a, "magnitude": m,
+                         **{f"{d}_rate": float((gg[d] > thresholds[(ds, d)]).mean()) for d in DETECTORS},
+                         **{f"{d}_auc": roc_auc(cl[d], gg[d]) for d in DETECTORS}})
+    return pd.DataFrame(rows)
+
+det = detection_table(test)
+det.to_csv(OUT_DIR / "m3_v2_test_detection.csv", index=False)
+pooled = []
+for (a, m), g in det[det.attack != "clean (false alarms)"].groupby(["attack", "magnitude"]):
+    pooled.append({"attack": a, "magnitude": m, **{c: g[c].mean() for c in det.columns if c.endswith(("_rate", "_auc"))}})
+pooled = pd.DataFrame(pooled)
+print("False alarms on clean test cycles (target 1 %):")
+print(det[det.attack == "clean (false alarms)"][["dataset"] + [f"{d}_rate" for d in DETECTORS]].round(3).to_string(index=False))
+print("\\nDetection rate at the 1 %-false-alarm threshold and AUC (mean over datasets):")
+print(pooled.round(3).to_string(index=False))"""),
+md("## 3. Tier C genuine ageing: false alarms on honest degradation"),
+code("""ctrl_cells = cells("control")
+if ctrl_cells:
+    ctrl = run(ctrl_cells, twin_kw=TWIN_KW, attacks={})
+    chem_thr = {}
+    for d in DETECTORS:   # Tier C datasets have no validation cells: use the strictest Tier V threshold
+        chem_thr[d] = max(v for (ds, dd), v in thresholds.items() if dd == d)
+    ctrl_fpr = ctrl.groupby("dataset").apply(lambda g: pd.Series({d: float((g[d] > chem_thr[d]).mean()) for d in DETECTORS}))
+    print(ctrl_fpr.round(3).to_string())
+else:
+    ctrl_fpr = pd.DataFrame()
+    print("No timed Tier C cells in this bundle.")"""),
+md("## 4. Figures"),
+code("""fams = list(ATTACKS)
+fig, axes = plt.subplots(2, 3, figsize=(17, 9))
+for ax, fam in zip(axes.ravel(), fams):
+    g = pooled[pooled.attack == fam]
+    for d, style in zip(DETECTORS, ["o-", "s--", "^:"]):
+        ax.plot(g.magnitude, g[f"{d}_auc"], style, label=d)
+    ax.set_title(fam.replace("_", " ")); ax.set_ylim(0.3, 1.02); ax.axhline(0.5, color="gray", lw=0.8)
+    ax.set_xlabel("attack magnitude"); ax.set_ylabel("AUC (test)"); ax.grid(alpha=0.3); ax.legend(fontsize=8)
+    if fam.endswith(("_mV", "_pct")) and len(g) > 1:
+        ax.set_xscale("log")
+plt.suptitle("Detection AUC on held-out test cells: per-cell twin vs baselines", fontweight="bold")
+plt.tight_layout()
+plt.savefig(OUT_DIR / "m3_v2_auc_vs_magnitude.png", dpi=150)
+plt.close()
+
+# Example residual trace: one test cell, clean vs +15 mV bias
+cell = cells("test", TIER_V)[0]
+cyc = cell_cycles(b.streams, cell); ks = sorted(cyc)
+tw = fit_twin([cyc[ks[0]][:3], cyc[ks[1]][:3]], **TWIN_KW)
+t, v, i, _ = cyc[ks[2]]
+on = int(0.3 * len(t))
+r_clean = tw.residual_mV(t, v, i, align_rows=slice(0, on))
+vb = v.copy(); vb[on:] += 0.015
+r_bias = tw.residual_mV(t, vb, i, align_rows=slice(0, on))
+fig, ax = plt.subplots(1, 2, figsize=(15, 4.5))
+ax[0].plot((t - t[0]) / 60, v, lw=1); ax[0].set_title(f"{cell}: measured voltage"); ax[0].set_xlabel("min"); ax[0].set_ylabel("V")
+ax[1].plot((t - t[0]) / 60, r_clean, lw=1, label="clean"); ax[1].plot((t - t[0]) / 60, r_bias, lw=1, label="+15 mV bias from 30 %")
+ax[1].axvline((t[on] - t[0]) / 60, color="k", ls="--", lw=0.8); ax[1].set_title("Twin residual (measured - predicted)")
+ax[1].set_xlabel("min"); ax[1].set_ylabel("mV"); ax[1].legend(); ax[1].grid(alpha=0.3)
+plt.tight_layout(); plt.savefig(OUT_DIR / "m3_v2_residual_example.png", dpi=150); plt.close()
+print("✓ Figures saved to", OUT_DIR)"""),
+code("""report = ["# M1 v2 / M3 v2: per-cell physics twin and attack detection (real data)", "",
+          f"Bundle v{b.manifest['version']}; twin variant chosen on validation: {best_variant}; thresholds: 1 % false alarms on clean validation cycles.", "",
+          "## False alarms on clean test cycles", "```", det[det.attack == "clean (false alarms)"].round(3).to_string(index=False), "```", "",
+          "## Detection on test cells (mean over datasets)", "```", pooled.round(3).to_string(index=False), "```", "",
+          "## Tier C genuine ageing false-alarm rate", "```", ctrl_fpr.round(3).to_string() if len(ctrl_fpr) else "n/a", "```"]
+(OUT_DIR / "m3_v2_report.md").write_text("\\n".join(report))
+print("✓ Report:", OUT_DIR / "m3_v2_report.md")"""),
+]
+nb = nbf.v4.new_notebook(cells=cells, metadata={
+    "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+    "language_info": {"name": "python"}})
+nbf.write(nb, Path(__file__).resolve().parents[1] / "notebooks" / "14_m3_twin_detection.ipynb")
+print("wrote notebooks/14_m3_twin_detection.ipynb")

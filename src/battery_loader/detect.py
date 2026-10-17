@@ -1,0 +1,165 @@
+"""M3 v2: attack detection on real cell recordings with the per-cell physics twin.
+
+Protocol (Notebook 14). For every cell, each stream cycle after the first two is an
+evaluation cycle. The twin is fitted on the cell's two previous cycles (trusted,
+accepted history) and predicts the evaluation cycle open-loop from current. Each
+evaluation cycle is scored clean and under every attack; attacks start at 30 % of
+the cycle (the first 30 % is the trusted stretch used for per-cycle alignment).
+
+Detectors (higher score = more suspicious):
+
+* ``twin``     - per-cell twin residual: standardized shift of the residual after
+                 onset relative to the aligned trusted stretch, combined with a
+                 two-sided CUSUM of the standardized residual.
+* ``arx``      - baseline: one-step-ahead ARX predictor (V[k] from V[k-1], I[k],
+                 I[k-1]) fitted on the same history; CUSUM of its innovations.
+* ``limits``   - baseline: voltage outside the range seen in the history cycles
+                 (tolerance = 1 % of that range).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+import numpy as np
+import pandas as pd
+
+from .twin import CellTwin, cell_cycles, fit_twin
+
+ONSET = 0.3
+
+#: attack family -> magnitudes
+ATTACKS: Dict[str, Tuple[float, ...]] = {
+    "voltage_bias_mV": (5, 10, 15, 25, 50, 100, 250),
+    "voltage_drift_mV": (10, 25, 50, 100),
+    "current_gain_pct": (1, 2, 5, 10, 25),
+    "current_offset_pct": (0.5, 1, 2, 5),       # % of the cycle's peak |I|
+    "voltage_freeze": (1,),
+    "coordinated_pct": (2, 5, 10),              # current gain with matching ohmic voltage shift
+}
+
+
+def apply_attack(v: np.ndarray, i: np.ndarray, family: str, mag: float, onset: int,
+                 r0: float) -> Tuple[np.ndarray, np.ndarray]:
+    v, i = v.copy(), i.copy()
+    seg = slice(onset, len(v))
+    n = len(v) - onset
+    if family == "voltage_bias_mV":
+        v[seg] += mag / 1000.0
+    elif family == "voltage_drift_mV":
+        v[seg] += np.linspace(0, mag / 1000.0, n)
+    elif family == "current_gain_pct":
+        i[seg] *= 1 + mag / 100.0
+    elif family == "current_offset_pct":
+        i[seg] += np.nanmax(np.abs(i)) * mag / 100.0
+    elif family == "voltage_freeze":
+        v[seg] = v[onset]
+    elif family == "coordinated_pct":
+        di = i[seg] * mag / 100.0
+        i[seg] += di
+        v[seg] += r0 * di          # keeps the instantaneous ohmic relation consistent
+    else:
+        raise ValueError(family)
+    return v, i
+
+
+def _cusum_max(z: np.ndarray, k: float = 0.5) -> float:
+    sp = sn = best = 0.0
+    for x in z:
+        sp = max(0.0, sp + x - k)
+        sn = max(0.0, sn - x - k)
+        best = max(best, sp, sn)
+    return best
+
+
+def twin_score(tw: CellTwin, t, v, i, onset: int) -> float:
+    a = slice(0, onset)
+    r = tw.residual_mV(t, v, i, align_rows=a)
+    base = r[a]
+    mu, sd = float(np.mean(base)), max(float(np.std(base)), 1e-3)
+    z = (r[onset:] - mu) / sd
+    shift = abs(float(np.mean(z)))
+    # CUSUM on a per-sample basis is dominated by autocorrelation; use it on block means
+    blocks = np.array_split(z, max(1, len(z) // 20))
+    zb = np.array([b.mean() for b in blocks if len(b)]) * np.sqrt(np.mean([len(b) for b in blocks]))
+    return max(shift * np.sqrt(len(z) / max(len(blocks), 1)), _cusum_max(zb / max(np.std(zb), 1e-3) if len(zb) > 2 else zb))
+
+
+@dataclass
+class ARX:
+    coef: np.ndarray
+    sigma: float
+
+    @staticmethod
+    def fit(cycles) -> "ARX":
+        Xs, ys = [], []
+        for t, v, i in cycles:
+            Xs.append(np.column_stack([v[:-1], i[1:], i[:-1], np.ones(len(v) - 1)]))
+            ys.append(v[1:])
+        X, y = np.vstack(Xs), np.concatenate(ys)
+        coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+        return ARX(coef, float(np.std(y - X @ coef)))
+
+    def score(self, v, i, onset: int) -> float:
+        X = np.column_stack([v[:-1], i[1:], i[:-1], np.ones(len(v) - 1)])
+        e = (v[1:] - X @ self.coef) / max(self.sigma, 1e-6)
+        return _cusum_max(e[onset - 1:] - np.mean(e[: onset - 1]))
+
+
+def limits_score(hist_v: np.ndarray, v: np.ndarray, onset: int) -> float:
+    lo, hi = np.nanmin(hist_v), np.nanmax(hist_v)
+    tol = 0.01 * (hi - lo)
+    seg = v[onset:]
+    return float(max(np.nanmax(seg) - (hi + tol), (lo - tol) - np.nanmin(seg), 0.0) * 1000.0)
+
+
+def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
+                  history: int = 2, twin_kw: Optional[dict] = None, max_eval_cycles: Optional[int] = None) -> List[dict]:
+    """Scores of every detector on every evaluation cycle of one cell, clean and attacked."""
+    cyc = cell_cycles(streams, cell)
+    ks = sorted(cyc)
+    rows: List[dict] = []
+    evals = list(range(history, len(ks)))
+    if max_eval_cycles is not None and len(evals) > max_eval_cycles:
+        evals = [evals[j] for j in np.unique(np.linspace(0, len(evals) - 1, max_eval_cycles).round().astype(int))]
+    for j in evals:
+        hist = [cyc[ks[j - h]][:3] for h in range(history, 0, -1)]
+        if any(len(h[0]) < 20 for h in hist):
+            continue
+        try:
+            tw = fit_twin(hist, **(twin_kw or {}))
+            arx = ARX.fit(hist)
+        except np.linalg.LinAlgError:
+            continue
+        hist_v = np.concatenate([h[1] for h in hist])
+        r0 = float(abs(tw.coef[-1 - len(tw.taus)])) if len(tw.coef) > len(tw.taus) else 0.0
+        t, v, i, _ = cyc[ks[j]]
+        if len(t) < 40 or not np.isfinite(v).all() or not np.isfinite(i).all():
+            continue
+        onset = int(ONSET * len(t))
+        base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV}
+        cases = [("clean", 0.0, v, i)] + [(f, m, *apply_attack(v, i, f, m, onset, r0)) for f, ms in attacks.items() for m in ms]
+        for fam, mag, vv, ii in cases:
+            rows.append({**base, "attack": fam, "magnitude": mag,
+                         "twin": twin_score(tw, t, vv, ii, onset),
+                         "arx": arx.score(vv, ii, onset),
+                         "limits": limits_score(hist_v, vv, onset)})
+    return rows
+
+
+def threshold_at_fpr(clean_scores: np.ndarray, fpr: float = 0.01) -> float:
+    return float(np.quantile(np.asarray(clean_scores, float), 1 - fpr))
+
+
+def roc_auc(clean: np.ndarray, attacked: np.ndarray) -> float:
+    """Probability that an attacked cycle scores above a clean one (ties count half)."""
+    clean, attacked = np.asarray(clean, float), np.asarray(attacked, float)
+    allv = np.concatenate([clean, attacked])
+    ranks = pd.Series(allv).rank().to_numpy()
+    r_att = ranks[len(clean):].sum()
+    n0, n1 = len(clean), len(attacked)
+    return float((r_att - n1 * (n1 + 1) / 2) / (n0 * n1)) if n0 and n1 else float("nan")
+
+
+__all__ = ["ONSET", "ATTACKS", "apply_attack", "twin_score", "ARX", "limits_score", "evaluate_cell",
+           "threshold_at_fpr", "roc_auc"]

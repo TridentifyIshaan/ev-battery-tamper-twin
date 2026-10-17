@@ -50,13 +50,38 @@ def discharge_sign(v: np.ndarray, i: np.ndarray) -> float:
 
 
 def _lowpass(x: np.ndarray, dt: np.ndarray, tau: float) -> np.ndarray:
+    """First-order low-pass with variable sample interval (exact ZOH update)."""
+    a = np.exp(-np.asarray(dt, float) / tau)
+    try:
+        from scipy.signal import lfilter
+        if np.allclose(a, a[0], rtol=1e-3):           # uniform sampling: vectorised
+            return lfilter([1.0 - a[0]], [1.0, -a[0]], x)
+    except ImportError:  # pragma: no cover
+        pass
     y = np.empty_like(x)
     acc = 0.0
-    a = np.exp(-dt / tau)
     for k in range(len(x)):
         acc = a[k] * acc + (1.0 - a[k]) * x[k]
         y[k] = acc
     return y
+
+
+def _current_terms(t: np.ndarray, i_charge: np.ndarray, taus: Sequence[float], hysteresis: bool,
+                   soc_resistance: bool):
+    """Pieces of the design matrix that do not depend on the charge offset."""
+    dt = np.clip(np.nan_to_num(np.diff(t, prepend=t[0]), nan=0.0), 0.0, None)
+    q = np.cumsum(i_charge * dt) / 3600.0
+    on_charge = (_lowpass(i_charge, dt, 120.0) >= 0)[:, None] if hysteresis else None
+    lp = [_lowpass(i_charge, dt, tau)[:, None] for tau in taus]
+    return q, on_charge, lp
+
+
+def _assemble(q, on_charge, lp, i_charge, knots, soc_resistance):
+    qc = np.clip(q, knots[0], knots[-1])
+    hat = np.maximum(0.0, 1.0 - np.abs(qc[:, None] - knots[None, :]) / np.diff(knots).mean())
+    cols = [hat * on_charge, hat * ~on_charge] if on_charge is not None else [hat]
+    cols += [hat * i_charge[:, None]] if soc_resistance else [i_charge[:, None]]
+    return np.hstack(cols + lp)
 
 
 def design_matrix(t: np.ndarray, i_charge: np.ndarray, knots: np.ndarray,
@@ -65,23 +90,11 @@ def design_matrix(t: np.ndarray, i_charge: np.ndarray, knots: np.ndarray,
     """Regressors [hat(q; knots)..., I, lowpass_tau(I)...] and q (Ah since cycle start).
 
     ``i_charge`` is current with positive = charging."""
-    dt = np.diff(t, prepend=t[0])
-    dt = np.clip(np.nan_to_num(dt, nan=0.0), 0.0, None)
-    q = np.cumsum(i_charge * dt) / 3600.0 + q_offset
-    qc = np.clip(q, knots[0], knots[-1])
-    # piecewise-linear (hat) basis over q: a flexible OCV(q) that interpolates between knots
-    hat = np.maximum(0.0, 1.0 - np.abs(qc[:, None] - knots[None, :]) / np.diff(knots).mean())
-    # Hysteresis: separate OCV(q) branches for charging and discharging (the branch is
-    # set by the slow current, so short pulses do not flip it).
-    if hysteresis:
-        slow = _lowpass(i_charge, dt, 120.0)
-        on_charge = (slow >= 0)[:, None]
-        cols = [hat * on_charge, hat * ~on_charge]
-    else:
-        cols = [hat]
-    cols += [hat * i_charge[:, None]] if soc_resistance else [i_charge[:, None]]
-    cols += [_lowpass(i_charge, dt, tau)[:, None] for tau in taus]
-    return np.hstack(cols), q
+    # piecewise-linear (hat) basis over q: a flexible OCV(q) between knots; with
+    # hysteresis, separate charge/discharge branches chosen by the slow current
+    q, on_charge, lp = _current_terms(t, i_charge, taus, hysteresis, soc_resistance)
+    q = q + q_offset
+    return _assemble(q, on_charge, lp, i_charge, knots, soc_resistance), q
 
 
 @dataclass
@@ -101,24 +114,25 @@ class CellTwin:
                              self.hysteresis, self.soc_resistance)
         return X @ self.coef
 
-    def align(self, t: np.ndarray, v: np.ndarray, i: np.ndarray, rows: slice, n_grid: int = 61) -> float:
-        """Charge offset that best matches the measured voltage over ``rows``.
-
-        Each cycle starts at a slightly different state of charge; aligning on a
-        trusted stretch (e.g. the start of the cycle) removes that offset."""
-        span = self.knots[-1] - self.knots[0]
-        best, best_err = 0.0, np.inf
-        for off in np.linspace(-0.4 * span, 0.4 * span, n_grid):
-            e = v[rows] - self.predict(t, i, off)[rows]
-            err = float(np.nanmean(e ** 2))
-            if err < best_err:
-                best, best_err = float(off), err
-        return best
-
     def residual_mV(self, t: np.ndarray, v: np.ndarray, i: np.ndarray,
-                    align_rows: Optional[slice] = None) -> np.ndarray:
-        off = self.align(t, v, i, align_rows) if align_rows is not None else 0.0
-        return (v - self.predict(t, i, off)) * 1000.0
+                    align_rows: Optional[slice] = None, n_grid: int = 61) -> np.ndarray:
+        """Measured minus predicted voltage (mV). With ``align_rows``, the charge offset
+        (each cycle starts at a slightly different state of charge) is chosen to best
+        match the measured voltage over that trusted stretch first."""
+        ic = -self.dis_sign * i
+        q, on_charge, lp = _current_terms(t, ic, self.taus, self.hysteresis, self.soc_resistance)
+        best = 0.0
+        if align_rows is not None:
+            span = self.knots[-1] - self.knots[0]
+            best_err = np.inf
+            for off in np.linspace(-0.4 * span, 0.4 * span, n_grid):
+                X = _assemble(q[align_rows] + off, None if on_charge is None else on_charge[align_rows],
+                              [c[align_rows] for c in lp], ic[align_rows], self.knots, self.soc_resistance)
+                err = float(np.nanmean((v[align_rows] - X @ self.coef) ** 2))
+                if err < best_err:
+                    best, best_err = float(off), err
+        X = _assemble(q + best, on_charge, lp, ic, self.knots, self.soc_resistance)
+        return (v - X @ self.coef) * 1000.0
 
 
 def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knots: int = 20,
