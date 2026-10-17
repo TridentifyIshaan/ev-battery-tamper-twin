@@ -89,7 +89,7 @@ Classes are balanced and M4's threshold is set from cell-grouped cross-validatio
 | M5 on all attacked cycles | family 76.4 %, subsystem 77.7 % |
 | Two-view agreement (classifier vs physical rules) | **92.9 %**; both views agree and are correct on 91.4 % |
 
-The **physical view** is a depth-3 decision tree trained on the twin's residual signature only, so it reads as physical rules: frozen voltage variability → CAN-bus freeze; residual shift with a growing slope (error accumulating through Coulomb counting) → current sensor; residual shift without slope → voltage sensor. The strongest evidence for M4 is the twin's residual shift (permutation importance 0.20). A first run without class balancing flagged 77 % of clean cycles while reporting 96.5 % accuracy, and a first two-view check with hand-written rules agreed on only 29.5 %; both are superseded.
+The **physical view** is a depth-3 decision tree trained on the twin's residual signature only, so it reads as physical rules: frozen voltage variability → CAN-bus freeze; residual shift with a growing slope (error accumulating through Coulomb counting) → current sensor; residual shift without slope → voltage sensor. The strongest evidence for M4 is the twin's residual shift (permutation importance 0.24). A first run without class balancing flagged 77 % of clean cycles while reporting 96.5 % accuracy, and a first two-view check with hand-written rules agreed on only 29.5 %; both are superseded.
 
 ### 0.5 M6: voltage reconstruction (test cells)
 
