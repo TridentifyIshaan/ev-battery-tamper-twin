@@ -51,14 +51,16 @@ The twin is a linear equivalent-circuit model per cell (voltage-vs-charge curve 
 
 AUC on HUST test cells (0.5 = chance):
 
-| Attack | Twin (this work) | ARX innovations | Voltage limits |
-| :--- | :---: | :---: | :---: |
-| Voltage bias 15 / 25 / 50 mV | **0.84 / 0.96 / 1.00** | 0.52 / 0.52 / 0.55 | 0.45 / 0.94 / 0.99 |
-| Voltage drift 25 / 50 mV | **0.77 / 0.95** | 0.52 / 0.54 | 0.45 / 0.71 |
-| Current gain 2 / 5 / 10 % | **0.69 / 0.97 / 1.00** | 0.49 / 0.49 / 0.48 | 0.50 / 0.50 / 0.50 |
-| Current offset 1 / 2 % | **0.87 / 0.96** | 0.51 / 0.51 | 0.50 / 0.50 |
-| Coordinated (current + matching ohmic voltage) 5 / 10 % | **0.96 / 1.00** | 0.48 / 0.47 | 0.52 / 0.57 |
-| Frozen voltage | **1.00** | 0.00 | 0.45 |
+| Attack | Twin (this work) | EKF χ² (SOC observer) | ARX innovations | Voltage limits |
+| :--- | :---: | :---: | :---: | :---: |
+| Voltage bias 15 / 25 / 50 mV | **0.84 / 0.96 / 1.00** | 0.57 / 0.68 / 0.86 | 0.52 / 0.52 / 0.55 | 0.45 / 0.94 / 0.99 |
+| Voltage drift 25 / 50 mV | **0.77 / 0.95** | 0.54 / 0.69 | 0.52 / 0.54 | 0.45 / 0.71 |
+| Current gain 2 / 5 / 10 % | **0.69 / 0.97 / 1.00** | 0.51 / 0.54 / 0.62 | 0.49 / 0.49 / 0.48 | 0.50 / 0.50 / 0.50 |
+| Current offset 1 / 2 % | **0.87 / 0.96** | 0.50 / 0.52 | 0.51 / 0.51 | 0.50 / 0.50 |
+| Coordinated (current + matching ohmic voltage) 5 / 10 % | **0.96 / 1.00** | 0.52 / 0.56 | 0.48 / 0.47 | 0.52 / 0.57 |
+| Frozen voltage | **1.00** | 0.99 | 0.00 | 0.45 |
+
+The EKF baseline uses the same per-cell twin as its measurement model but re-estimates the state of charge from every voltage sample, as a BMS SOC observer does; it therefore absorbs current-sensor and slowly growing voltage errors into its SOC estimate. It also raises more false alarms on clean HUST test cycles (4.6 % vs 1.0 % for the twin at validation thresholds).
 
 At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) catches 88 % of 10 % current-gain attacks and 82 % of 50 mV biases on HUST within a single cycle, but 22–26 % of 25 mV biases and 5 % gain errors.
 
@@ -72,7 +74,7 @@ At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) 
 | Current gain 5 % | 38 % | 80 % | **84 %** |
 | Current offset 2 % | 44 % | 80 % | **86 %** |
 | Coordinated 5 % | 31 % | 70 % | **76 %** |
-| Current gain / bias ≥ 10 % / 50 mV | 94 % | 100 % | **100 %** | Clean test false alarms: HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–1.4 %. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
+| Current gain / bias ≥ 10 % / 50 mV | 94 % | 100 % | **100 %** | Clean test false alarms (combined detector): HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–1.4 %. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
 
 ### 0.4 M4 + M5: explanation and diagnosis (test cells)
 

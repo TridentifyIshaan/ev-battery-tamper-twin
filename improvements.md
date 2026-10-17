@@ -26,9 +26,9 @@ The synthetic study (Notebooks 07–11) did not transfer to real cells: run on r
 
 | Component | Before (real-data check of the old design) | After (held-out test cells) |
 | :--- | :--- | :--- |
-| M2 SOH | 512-sample windows, R² 0.09–0.17 | Partial voltage-aligned curves: RMSE 0.71–1.44 %, R² 0.97–0.98 (Stanford, HUST, XJTU); all test cells 1.55 %, R² 0.961; about half the error of an ICA baseline |
+| M2 SOH | 512-sample windows, R² 0.09–0.17 | Partial voltage-aligned curves: RMSE 0.71–1.44 %, R² 0.97–0.98 (Stanford, HUST, XJTU); all test cells 1.60 %, R² 0.958; about half the error of an ICA baseline and better than a 1D CNN |
 | M1 | One generic ECM per chemistry; oracle flagged 75–100 % of clean windows | Per-cell twin learned from the cell's own cycles; open-loop voltage prediction from current |
-| M3 | SOH-discrepancy CUSUM | Robust twin-residual test. HUST: AUC 0.84 (15 mV bias), 0.97 (5 % current gain), 0.96 (5 % coordinated); over 5 cycles 76–86 % of 25 mV / 5 % attacks caught at ~1 % false alarms; Tier C false alarms 0–1.4 % |
+| M3 | SOH-discrepancy CUSUM | Robust twin-residual test. HUST: AUC 0.84 (15 mV bias), 0.97 (5 % current gain), 0.96 (5 % coordinated) vs 0.52–0.57 for an EKF χ² detector; over 5 cycles 76–86 % of 25 mV / 5 % attacks caught at ~1 % false alarms; Tier C false alarms 0–1.4 % |
 | M4/M5 | Random window splits (cell leakage) | Cell-grouped CV; M4 test AUC 0.92 at 2.3 % false alarms; M5 97 % on alarms; two-view agreement 92.9 % with learned physical rules |
 | M6 | Lost to interpolation | ≈5× better than interpolation on 15–30 min gaps |
 
@@ -207,14 +207,15 @@ For LFP chemistries:
 
 ### 2.1 Remaining Work (future scope of the major project)
 
-Done in the strengthening pass: multi-cycle detection, full-discharge labels (Farasis 7.9 → 3.1 % RMSE), an ICA baseline, repeated seeds, and learned physical rules for the two-view check (29.5 → 92.9 % agreement). Remaining:
+Done in the strengthening pass: multi-cycle detection, full-discharge labels (Farasis 7.9 → 3.1–3.4 % RMSE), ICA and 1D-CNN SOH baselines, an EKF χ² detector baseline, repeated seeds, a cross-dataset check, and learned physical rules for the two-view check (29.5 → 92.9 % agreement). Remaining:
 
-1. **XJTU twin.** The linear twin misses XJTU's end-of-discharge knee and constant-voltage phase (residual spikes to 600 mV), so small attacks are near chance on XJTU; only voltage limits catch ≥ 25 mV biases. Candidate fixes: exclude the knee and CV phase from the residual test, or a non-linear OCV term near the cut-offs.
-2. **Farasis.** Without capacity or time channels its cycles are reconstructed from current; test RMSE 3.1 % with a wide CI (1.1–8.8 %). A per-cell completeness test or the original cycle annotations would firm this up.
-3. **No clock in Stanford and Farasis.** Both are used for SOH only; time-domain results (detection, repair) cover HUST and XJTU, plus Tier C for false alarms.
-4. **Comparison with published detectors and SOH models** beyond the baselines here (ARX innovations, voltage limits, ICA), e.g. an EKF χ² detector and a published deep SOH model on the same split.
-5. **Test-set size.** XJTU has 4 test cells and Farasis 6; confidence intervals are reported and wide. Cross-dataset validation (train on one dataset, test on another) is a natural extension.
-6. **Pack-level checks** (Notebook 11) remain a simulation: no dataset contains pack recordings.
+1. **XJTU twin.** The linear twin misses XJTU's end-of-discharge knee and constant-voltage phase (residual spikes to 600 mV), so small attacks are near chance on XJTU; only voltage limits catch ≥ 25 mV biases. Excluding the voltage extremes from the test was tried on validation (mean AUC 0.58 → 0.61) and not adopted; a non-linear OCV term near the cut-offs is the next candidate.
+2. **Cross-dataset generalisation.** SOH models trained on one lab's data fail on another's (RMSE 10–29 %), because test protocols and charge rates change the curve shape. Domain adaptation or protocol-normalised features are needed before deployment on unseen protocols.
+3. **Farasis.** Without capacity or time channels its cycles are reconstructed from current; test RMSE 3.1 % with a wide CI (1.1–8.8 %). A per-cell completeness test or the original cycle annotations would firm this up.
+4. **No clock in Stanford and Farasis.** Both are used for SOH only; time-domain results (detection, repair) cover HUST and XJTU, plus Tier C for false alarms.
+5. **Wider literature comparison.** Baselines here: ICA and a 1D CNN for SOH; EKF χ², ARX innovations and voltage limits for detection. Re-implementing specific published architectures on the same split would complete the comparison.
+6. **Test-set size.** XJTU has 4 test cells and Farasis 6; confidence intervals are reported and wide.
+7. **Pack-level checks** (Notebook 11) remain a simulation: no dataset contains pack recordings.
 
 ## 3. Conclusion
 
