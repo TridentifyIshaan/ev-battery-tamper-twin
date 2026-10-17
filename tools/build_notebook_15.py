@@ -109,28 +109,24 @@ by_mag = att.groupby(["attack", "magnitude"]).apply(lambda g: pd.Series({
 print(by_mag.to_string())"""),
 md("""## 3. Two views: statistical (M5) vs physical (twin residual signature)
 
-Physical rules, with limits learned from clean training cycles (99th percentile):
-* frozen voltage variability (`v_std_ratio` below the clean 1st percentile) → **CAN_BUS_COMM**;
-* residual shift beyond the clean limit and following current/charge (|corr| ≥ 0.5) → **SENSOR_CURRENT**;
-* residual shift beyond the clean limit, not following current → **SENSOR_VOLTAGE**;
-* otherwise → **NORMAL**."""),
-code("""cl_tr = tr[tr.attack == "clean"]
-lim_shift = float(np.quantile(np.abs(cl_tr.res_shift_z), 0.99))
-lim_freeze = float(np.quantile(cl_tr.v_std_ratio, 0.01))
-def physical(r):
-    if r.v_std_ratio < lim_freeze:
-        return "CAN_BUS_COMM"
-    if abs(r.res_shift_z) > lim_shift:
-        follows_current = max(abs(r.res_corr_current), abs(r.res_corr_charge)) >= 0.5
-        return "SENSOR_CURRENT" if follows_current else "SENSOR_VOLTAGE"
-    return "NORMAL"
-te["org_physical"] = te.apply(physical, axis=1)
+* **Statistical view:** the M5 origin classifier (gradient boosting on all signals, including detector scores).
+* **Physical view:** a depth-3 decision tree on the twin's physical residual signature only (shift in mV and in standard deviations, slope, correlation with current and with charge, voltage-variability change), trained on training cells. Being shallow, it reads as a handful of physical rules (printed below).
+
+Agreement is measured on clean test cycles and on attacked test cycles the detector flagged. COORDINATED attacks count as current-sensor faults for this comparison."""),
+code("""from sklearn.tree import DecisionTreeClassifier, export_text
+PHYS = ["res_shift_mV", "res_shift_z", "res_slope_mV_per_min", "res_corr_current", "res_corr_charge", "v_std_ratio"]
+phys_target = tr.origin.replace({"COORDINATED": "SENSOR_CURRENT"})
+phys_tree = DecisionTreeClassifier(max_depth=3, class_weight="balanced", random_state=0).fit(tr[PHYS], phys_target)
+print(export_text(phys_tree, feature_names=PHYS, decimals=2))
+te["org_physical"] = phys_tree.predict(te[PHYS])
 stat = te.org_pred.replace({"COORDINATED": "SENSOR_CURRENT"})
 te["two_views_agree"] = stat == te.org_physical
 agree_alarm = te[te.alarm | (te.tampered == 0)]
-agreement = agree_alarm.groupby("origin").two_views_agree.mean().round(3)
+agreement = agree_alarm.groupby(agree_alarm.origin.replace({"COORDINATED": "SENSOR_CURRENT"})).two_views_agree.mean().round(3)
 print(f"Two-view agreement on clean cycles and alarmed attacks: {agree_alarm.two_views_agree.mean():.3f}")
-print(agreement.to_string())"""),
+print(agreement.to_string())
+both_right = (agree_alarm.two_views_agree & (stat.loc[agree_alarm.index] == agree_alarm.origin.replace({"COORDINATED": "SENSOR_CURRENT"}))).mean()
+print(f"Both views agree and are correct: {both_right:.3f}")"""),
 md("## 4. Which signals drive the decisions (permutation importance on test)"),
 code("""imp = permutation_importance(m4, te[FEATS], te.tampered, n_repeats=5, random_state=0, scoring="roc_auc")
 imp_df = pd.DataFrame({"feature": FEATS, "importance": imp.importances_mean}).sort_values("importance", ascending=False)

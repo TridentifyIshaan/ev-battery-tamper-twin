@@ -211,4 +211,33 @@ ORIGIN = {"clean": "NORMAL", "voltage_bias_mV": "SENSOR_VOLTAGE", "voltage_drift
           "current_offset_pct": "SENSOR_CURRENT", "coordinated_pct": "COORDINATED"}
 
 __all__ = ["ONSET", "ATTACKS", "ORIGIN", "apply_attack", "twin_score", "twin_features", "ARX", "limits_score", "evaluate_cell",
-           "threshold_at_fpr", "roc_auc"]
+           "threshold_at_fpr", "roc_auc", "multicycle_scores"]
+
+
+def multicycle_scores(scores: pd.DataFrame, ref_clean: pd.DataFrame, detector: str = "twin",
+                      n_cycles: int = 3, slack: float = 0.5) -> pd.DataFrame:
+    """Accumulate per-cycle evidence over ``n_cycles`` successive evaluation cycles.
+
+    A persistent attack corrupts the same sensor in every cycle. Each cycle's score is
+    standardized with the clean reference (median / MAD per dataset, from validation)
+    and summed by a one-sided CUSUM over sliding runs of ``n_cycles`` evaluation
+    cycles of the same cell; the run's score is the CUSUM maximum. Returns one row per
+    (cell, attack, magnitude, run start)."""
+    stats = {}
+    for ds, g in ref_clean.groupby("dataset"):
+        x = g[detector].to_numpy(float)
+        med = float(np.median(x))
+        stats[ds] = (med, max(1.4826 * float(np.median(np.abs(x - med))), 1e-6))
+    out = []
+    for (cell, ds, att, mag), g in scores.groupby(["cell", "dataset", "attack", "magnitude"]):
+        if ds not in stats:
+            continue
+        med, mad = stats[ds]
+        z = ((g.sort_values("cycle")[detector].to_numpy(float)) - med) / mad
+        for s0 in range(0, len(z) - n_cycles + 1):
+            acc = best = 0.0
+            for v in z[s0:s0 + n_cycles]:
+                acc = max(0.0, acc + v - slack)
+                best = max(best, acc)
+            out.append({"cell": cell, "dataset": ds, "attack": att, "magnitude": mag, "start": s0, "score": best})
+    return pd.DataFrame(out)

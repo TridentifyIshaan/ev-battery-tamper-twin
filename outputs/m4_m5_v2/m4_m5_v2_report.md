@@ -35,14 +35,13 @@ voltage_drift_mV   10.0             0.197           0.386
 voltage_freeze     1.0              1.000           1.000
 ```
 
-Two-view agreement (clean + alarmed): 0.295
+Two-view agreement (clean + alarmed): 0.929
 ```
 origin
 CAN_BUS_COMM      1.000
-COORDINATED       0.009
-NORMAL            0.705
-SENSOR_CURRENT    0.084
-SENSOR_VOLTAGE    0.209
+NORMAL            0.727
+SENSOR_CURRENT    0.959
+SENSOR_VOLTAGE    0.937
 ```
 
 ## Permutation importance (M4, test AUC)

@@ -8,7 +8,7 @@ md("""# M2 v2: SOH from Voltage-Aligned Partial Charge/Discharge Curves (real da
 
 **Data.** The real-data bundle exported by Notebook 12 from the Kaggle corpus: every cycle of the Tier V cells (Stanford, HUST, XJTU, Farasis) with its charge and discharge capacity-vs-voltage curve Q(V) on a fixed per-chemistry voltage grid. The cell split is Notebook 05's (206 train / 44 validation / 44 test cells, seed 42).
 
-**Label.** SOH = cycle discharge capacity / the cell's reference capacity (median of complete cycles 2–11).
+**Label.** SOH = cycle discharge capacity / the cell's reference capacity (median of complete cycles 2–11). Only cycles whose discharge reaches the dataset's deep-discharge voltage are labelled (partial discharges under-measure capacity); the limit comes from training cells.
 
 **Input.** A *partial* voltage window per dataset: grid points covered by ≥ 90 % of the training cells' complete cycles, with the outer 20 % trimmed at both ends so the window never reaches the charge-start or discharge cut-off voltage. Charge moved is measured from the window's first voltage, so the input never contains the cycle's full capacity (which is the label). Features: the relative Q(V) curve, its increments (incremental capacity), mean temperature and mean currents.
 
@@ -26,7 +26,7 @@ repo_root = repo_root if (repo_root / "src").is_dir() else repo_root.parent
 sys.path.insert(0, str(repo_root / "src"))
 from battery_loader.bundle import load_bundle
 from battery_loader.soh_curves import (label_cycles, choose_band, curve_features, regression_metrics,
-                                       bootstrap_ci, make_models, drop_constant)
+                                       bootstrap_ci, make_models, drop_constant, ica_features)
 import os
 BUNDLE = Path(os.environ.get("REAL_BUNDLE", repo_root / "outputs" / "real_bundle"))   # override only for dry runs
 OUT_DIR = Path(os.environ.get("REAL_OUT", repo_root / "outputs")) / "m2_v2"
@@ -57,7 +57,9 @@ sel = pd.DataFrame(selection)
 best = sel.loc[sel.groupby("dataset").val_rmse.idxmin()].set_index("dataset")
 print(sel.round(3).to_string(index=False))
 print("\\nSelected (lowest validation RMSE):", best.model.to_dict())"""),
-md("## 2. Held-out test cells (scored once)"),
+md("""## 2. Held-out test cells
+
+The test cells were first scored with an earlier version of this notebook (all complete cycles labelled, no seeds or ICA baseline). This version adds the full-discharge label rule, a published-style ICA baseline and repeated seeds; all three were decided on training/validation cells. Reported test numbers are from this version."""),
 code("""rows, preds = [], []
 for ds, rec in best.iterrows():
     model, band = fitted[(ds, rec.model)]
@@ -70,8 +72,18 @@ for ds, rec in best.iterrows():
     y = te.soh.to_numpy()
     r = regression_metrics(y, p)
     lo, hi = bootstrap_ci(y, p, te.cell.to_numpy(), "rmse")
+    # repeated seeds (gradient boosting uses a random internal early-stopping split)
+    seed_rmse = []
+    for seed in range(5):
+        ms = make_models(seed)[rec.model].fit(Xtr, tr.soh)
+        seed_rmse.append(regression_metrics(y, ms.predict(Xte))["rmse"])
+    # ICA baseline (dQ/dV peak height and position, charge moved), ridge regression, same windows and cells
+    Itr, Ite = drop_constant(ica_features(b, tr, band), ica_features(b, te, band))
+    ica = make_models()["Ridge (linear)"].fit(Itr, tr.soh)
+    r_ica = regression_metrics(y, ica.predict(Ite))
     rows.append({"dataset": ds, "model": rec.model, "test_cells": te.cell.nunique(), "test_cycles": len(te),
-                 "rmse": r["rmse"], "rmse_ci95": f"{lo:.2f}-{hi:.2f}", "mae": r["mae"], "r2": r["r2"]})
+                 "rmse": r["rmse"], "rmse_ci95": f"{lo:.2f}-{hi:.2f}", "rmse_5seeds": f"{np.mean(seed_rmse):.2f} ± {np.std(seed_rmse):.2f}",
+                 "mae": r["mae"], "r2": r["r2"], "ICA_baseline_rmse": r_ica["rmse"], "ICA_baseline_r2": r_ica["r2"]})
     preds.append(te.assign(soh_pred=p)[["cell", "dataset", "cycle", "soh", "soh_pred"]])
 test_df = pd.DataFrame(rows)
 pred_df = pd.concat(preds, ignore_index=True)

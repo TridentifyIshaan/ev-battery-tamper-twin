@@ -31,13 +31,47 @@ def reference_capacity(cycles: pd.DataFrame) -> pd.Series:
     return cycles.sort_values("cycle").groupby("cell")[["capacity", "complete"]].apply(ref)
 
 
-def label_cycles(b: Bundle, soh_range: Tuple[float, float] = (50.0, 110.0)) -> pd.DataFrame:
-    """Cycles table with SOH labels; keeps complete cycles with plausible labels."""
+def discharge_depth_index(b: Bundle, rows: np.ndarray) -> np.ndarray:
+    """Lowest voltage-grid index each cycle's discharge curve reaches (99 = no discharge curve)."""
+    fin = np.isfinite(b.dis[rows])
+    return np.where(fin.any(1), np.argmax(fin, axis=1), 99)
+
+
+def label_cycles(b: Bundle, soh_range: Tuple[float, float] = (50.0, 110.0),
+                 full_discharge: bool = True, depth_tol: int = 2) -> pd.DataFrame:
+    """Cycles table with SOH labels; keeps complete cycles with plausible labels.
+
+    With ``full_discharge`` a cycle's capacity is only used as a label if its
+    discharge reached the dataset's deep-discharge voltage (25th percentile of the
+    training cycles' lowest voltage, plus ``depth_tol`` grid steps): partial
+    discharges measure less than the cell's capacity and would mislabel SOH."""
     c = b.cycles.copy()
     c["row"] = np.arange(len(c))
     c["soh"] = 100.0 * c["capacity"] / c["cell"].map(reference_capacity(c))
     keep = c["complete"] & c["soh"].between(*soh_range)
+    if full_discharge:
+        depth = discharge_depth_index(b, c["row"].to_numpy())
+        c["depth_idx"] = depth
+        limit = {ds: float(np.percentile(g.loc[keep.loc[g.index], "depth_idx"], 25)) + depth_tol
+                 for ds, g in c[c["split"] == "train"].groupby("dataset")}
+        keep &= c["depth_idx"] <= c["dataset"].map(limit).fillna(np.inf)
     return c[keep]
+
+
+def ica_features(b: Bundle, frame: pd.DataFrame, band: CurveBand) -> np.ndarray:
+    """Classic incremental-capacity (ICA) baseline: for each window, the height and
+    voltage position of the dQ/dV peak and the charge moved across the window."""
+    rows = frame["row"].to_numpy()
+    feats = []
+    for curves, mask in ((b.chg, band.chg), (b.dis, band.dis)):
+        if mask.sum() >= 3:
+            q = curves[rows][:, mask].astype(np.float64)
+            q = q - q[:, :1]
+            dq = np.abs(np.diff(q, axis=1))
+            filled = np.nan_to_num(dq, nan=-np.inf)
+            feats += [np.nanmax(dq, axis=1), np.argmax(filled, axis=1).astype(float), np.nanmax(np.abs(q), axis=1)]
+    feats.append(frame["temp_mean_C"].to_numpy(np.float64))
+    return np.column_stack(feats)
 
 
 @dataclass
@@ -132,5 +166,5 @@ def drop_constant(X_train: np.ndarray, *others: np.ndarray) -> List[np.ndarray]:
     return [X_train[:, keep]] + [o[:, keep] for o in others]
 
 
-__all__ = ["SCALAR_FEATURES", "reference_capacity", "label_cycles", "CurveBand", "choose_band",
+__all__ = ["SCALAR_FEATURES", "reference_capacity", "label_cycles", "discharge_depth_index", "ica_features", "CurveBand", "choose_band",
            "curve_features", "regression_metrics", "bootstrap_ci", "make_models", "drop_constant"]

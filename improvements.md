@@ -26,10 +26,10 @@ The synthetic study (Notebooks 07–11) did not transfer to real cells: run on r
 
 | Component | Before (real-data check of the old design) | After (held-out test cells) |
 | :--- | :--- | :--- |
-| M2 SOH | 512-sample windows, R² 0.09–0.17 | Partial voltage-aligned curves: RMSE 1.15–1.43 %, R² 0.96–0.97 (Stanford, HUST, XJTU) |
+| M2 SOH | 512-sample windows, R² 0.09–0.17 | Partial voltage-aligned curves: RMSE 0.71–1.44 %, R² 0.97–0.98 (Stanford, HUST, XJTU); all test cells 1.55 %, R² 0.961; about half the error of an ICA baseline |
 | M1 | One generic ECM per chemistry; oracle flagged 75–100 % of clean windows | Per-cell twin learned from the cell's own cycles; open-loop voltage prediction from current |
-| M3 | SOH-discrepancy CUSUM | Robust twin-residual test. HUST: AUC 0.84 (15 mV bias), 0.97 (5 % current gain), 0.96 (5 % coordinated); Tier C false alarms 0–1.4 % |
-| M4/M5 | Random window splits (cell leakage) | Cell-grouped CV; M4 test AUC 0.92 at 2.3 % false alarms; M5 97 % on alarms |
+| M3 | SOH-discrepancy CUSUM | Robust twin-residual test. HUST: AUC 0.84 (15 mV bias), 0.97 (5 % current gain), 0.96 (5 % coordinated); over 5 cycles 76–86 % of 25 mV / 5 % attacks caught at ~1 % false alarms; Tier C false alarms 0–1.4 % |
+| M4/M5 | Random window splits (cell leakage) | Cell-grouped CV; M4 test AUC 0.92 at 2.3 % false alarms; M5 97 % on alarms; two-view agreement 92.9 % with learned physical rules |
 | M6 | Lost to interpolation | ≈5× better than interpolation on 15–30 min gaps |
 
 Data fixes made along the way: Stanford cells were silently dropped (missing optional column); per-cell SOH labels used an unset 2.0 Ah nominal; Stanford discharge curves are stored sorted by voltage; XJTU's per-step clock resets; Farasis charge pulses split cycles; class imbalance in M4/M5.
@@ -205,15 +205,17 @@ For LFP chemistries:
 | **P1** | **LFP Plateau Observability** | Pulse impedance $\|\Delta V / \Delta I\|$ + thermal check on the plateau. | **Done** in the single-window oracle. |
 | **P2** | **INT8 Model Quantization** | ONNX INT8 export of the TCN and Mamba SSM. | **Done** on the trained models: TCN 0.35 MB, +0.07 MAE points; Mamba gains nothing from INT8. |
 
-### 2.1 Remaining Work (after the real-data redesign)
+### 2.1 Remaining Work (future scope of the major project)
 
-1. **Farasis labels.** Without capacity or time channels, cycles and capacities are reconstructed from current; several test cells contain partial cycles counted as complete (SOH spikes), giving test RMSE 7.9 %. A stricter completeness test (e.g. full voltage swing between charge cut-off and discharge cut-off) should be fixed before Farasis results are claimed, and validated on training cells only.
-2. **XJTU twin.** The linear twin misses XJTU's end-of-discharge knee and constant-voltage phase (residual spikes to 600 mV), so small attacks are near chance; only voltage limits catch ≥ 25 mV biases. Candidate fixes: exclude the knee and CV phase from the residual test, or a non-linear OCV term near the cut-offs.
-3. **Small attacks at strict false-alarm rates.** On HUST, 25 mV biases and 5 % gain errors have AUC ≥ 0.96 but are caught in only 22–26 % of single cycles at 1 % false alarms. Accumulating evidence across consecutive cycles (multi-cycle CUSUM) is the natural next step.
-4. **Two-view agreement (29.5 %).** The physical rules (residual shift beyond a clean limit, split by correlation with current) are too coarse, especially for current-sensor faults (8 %). They should be learned from the twin's residual signatures on training cells.
-5. **No clock in Stanford and Farasis.** Both are used for SOH only; time-domain results cover HUST and XJTU (plus Tier C for false alarms).
-6. **Test-set size.** XJTU has 4 test cells and Farasis 6; confidence intervals are wide and reported.
+Done in the strengthening pass: multi-cycle detection, full-discharge labels (Farasis 7.9 → 3.1 % RMSE), an ICA baseline, repeated seeds, and learned physical rules for the two-view check (29.5 → 92.9 % agreement). Remaining:
+
+1. **XJTU twin.** The linear twin misses XJTU's end-of-discharge knee and constant-voltage phase (residual spikes to 600 mV), so small attacks are near chance on XJTU; only voltage limits catch ≥ 25 mV biases. Candidate fixes: exclude the knee and CV phase from the residual test, or a non-linear OCV term near the cut-offs.
+2. **Farasis.** Without capacity or time channels its cycles are reconstructed from current; test RMSE 3.1 % with a wide CI (1.1–8.8 %). A per-cell completeness test or the original cycle annotations would firm this up.
+3. **No clock in Stanford and Farasis.** Both are used for SOH only; time-domain results (detection, repair) cover HUST and XJTU, plus Tier C for false alarms.
+4. **Comparison with published detectors and SOH models** beyond the baselines here (ARX innovations, voltage limits, ICA), e.g. an EKF χ² detector and a published deep SOH model on the same split.
+5. **Test-set size.** XJTU has 4 test cells and Farasis 6; confidence intervals are reported and wide. Cross-dataset validation (train on one dataset, test on another) is a natural extension.
+6. **Pack-level checks** (Notebook 11) remain a simulation: no dataset contains pack recordings.
 
 ## 3. Conclusion
 
-The framework now stands on real data. M2 estimates SOH from partial voltage-aligned curves with 1.2–1.4 % RMSE (R² ≥ 0.96) on held-out cells of three datasets, and a leakage ablation shows it uses curve shape rather than the capacity endpoint. A per-cell physics twin gives M3 a millivolt-level residual that detects voltage, current and coordinated attacks on HUST with AUC up to 0.96–1.00 where standard baselines are at chance, with 0–1.4 % false alarms on genuine ageing, and lets M6 rebuild long voltage gaps about five times more accurately than interpolation. The open items in Section 2.1 — Farasis labels, the XJTU twin, small attacks at strict false-alarm rates and the physical rules of the two-view check — are stated with their measured size rather than hidden.
+The framework now stands on real data. M2 estimates SOH from partial voltage-aligned curves with 1.2–1.4 % RMSE (R² ≥ 0.96) on held-out cells of three datasets, and a leakage ablation shows it uses curve shape rather than the capacity endpoint. A per-cell physics twin gives M3 a millivolt-level residual that detects voltage, current and coordinated attacks on HUST with AUC up to 0.96–1.00 where standard baselines are at chance, with 0–1.4 % false alarms on genuine ageing, and lets M6 rebuild long voltage gaps about five times more accurately than interpolation. Multi-cycle accumulation raises detection of small persistent attacks on HUST to 76–86 % at about 1 % false alarms, and learned physical rules make the two diagnostic views agree on 92.9 % of cases. The open items in Section 2.1 (chiefly the XJTU twin and the clock-less datasets) are stated with their measured size as future scope.

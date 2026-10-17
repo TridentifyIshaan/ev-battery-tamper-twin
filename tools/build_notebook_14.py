@@ -123,6 +123,24 @@ print("False alarms on clean test cycles (target 1 %):")
 print(det[det.attack == "clean (false alarms)"][["dataset"] + [f"{d}_rate" for d in DETECTORS]].round(3).to_string(index=False))
 print("\\nDetection rate at the 1 %-false-alarm threshold and AUC (mean over datasets):")
 print(pooled.round(3).to_string(index=False))"""),
+md("""## 2b. Multi-cycle detection
+
+A persistent attack corrupts the same sensor in every cycle. Per-cycle twin scores are standardized against clean validation cycles (median/MAD per dataset) and accumulated with a one-sided CUSUM over runs of N successive evaluation cycles of the same cell. The threshold gives 1 % false alarms over N-cycle runs of clean validation data. Evaluation cycles are spread over each cell's life, so a run represents repeated observations of the same persistently attacked sensor."""),
+code("""from battery_loader.detect import multicycle_scores
+val.to_parquet(OUT_DIR / "m3_v2_val_scores.parquet", index=False)
+ref = val[val.attack == "clean"]
+mc_rows = []
+for N in (1, 3, 5):
+    mv, mt = multicycle_scores(val, ref, n_cycles=N), multicycle_scores(test, ref, n_cycles=N)
+    thr_n = {ds: threshold_at_fpr(g[g.attack == "clean"].score, 0.01) for ds, g in mv.groupby("dataset")}
+    for ds, g in mt.groupby("dataset"):
+        for (a, m), gg in g.groupby(["attack", "magnitude"]):
+            mc_rows.append({"dataset": ds, "attack": a, "magnitude": m, "N": N, "rate": float((gg.score > thr_n[ds]).mean())})
+mc = pd.DataFrame(mc_rows)
+mc.to_csv(OUT_DIR / "m3_v2_multicycle.csv", index=False)
+mc_table = mc.pivot_table(index=["attack", "magnitude"], columns=["dataset", "N"], values="rate").round(3)
+print("Share of N-cycle runs flagged on test cells (clean = false alarms; threshold 1 % on clean validation runs):")
+print(mc_table.to_string())"""),
 md("## 3. Tier C genuine ageing: false alarms on honest degradation"),
 code("""ctrl_cells = cells("control")
 if ctrl_cells:
@@ -174,6 +192,7 @@ code("""report = ["# M1 v2 / M3 v2: per-cell physics twin and attack detection (
           f"Bundle v{b.manifest['version']}; twin variant chosen on validation: {best_variant}; thresholds: 1 % false alarms on clean validation cycles.", "",
           "## False alarms on clean test cycles", "```", det[det.attack == "clean (false alarms)"].round(3).to_string(index=False), "```", "",
           "## Detection on test cells (mean over datasets)", "```", pooled.round(3).to_string(index=False), "```", "",
+          "## Multi-cycle detection (share of N-cycle test runs flagged)", "```", mc_table.to_string(), "```", "",
           "## Tier C genuine ageing false-alarm rate", "```", ctrl_fpr.round(3).to_string() if len(ctrl_fpr) else "n/a", "```"]
 (OUT_DIR / "m3_v2_report.md").write_text("\\n".join(report))
 print("✓ Report:", OUT_DIR / "m3_v2_report.md")"""),

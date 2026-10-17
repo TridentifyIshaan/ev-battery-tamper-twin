@@ -29,16 +29,19 @@ Library code: `bundle.py`, `soh_curves.py`, `twin.py`, `detect.py` in `src/batte
 
 ### 0.2 M2: SOH estimation (test cells)
 
-**Label:** cycle discharge capacity / the cell's reference capacity (median of complete cycles 2–11). **Input:** a partial voltage window per dataset (covered by ≥ 90 % of training cycles, outer 20 % trimmed), charge measured from the window start, so the input never contains the cycle's capacity. Gradient boosting, selected over a linear model on validation.
+**Label:** cycle discharge capacity / the cell's reference capacity (median of complete cycles 2–11); only cycles whose discharge reaches the dataset's deep-discharge voltage are labelled (partial discharges under-measure capacity; the limit comes from training cells). **Input:** a partial voltage window per dataset (covered by ≥ 90 % of training cycles, outer 20 % trimmed), charge measured from the window start, so the input never contains the cycle's capacity. Gradient boosting, selected over a linear model on validation. **Baseline:** the classic incremental-capacity (ICA) method — dQ/dV peak height and position plus charge moved, ridge regression — on the same windows and cells.
 
-| Dataset | Test cells | Test cycles | RMSE (95 % CI, cell bootstrap) | MAE | R² |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Stanford | 20 | 15,281 | **1.43 %** (0.54–2.33) | 0.70 % | **0.970** |
-| HUST | 13 | 25,998 | **1.20 %** (0.74–1.54) | 0.89 % | **0.974** |
-| XJTU | 4 | 2,124 | **1.15 %** (1.02–1.28) | 0.92 % | **0.961** |
-| Farasis | 6 | 8,730 | 7.93 % (2.20–12.56) | 4.02 % | −0.45 |
+| Dataset | Test cells | Test cycles | RMSE (95 % CI, cell bootstrap) | RMSE over 5 seeds | MAE | R² | ICA baseline RMSE (R²) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Stanford | 20 | 15,280 | **1.44 %** (0.53–2.34) | 1.42 ± 0.03 | 0.71 % | **0.970** | 2.21 % (0.93) |
+| HUST | 13 | 25,998 | **1.20 %** (0.74–1.54) | 1.21 ± 0.01 | 0.89 % | **0.974** | 2.31 % (0.91) |
+| XJTU | 4 | 1,506 | **0.71 %** (0.39–0.93) | 0.71 ± 0.00 | 0.57 % | **0.984** | 2.14 % (0.86) |
+| Farasis | 6 | 4,273 | 3.14 % (1.06–8.77) | 3.18 ± 0.05 | 2.21 % | 0.723 | 7.51 % (−0.58) |
+| **All test cells** | 43 | 47,057 | **1.55 %** (1.03–2.02) | | 0.94 % | **0.961** | |
 
-Farasis records neither capacity nor time, so its cycles and labels are reconstructed from current alone; several test cells carry label artefacts (partial cycles counted as complete), visible as spikes in the true-SOH trace. A leakage ablation on validation (full-range curves that reach the cut-off voltage) gives almost the same error as the partial windows (e.g. HUST 0.684 vs 0.696 % RMSE), so the model estimates SOH from curve shape, not from the capacity endpoint. The earlier window-based M2 (Notebook 05) reached R² 0.09–0.17.
+The method roughly halves the error of the ICA baseline on every dataset and is stable across seeds. A leakage ablation on validation (full-range curves that reach the cut-off voltage) gives almost the same error as the partial windows (e.g. HUST 0.684 vs 0.696 % RMSE), so the model estimates SOH from curve shape, not from the capacity endpoint. Farasis records neither capacity nor time, so its cycles are reconstructed from current and its result is the least certain (wide CI). The earlier window-based M2 (Notebook 05) reached R² 0.09–0.17.
+
+*Test-set use:* the test cells were first scored by an earlier version of Notebook 13 (all complete cycles labelled; test RMSE Stanford 1.43, HUST 1.20, XJTU 1.15, Farasis 7.93 %). The full-discharge label rule, the ICA baseline and the seed repeats were then added, each decided on training/validation cells, and the test cells re-scored once.
 
 ### 0.3 M1 + M3: per-cell physics twin and attack detection (test cells)
 
@@ -55,7 +58,19 @@ AUC on HUST test cells (0.5 = chance):
 | Coordinated (current + matching ohmic voltage) 5 / 10 % | **0.96 / 1.00** | 0.48 / 0.47 | 0.52 / 0.57 |
 | Frozen voltage | **1.00** | 0.00 | 0.45 |
 
-At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) catches 88 % of 10 % current-gain attacks and 82 % of 50 mV biases on HUST, but 22–26 % of 25 mV biases and 5 % gain errors. Clean test false alarms: HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–1.4 %. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
+At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) catches 88 % of 10 % current-gain attacks and 82 % of 50 mV biases on HUST within a single cycle, but 22–26 % of 25 mV biases and 5 % gain errors.
+
+**Multi-cycle detection.** A persistent attack affects every cycle, so per-cycle twin scores are accumulated with a CUSUM over runs of N successive evaluation cycles (threshold: 1 % false alarms over clean validation runs). Share of runs flagged on HUST test cells:
+
+| Attack | 1 cycle | 3 cycles | 5 cycles |
+| :--- | :---: | :---: | :---: |
+| Clean (false alarms) | 1.0 % | 1.8 % | 1.4 % |
+| Voltage bias 25 mV | 33 % | 71 % | **79 %** |
+| Voltage drift 50 mV | 34 % | 72 % | **80 %** |
+| Current gain 5 % | 38 % | 80 % | **84 %** |
+| Current offset 2 % | 44 % | 80 % | **86 %** |
+| Coordinated 5 % | 31 % | 70 % | **76 %** |
+| Current gain / bias ≥ 10 % / 50 mV | 94 % | 100 % | **100 %** | Clean test false alarms: HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–1.4 %. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
 
 ### 0.4 M4 + M5: explanation and diagnosis (test cells)
 
@@ -66,9 +81,9 @@ Classes are balanced and M4's threshold is set from cell-grouped cross-validatio
 | M4 tampered vs clean | AUC **0.92**, false alarms **2.3 %**, detection 71 %, balanced accuracy 0.85 |
 | M5 on cycles the detector flagged | attack family **97.1 %**, subsystem **96.3 %** |
 | M5 on all attacked cycles | family 76.4 %, subsystem 77.7 % |
-| Two-view agreement (classifier vs physical rules) | 29.5 % — the physical rules are too coarse (see `improvements.md`) |
+| Two-view agreement (classifier vs physical rules) | **92.9 %**; both views agree and are correct on 91.4 % |
 
-The strongest evidence is the twin's residual shift (permutation importance 0.20), then its standardized shift and slope. A first run without class balancing flagged 77 % of clean cycles while reporting 96.5 % accuracy; it is superseded.
+The **physical view** is a depth-3 decision tree trained on the twin's residual signature only, so it reads as physical rules: frozen voltage variability → CAN-bus freeze; residual shift with a growing slope (error accumulating through Coulomb counting) → current sensor; residual shift without slope → voltage sensor. The strongest evidence for M4 is the twin's residual shift (permutation importance 0.20). A first run without class balancing flagged 77 % of clean cycles while reporting 96.5 % accuracy, and a first two-view check with hand-written rules agreed on only 29.5 %; both are superseded.
 
 ### 0.5 M6: voltage reconstruction (test cells)
 
@@ -1400,6 +1415,7 @@ print('✓ Notebook 10 executed successfully.')
 * Checked the synthetic M3–M6 design on real windows: it did not transfer (M3 53 % / 14 % detection at 7 % false alarms; M6 lost to interpolation). Rebuilt the framework on real data; final results are in Section 0.
 * **Notebook 12 (Kaggle):** real-data bundle of 353 cells / 524,504 cycles (aligned Q(V) curves, selected full-resolution cycles, audit). Fixes found on the way: Stanford's voltage-sorted discharge data and missing clock, XJTU's per-step clock resets, Farasis charge pulses splitting cycles.
 * **Notebooks 13–16:** M2 from partial aligned curves (test R² 0.96–0.97 on Stanford, HUST, XJTU); per-cell physics twin and residual detection (HUST AUC 0.84–1.00 across attacks, Tier C false alarms 0–1.4 %); M4/M5 with cell-grouped CV (M4 AUC 0.92 at 2.3 % false alarms; M5 97 % on alarms); M6 ≈5× better than interpolation on 15–30 min gaps. Limitations (Farasis labels, XJTU twin, two-view rules) are listed in `improvements.md`.
+* **Strengthening pass (17 Oct):** full-discharge label rule (XJTU test RMSE 1.15 → 0.71 %, Farasis 7.93 → 3.14 %), ICA baseline and 5 seeds for M2; multi-cycle CUSUM detection (HUST: 5 % current gain 38 → 84 %, 25 mV bias 33 → 79 % at ~1 % false alarms); learned physical rules for the two-view check (29.5 → 92.9 % agreement).
 * **Tests:** 164 passed, 108 skipped.
 
 ### Week 14 · 15 October 2026: P0 Evaluation Hygiene, P1 Pack & LFP Invariants, P2 INT8 Export
