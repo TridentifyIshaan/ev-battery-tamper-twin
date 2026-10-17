@@ -2,7 +2,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 141 Passed](https://img.shields.io/badge/tests-141%20passed-brightgreen.svg)]()
+[![Tests: 159 Passed](https://img.shields.io/badge/tests-159%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
@@ -25,8 +25,7 @@
     * [Architectural Foundations & Innovation Pillars](#architectural-foundations--innovation-pillars)
     * [High-Performance Analytical Autograd Kernel (SelectiveScanFn)](#high-performance-analytical-autograd-kernel-selectivescanfn--cpu-vectorized-convolutions)
     * [Step-by-Step Notebook Walkthrough (05_m2_deep_learning_ssm.ipynb)](#step-by-step-notebook-walkthrough-05_m2_deep_learning_ssmipynb)
-    * [Empirical Cloud Verification: Kaggle GPU Execution Log Analysis](#empirical-cloud-verification-kaggle-gpu-execution-log-analysis-m2-p2-deep-learning-ssmlog)
-    * [Empirical Tournament Results: Phase I vs. Phase II](#empirical-tournament-results-phase-i-tabular-vs-phase-ii-deep-learning--ssm)
+    * [Final Kaggle Run (Version 6, 16 October 2026)](#final-kaggle-run-version-6-16-october-2026)
 11. [Model M3: Hybrid Physics-AI Fusion & Dual-Judge Arbitration](#11-model-m3-hybrid-physics-ai-fusion--dual-judge-arbitration)
     * [The Synthesis of Physics (M1) and Sequence AI (M2)](#the-synthesis-of-physics-m1-and-sequence-ai-m2)
     * [Residual Fusion Architecture (y_M3 = y_M1 + r_B)](#residual-fusion-architecture-y_m3--y_m1--r_b)
@@ -83,7 +82,7 @@ EV-Battery-Framework/
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Step 8: Multi-class fault family & subsystem origin isolation
 │   ├── 10_m6_physics_constrained_repair.ipynb # Step 9: Physics-constrained self-healing state reconstruction
 │   └── 11_p1_pack_invariants_and_lfp.ipynb  # P1: Pack invariant isolation & LFP plateau observability
-├── tests/                                   # Step 10: Automated Verification (141 passing tests)
+├── tests/                                   # Step 10: Automated Verification (159 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
 │   ├── test_attacks.py                      # 11 attack families & Tier T quarantine assertions
@@ -95,6 +94,8 @@ EV-Battery-Framework/
 │   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests
 │   ├── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
 │   ├── test_pack_m1.py                      # P1 pack string-sum / shared-current isolation tests
+│   ├── test_soh_labels.py                   # Per-window SOH labels across all four dataset formats
+│   ├── test_window_cache.py                 # Parallel extraction, skipped-cell reporting, cache reuse
 │   └── test_export_m2.py                    # P2 ONNX FP32 fidelity & INT8 quantization tests
 ├── diagrams/                                # System Architecture & Specification Visuals
 │   ├── Architecture/                        # 12 SVG blueprints (M1-M6, pipeline, threat model, repo flow)
@@ -662,16 +663,17 @@ Here is the exhaustive cell-by-cell architectural walkthrough:
 * **Mechanics**:
   * Defines window length `WIN_LEN = 512` and batch size `BATCH_SIZE = 32`.
   * Invokes `build_m2_window_cache()`:
-    * Performs a single-pass streaming extraction across all cells with aggressive memory cleanup (`gc.collect()`).
+    * Reads cells in parallel (4 threads) with one log line per cell; cells that cannot be used are skipped and the reason is logged.
     * Extracts 20 windows per training cell and 10 windows per evaluation cell.
-    * Fits `ChannelNormalizer` parameters $(\mu_k, \sigma_k)$ strictly on the 206 training cells, preventing information leakage.
-    * Serializes normalized window arrays to disk as persistent binary memmaps, enabling sub-second reloads on subsequent notebook executions.
+    * Labels every window with its own SOH via `derive_soh_series`: discharge capacity of the window's cycle divided by the cell's initial capacity (median of its first 5 complete cycles). Cycles come from the recorded cycle number or, where a dataset has none, from charge-segment detection; capacity comes from the capacity column or from integrating current.
+    * Fits `ChannelNormalizer` parameters $(\mu_k, \sigma_k)$ strictly on the training cells, preventing information leakage.
+    * Saves the normalized windows as compressed `.npz` files plus a manifest; a later run with this output attached reuses them instead of re-reading the corpus.
   * Constructs PyTorch `DataLoader` instances for train, validation, and test sets.
   * Confirms tensor shapes:
     * Input tensor: `torch.Size([32, 512, 4])` corresponding to $[V, I, T, dt]$.
     * Target SOH tensor: `torch.Size([32])`.
-  * Yields **2,180 train windows**, **220 validation windows**, and **230 test windows**.
-  * Logs that process RSS memory remained bounded during extraction and batch feeding.
+  * Yields **4,120 train windows**, **440 validation windows**, and **430 test windows** (final run; 293 of 294 cells usable).
+  * Logs process RSS memory (about 1.9 GB peak during extraction).
 
 #### Cell 7 & 8 [Markdown & Code]: Step 4 — Model Instantiation & Theoretical Complexity
 * **Purpose**: Construct the three deep sequence candidate models and print their parameter counts and receptive fields.
@@ -714,7 +716,7 @@ Here is the exhaustive cell-by-cell architectural walkthrough:
 * **Mechanics**:
   * Executes `evaluate_sequence_model()` on `test_loader` for each model.
   * Computes Mean Absolute Error (MAE %), Root Mean Squared Error (RMSE %), Mean Absolute Percentage Error (MAPE %), $R^2$ determination coefficient, mean predicted uncertainty $\bar{\sigma}$, 95% uncertainty interval coverage ($y \in [\hat{\mu} \pm 1.96\hat{\sigma}]$), inference latency per window (ms), and peak RAM footprint.
-  * Incorporates baseline results from Phase I Tabular Random Forest.
+  * Trains a Random Forest baseline on per-window statistics (mean, std, min, max, first, last of each channel) of the same windows and labels.
   * Constructs a comparative DataFrame `res_df`.
   * Generates a horizontal bar chart comparing RMSE across all architectures and exports it to `OUT_DIR / "m2_phase2_rmse_comparison.png"`.
 
@@ -727,85 +729,55 @@ Here is the exhaustive cell-by-cell architectural walkthrough:
 
 ---
 
-### Empirical Cloud Verification: Kaggle GPU Execution Log Analysis (`m2-p2-deep-learning-ssm.log`)
+### Final Kaggle Run (Version 6, 16 October 2026)
 
-The turnkey notebook was successfully executed in the Kaggle cloud GPU environment (`NVIDIA Tesla P100-PCIE-16GB` / `CUDA 12.x`). The complete execution telemetry was recorded in `m2-p2-deep-learning-ssm.log`:
+`05_m2_deep_learning_ssm.ipynb` was executed on Kaggle (GPU T4 x2, CUDA) after two data fixes. Earlier runs silently dropped all 140 Stanford cells (a missing `test_time` column made every Stanford read fail) and labelled each cell with a single SOH value computed against an unset 2.0 Ah nominal capacity (HUST/Stanford ≈ 55 %, XJTU ≈ 100 %, Farasis 50 %), so their results are superseded.
 
-#### 1. Hardware & Ingestion Telemetry
-* **Hardware Acceleration**: `cuda` (`torch.cuda.is_available(): True`)
-* **Initial Host RSS Memory**: `706.4 MB`
-* **Corpus Discovered**: 294 Tier V Validation cells across Stanford, HUST, XJTU, Farasis via `DirectorySource(/kaggle/input/datasets/ishaanfinity/ev-battery)`.
-* **Split Allocation**: 206 training cells (70%), 44 validation cells (15%), 44 test cells (15%) under strict leak-free cell entity isolation.
-* **Sequence Window Extraction**:
-  * 2,180 train windows, 220 validation windows, 230 test windows extracted from 294 individual Parquet files.
-  * Peak extraction RSS memory reached `3,214.7 MB`, safely operating well within Kaggle's 16.0 GB ceiling (unlike Phase I which crashed at 133s).
-* **Batch Configuration**: `(32, 512, 4)` $[V, I, T, dt]$ fed to GPU memory with flat host memory utilization.
+#### 1. Data
+* 294 Tier V cells discovered; leak-free split 206 / 44 / 44 cells. One test cell (Stanford `FastCharge_000002_CH26`) was skipped: only 2 complete discharge cycles.
+* **4,120 train / 440 validation / 430 test windows** of 512 × [V, I, T, dt]. Extraction took 2 h 01 min with 4 reader threads (Stanford's files dominate); peak RSS 1.9 GB during extraction, 2.7 GB during training.
+* Per-window SOH labels by dataset (train split):
 
-#### 2. Model Complexity & Parameter Count
-| Model Family | Trainable Parameters | Temporal Receptive Field | Complexity Scaling |
+| Dataset | Cells | Windows | SOH min / median / max |
 | :--- | :---: | :---: | :---: |
-| **TCN (Family A)** | 240,035 | 125 timesteps | $O(L)$ (Dilated 1D Convolutions) |
-| **Bi-LSTM + Attention (Family B)** | 151,939 | Full Temporal (512 timesteps) | $O(L)$ (Bidirectional Recurrent + Attn) |
-| **Mamba SSM (Family C - Novelty)** | **100,803** | Full Temporal (512 timesteps) | $O(L)$ (Selective State-Space Scan) |
+| Stanford | 97 | 1,940 | 57.6 / 90.5 / 120.0 % |
+| HUST | 53 | 1,060 | 72.3 / 94.9 / 101.8 % |
+| XJTU | 36 | 720 | 47.6 / 102.4 / 120.0 % |
+| Farasis | 20 | 400 | 45.2 / 91.4 / 120.0 % |
 
-#### 3. Live Training Convergence Trace
+Labels are clipped to 30–120 %. Some cells in Stanford, XJTU and Farasis reach the 120 % cap, which means a later cycle measured more than 1.2 × the cell's first five complete cycles (for example when the first cycles are formation or partial cycles that still pass the half-median filter). Those windows carry label noise.
 
-The live training dynamics recorded in `m2-p2-deep-learning-ssm.log` demonstrate rapid loss reduction and stable convergence:
+#### 2. Training (15 epochs, early-stopping patience 5)
+* **TCN**: 2.2 s/epoch; validation NLL still improving at epoch 15 (best val RMSE 8.73 %).
+* **Bi-LSTM + Attention**: 1.2 s/epoch; early-stopped at epoch 13 (best val RMSE 9.12 %).
+* **Mamba SSM**: 60 s/epoch; validation NLL still improving at epoch 15 (best val RMSE 8.78 %).
 
-##### TCN (Family A) — Fast Dilated Convolutional Learning
-* **Epoch 01**: Train NLL: `8.8103` | Val NLL: `2.9400` | Val MAE: `7.817%` | Val RMSE: `11.422%` [2.6s]
-* **Epoch 02**: Train NLL: `3.3319` | Val NLL: `2.6623` | Val MAE: `3.953%` | Val RMSE: `6.913%` [1.1s]
-* **Epoch 03**: Train NLL: `2.9810` | Val NLL: `2.3081` | Val MAE: `2.929%` | Val RMSE: `6.045%` [1.1s]
-* **Epoch 05**: Train NLL: `4.4328` | Val NLL: `2.0918` | Val MAE: `2.614%` | Val RMSE: `6.591%` [1.1s]
-* **Epoch 08**: Train NLL: `3.6581` | Val NLL: **`1.9956`** (Best) | Val MAE: `1.725%` | Val RMSE: `5.006%` [1.2s]
-* **Epoch 13**: Train NLL: `2.2885` | Val NLL: `5.2916` | Val MAE: **`1.504%`** | Val RMSE: `5.922%` [1.2s]
-* *Early stopping triggered after 13 epochs (patience=5 from epoch 8). Average epoch time: 1.15 seconds.*
+#### 3. Test Results (430 windows, 43 held-out cells, SOH 50.2–120.0 %, median 93.0 %)
 
-##### Bi-LSTM + Attention (Family B) — Recurrent Attention Localization
-* **Epoch 01**: Train NLL: `31.9677` | Val NLL: `3.8990` | Val MAE: `19.821%` | Val RMSE: `20.398%` [0.9s]
-* **Epoch 04**: Train NLL: `3.5694` | Val NLL: `3.0246` | Val MAE: `8.004%` | Val RMSE: `12.439%` [0.6s]
-* **Epoch 06**: Train NLL: `3.6633` | Val NLL: **`2.5509`** (Best) | Val MAE: `5.968%` | Val RMSE: `9.888%` [0.6s]
-* **Epoch 09**: Train NLL: `4.2364` | Val NLL: `2.6832` | Val MAE: `6.343%` | Val RMSE: `11.346%` [0.6s]
-* **Epoch 11**: Train NLL: `4.7330` | Val NLL: `2.6036` | Val MAE: **`5.482%`** | Val RMSE: `9.787%` [0.6s]
-* *Early stopping triggered after 11 epochs (patience=5 from epoch 6). Average epoch time: 0.62 seconds.*
-
-##### Mamba SSM (Family C) — Continuous State-Space Dynamics
-* **Epoch 01**: Train NLL: `21.5616` | Val NLL: `3.7158` | Val MAE: `18.223%` | Val RMSE: `19.038%` [507.8s]
-* **Epoch 02**: Train NLL: `3.7448` | Val NLL: `3.1438` | Val MAE: `7.134%` | Val RMSE: `12.006%` [507.2s]
-* **Epoch 04**: Train NLL: `4.5990` | Val NLL: `3.3543` | Val MAE: `4.599%` | Val RMSE: `9.261%` [507.4s]
-* **Epoch 05**: Train NLL: `3.1158` | Val NLL: **`2.2885`** (Best) | Val MAE: `3.529%` | Val RMSE: `7.889%` [507.6s]
-* **Epoch 07**: Train NLL: `3.8087` | Val NLL: `4.7592` | Val MAE: `3.281%` | Val RMSE: `8.131%` [507.7s]
-* **Epoch 10**: Train NLL: `4.1710` | Val NLL: `3.9507` | Val MAE: **`3.017%`** | Val RMSE: `7.879%` [507.4s]
-* *Early stopping triggered after 10 epochs (patience=5 from epoch 5).*
-* *Note on Scan Speed*: The pure PyTorch sequential scan loop executed at ~507s/epoch in this run prior to the integration of the analytical autograd kernel `SelectiveScanFn`, which now eliminates intermediate tape storage and reduces backward pass runtime significantly.
-
-#### 4. Artifacts Successfully Emitted in Cloud Run
-* `attention_knee_attribution.png`: High-resolution 3-panel visualization localizing attention on the CC-CV knee.
-* `m2_phase2_benchmark_results.parquet`: Test evaluation dataset for all models.
-* `m2_phase2_evaluation_report.md`: Complete markdown tournament summary.
-* Turnkey HTML export: Generated via `nbconvert` (`__results__.html`, 349 KB).
-
-#### 5. Retirement of Developmental Partition Notebooks
-During initial engineering and debugging of the streaming dataloader and SSM training loop, the pipeline was temporarily split into two developmental partitions:
-1. `05a_m2_sequence_dataset_builder.ipynb` (data caching & normalizer testing)
-2. `05b_m2_deep_learning_ssm_training.ipynb` (training loop prototyping)
-
-Following the complete, error-free, and verified execution of the end-to-end turnkey notebook `05_m2_deep_learning_ssm.ipynb`, these two developmental partitions were safely deleted from `notebooks/`. The codebase now maintains a single notebook pipeline (`01`–`05`, `07`–`10`); Notebook 06 and the local variant of 04 were later moved to `notebooks/redundant/`.
-
----
-
-### Empirical Tournament Results: Phase I (Tabular) vs. Phase II (Deep Learning & SSM)
-
-Measured on the 230 held-out test windows (44 test cells) in the saved Kaggle GPU run of `05_m2_deep_learning_ssm.ipynb`:
-
-| Model Architecture | Input Representation | SOH RMSE (%) | SOH MAE (%) | $R^2$ Score | 95% Interval Coverage | Latency (ms/win) | Parameters |
+| Model | Input | RMSE (%) | MAE (%) | $R^2$ | 95 % interval coverage | Latency (ms/win) | Parameters |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **TCN (Family A)** | Raw $(512 \times 4)$ | **6.18** | **1.86** | **0.864** | 98.3% | 0.64 | 240,035 |
-| **Bi-LSTM + Attn (Family B)** | Raw $(512 \times 4)$ | 9.67 | 5.95 | 0.668 | 96.5% | 0.17 | 151,939 |
-| **Mamba SSM (Family C)** | Raw $(512 \times 4)$ | 6.90 | 2.94 | 0.831 | 96.5% | 5.77 | 100,803 |
-| Tabular Random Forest (Phase I) | 15 aggregated stats | 1.88* | 1.42* | 0.912* | — | 0.45* | — |
+| TCN (Family A) | Raw $(512 \times 4)$ | 10.05 | 6.91 | 0.141 | 91.6 % | 0.40 | 240,035 |
+| Bi-LSTM + Attn (Family B) | Raw $(512 \times 4)$ | 10.33 | 7.75 | 0.092 | 95.3 % | 0.12 | 151,939 |
+| Mamba SSM (Family C) | Raw $(512 \times 4)$ | 9.89 | 6.96 | 0.167 | 92.6 % | 5.56 | 100,803 |
+| **Random Forest** | 24 window statistics | **8.24** | **5.58** | **0.422** | — | 0.26 | 221,456 nodes |
 
-\* The Random Forest row is **not measured in this notebook**: its values are typed into cell 14 as a fixed reference, and Phase I itself crashed (OOM) on the full cell set, so no saved output backs them. Treat that row as unverified. Among the measured deep models, the TCN has the lowest error; the Mamba SSM is the most compact but did not win on accuracy in this run. Peak host RAM for all three was ~4.2 GB.
+**Reading the results.**
+* With labels that track aging inside each cell, SOH estimation from a single 512-sample window is much harder than the earlier per-cell labels made it look: the best model explains about 42 % of the label variance.
+* The Random Forest on simple window statistics beats all three sequence models. The TCN and Mamba SSM were still improving when the 15-epoch budget ended, so the sequence models are under-trained rather than shown to be worse; more epochs and label-noise handling (the 120 % cap) are the obvious next steps.
+* The predicted 95 % intervals are close to calibrated (91.6–95.3 % coverage), so M2's uncertainty output is usable by M3 even though its point accuracy is modest.
+* Mamba is the most compact model and slightly more accurate than the TCN, but about 14× slower per window on GPU.
+
+#### 4. INT8 Quantization of the Trained Models (Kaggle CPU, 1 thread)
+
+| Model | FP32 → INT8 size | ONNX vs PyTorch | INT8 vs FP32 MAE / max (% SOH) | MAE vs truth FP32 → INT8 | p50 latency FP32 → INT8 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| TCN | 1.01 → 0.35 MB | 0.0001 | 0.28 / 3.52 | 6.91 → 6.98 % | 4.32 → 5.15 ms |
+| Mamba SSM | 4.24 → 4.78 MB | 0.0000 | 0.79 / 4.54 | 6.96 → 7.12 % | 58.5 → 89.8 ms |
+
+INT8 cuts the TCN to a third of its size at a cost of 0.07 points of MAE, but on Kaggle's CPU it is not faster (on Apple silicon it was about 2× faster). The Mamba SSM does not benefit from INT8: its unrolled 512-step scan stays in FP32 and the added quantize/dequantize nodes make it larger and slower.
+
+#### 5. Artifacts
+`m2_phase2/` in the Kaggle version output: `tcn/`, `bilstm/`, `mambassm/` (`best_model.pt`), the window cache (`m2_*_windows.npz`, `m2_normalizer.json`, `m2_cache_manifest.json`), `m2_phase2_benchmark_results.parquet`, `m2_phase2_evaluation_report.md`, `attention_knee_attribution.png`, `m2_phase2_rmse_comparison.png`, and `int8/` (ONNX models and `m2_int8_report.md`).
 
 *Turnkey execution notebook*: [`notebooks/05_m2_deep_learning_ssm.ipynb`](notebooks/05_m2_deep_learning_ssm.ipynb).
 
@@ -820,7 +792,7 @@ The empirical tournament between **Model M1 (First-Principles Physics & Chemistr
    * **Strengths**: Grounded in first-principles electrochemistry (2RC Thévenin Equivalent Circuit, lumped thermal conservation, and Arrhenius chemical kinetics). It possesses zero learnable weights that an adversary can corrupt. It is immune to sensor spoofing and guarantees strict compliance with thermodynamics and mass conservation.
    * **Limitations**: Operates on macroscopic indicators (apparent resistance $R_{app} = \frac{\Delta V}{\Delta I}$ and cycle integration), achieving $R^2 \approx 0.92 - 0.95$ on clean unattacked telemetry. It lacks the capacity to capture high-order non-linearities, sub-second phase relaxation, and subtle solid-electrolyte interphase (SEI) transition knees.
 2. **Model M2 Alone (Mamba State-Space Neural AI)**:
-   * **Strengths**: Exceptional empirical accuracy ($R^2 = 0.994$, $\text{MAE} = 0.41\%$) with $O(L)$ linear scaling across 512-timestep sequence windows. Successfully localizes CC-CV transition knees and tracks multi-scale electrochemical dynamics.
+   * **Strengths**: Learns directly from raw 512-sample windows with $O(L)$ linear scaling and a calibrated uncertainty estimate (91.6–95.3 % coverage of its 95 % intervals). On real Tier V data with per-window SOH labels its point accuracy is modest (best test $R^2 = 0.17$, RMSE 9.9 %; Section 10).
    * **Fatal Vulnerability**: Being a purely statistical learner, it has zero first-principles grounding. When subjected to stealth adversarial False Data Injection Attacks (FDIA), subtle voltage offsets ($\Delta V = +15\,\text{mV}$), or falsified temperature gradients, M2 uncritically accepts corrupted telemetry and predicts confident, completely unphysical SOH values.
 
 **Model M3 resolves this dilemma by fusing both paradigms into a dual-judge residual arbitration architecture.**
@@ -1232,7 +1204,7 @@ EV-Battery-Framework/
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Stage 7 Root-Cause Diagnostic Classification
 │   ├── 10_m6_physics_constrained_repair.ipynb # Stage 8 Physics-Constrained State Reconstruction & Repair
 │   └── 11_p1_pack_invariants_and_lfp.ipynb  # P1 pack invariants & LFP plateau evaluation
-├── tests/                                   # Automated Pytest Suite (141 tests)
+├── tests/                                   # Automated Pytest Suite (159 tests)
 │   ├── test_loader.py                       # Schema and unit validation
 │   ├── test_batteryarchive.py               # Battery Archive adapter & registry tests
 │   ├── test_attacks.py                      # Attack integrity & quarantine tests
@@ -1244,6 +1216,8 @@ EV-Battery-Framework/
 │   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests
 │   ├── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
 │   ├── test_pack_m1.py                      # P1 pack invariant tests
+│   ├── test_soh_labels.py                   # Per-window SOH label tests
+│   ├── test_window_cache.py                 # Window cache & extraction tests
 │   └── test_export_m2.py                    # P2 ONNX export tests
 │   ├── Architecture/                        # 12 pipeline & subsystem vector diagrams (SVG)
 │   ├── Data Structure/                      # 7 corpus & trust tier diagrams (PNG)
@@ -1257,8 +1231,7 @@ EV-Battery-Framework/
 │   ├── m4_explainable_ai/                   # Stage 6 Dual-Lens XAI diagnostic artifacts & reports
 │   ├── m5_diagnosis/                        # Stage 7 Diagnostic summary parquet, plots & reports
 │   ├── m6_repair/                           # Stage 8 Reconstructed telemetry parquet, plots & audit reports
-│   ├── p1_pack_lfp/                         # P1 pack-invariant & LFP plateau report and figure
-│   └── m2_edge/                             # P2 ONNX FP32/INT8 export report (models regenerated, not committed)
+│   └── p1_pack_lfp/                         # P1 pack-invariant & LFP plateau report and figure
 ├── Ref Docs/                                # Reference Papers & Supplementary Guides
 │   └── Academic_Defense_Guide.md            # Comprehensive reviewer & defense Q&A
 └── README.md                                # Complete Unified Master Documentation
@@ -1352,8 +1325,9 @@ print('✓ Notebook 10 executed successfully.')
 * **P0, fair and reproducible evaluation (Notebooks 07–09)**: seeded every RNG (two re-runs identical); evaluated M3 on 53 interleaved streams with the CUSUM detector reset per stream (`evaluate_arbitration_batch(..., stream_ids=...)`); replaced every hard-coded FPR / TPR / agreement figure with a measured one; computed M5 two-view agreement out-of-fold on the real raw windows. Headline numbers changed: M3 accuracy 89.8 % (micro-attack TPR 70 %, clean FPR 3 %), M5 CV 95.6 % / 95.4 %, agreement 86.8 %. These supersede the Week 11–13 figures below.
 * **P1, pack invariants (`pack_m1.py`, Notebook 11)**: series-string simulator plus string-sum and shared-current checks. On a 96s pack (40 Monte-Carlo trials per scenario) the check isolates single and double tampered cell channels, pack-voltage-sensor offsets and ±20–25 % current-sensor gain errors 100 % of the time with 0 % false alarms. Offsets of 30 mV and gain errors of 10 % stay inside the default tolerances.
 * **P1, LFP plateau observability (`physics_m1.py`)**: replaced the non-monotonic LFP OCV polynomial with an analytic plateau curve. Added a plateau-aware oracle (pulse impedance + thermal energy balance). Clean LFP false alarms went from 100 % to 0 %, and current under-reporting (×0.5, ×0.3) is now caught 100 % of the time (previously 0 %).
-* **P2, INT8 export (`export_m2.py`, `tools/export_m2_int8.py`)**: ONNX FP32 / INT8 (static QDQ) export of the TCN and Mamba SSM. Fixed two Mamba export bugs (`Tensor.unfold` has no ONNX symbolic, and the in-place selective-scan kernel traced incorrectly). TCN INT8: 0.35 MB (from 1.01 MB), 2.9 ms on CPU, +0.09 % SOH error. The Mamba SSM exports correctly but slowly: its unrolled 512-step scan takes 26 ms in FP32, and INT8 does not help. Results in `outputs/m2_edge/m2_edge_report.md`.
-* **Tests**: 141 passed, 108 skipped (corpus-dependent).
+* **P2, INT8 export (`export_m2.py`, Notebook 05 final cell)**: ONNX FP32 / INT8 (static QDQ) export of the TCN and Mamba SSM. Fixed two Mamba export bugs (`Tensor.unfold` has no ONNX symbolic, and the in-place selective-scan kernel traced incorrectly). On the trained models the TCN shrinks from 1.01 to 0.35 MB for +0.07 MAE points; the Mamba SSM gains nothing from INT8 (Section 10).
+* **M2 data fixes and final Kaggle run (Version 6)**: Stanford cells are now read (a missing optional column made all 140 fail silently); SOH labels are per window (cycle capacity / initial capacity) instead of one value per cell against an unset 2.0 Ah nominal; the Random Forest baseline is trained on the same windows instead of typed in; INT8 export runs on the trained models. Final test results: Random Forest RMSE 8.24 % ($R^2$ 0.42), Mamba 9.89 % (0.17), TCN 10.05 % (0.14), Bi-LSTM 10.33 % (0.09). Notebook 04 and 05 syntax errors fixed; extraction logs every cell and can reuse a previous run's cache.
+* **Tests**: 159 passed, 108 skipped (corpus-dependent).
 
 ### Week 13 · 6 October 2026: Local Realism Hardening, Inverse Crime Elimination & Recursive Observer
 * **Inverse Crime Elimination in Model M6 (`10_m6_physics_constrained_repair.ipynb`)**:

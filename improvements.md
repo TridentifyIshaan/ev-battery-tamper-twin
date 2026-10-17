@@ -9,13 +9,14 @@
 
 This document provides a forward-looking engineering critique and architectural roadmap for the **EV-Battery-Framework**. The goal is to guide the continued transition of the framework from an advanced cyber-physical research prototype into an automotive-grade, production-deployable platform for Battery Management Systems (BMS).
 
-### Verification Status (re-checked 15 October 2026)
+### Verification Status (re-checked 17 October 2026)
 
 | Item | How it was checked | Result |
 | :--- | :--- | :--- |
-| Test suite | `PYTHONPATH=src pytest tests/` | 141 passed, 108 skipped (all skips need the 44 GB corpus) |
+| Test suite | `PYTHONPATH=src pytest tests/` | 159 passed, 108 skipped (all skips need the 44 GB corpus) |
 | Notebooks 07–11 | Re-executed end-to-end locally (Python 3.14, torch 2.14, Apple MPS) | All ran without error. Notebook 07 is now seeded, and two consecutive runs gave identical output |
-| Notebooks 01–05 | Not re-executed | Need the 44 GB Kaggle corpus, a Kaggle `github_token` secret, and (for 05) a CUDA GPU. Saved outputs only |
+| Notebook 05 | Executed on Kaggle (GPU T4 x2), Version 6, 16 October 2026 | Ran end to end on the full corpus with the data fixes below; saved outputs are in the notebook |
+| Notebooks 01–04 | Not re-executed (saved outputs) | Need the 44 GB Kaggle corpus; none of the code they use changed. Every code cell in every notebook parses |
 
 ### Version 2.0 → 3.0: Roadmap P0–P2 Implemented (15 October 2026)
 
@@ -72,14 +73,14 @@ The last two are inside the default tolerances on purpose. The 50 mV string-sum 
 
 **P2, INT8 quantization (done).** `src/battery_loader/export_m2.py` and `tools/export_m2_int8.py` export the TCN and Mamba SSM (Notebook 05 configurations) to ONNX FP32 and to INT8 (ONNX Runtime static QDQ, per-channel weights, calibrated on clean windows). Two Mamba export bugs were fixed along the way. `Tensor.unfold` in the CPU fast path has no ONNX symbolic, and the in-place `SelectiveScanFn` kernel traced to a wrong graph (errors of hundreds of % SOH). Export now goes through an out-of-place reference scan and matches PyTorch exactly.
 
-Results (`outputs/m2_edge/m2_edge_report.md`; Apple-silicon host CPU, 1 thread, batch 1, window 512 × 4; weights calibrated with the Notebook 07 recipe on synthetic windows because no trained checkpoint is available locally; 100 held-out windows):
+Results on the **trained** models and **real** held-out test windows (Notebook 05 final cell, Kaggle CPU, 1 thread, batch 1; calibrated on 40 validation windows; 430 test windows):
 
-| Model | FP32 → INT8 size | ONNX vs PyTorch | INT8 vs FP32 MAE / max (% SOH) | p50 latency FP32 → INT8 |
-| :--- | :---: | :---: | :---: | :---: |
-| TCN | 1.01 → **0.35 MB** | exact | **0.09 / 0.20** | 5.6 → **2.9 ms** |
-| Mamba SSM | 4.24 → 4.78 MB | exact | 0.82 / 2.40 | 25.7 → 44.1 ms |
+| Model | FP32 → INT8 size | ONNX vs PyTorch | INT8 vs FP32 MAE / max (% SOH) | MAE vs truth FP32 → INT8 | p50 latency FP32 → INT8 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| TCN | 1.01 → **0.35 MB** | 0.0001 | **0.28 / 3.52** | 6.91 → 6.98 % | 4.32 → 5.15 ms |
+| Mamba SSM | 4.24 → 4.78 MB | 0.0000 | 0.79 / 4.54 | 6.96 → 7.12 % | 58.5 → 89.8 ms |
 
-**The TCN quantizes well.** INT8 cuts it to a third of its size, halves latency and costs under 0.1 % SOH. **The Mamba SSM does not.** Its scan unrolls into 512 steps × 3 layers of small element-wise ops, which takes 26 ms in FP32 on this CPU. INT8 makes it worse, because only the projections can be quantized and the added Q/DQ nodes cost more than they save. A fast Mamba export would need a native selective-scan kernel or a chunked / parallel-scan reformulation.
+**The TCN quantizes acceptably:** a third of the size for +0.07 points of MAE. It is not faster on Kaggle's CPU (it was about 2× faster on Apple silicon), so the speed gain depends on the CPU's INT8 support. **The Mamba SSM does not benefit:** its scan unrolls into 512 steps × 3 layers of small element-wise ops that stay in FP32, and the added Q/DQ nodes make it larger and slower. A fast Mamba export would need a native selective-scan kernel or a chunked / parallel-scan reformulation.
 
 ### Summary of Completed Improvements (Version 1.0 $\to$ 2.0)
 The previous Version 1.0 critique identified six urgent reality checks that applied to local execution and theoretical validity. These have now been **implemented in code**. Each item states what was verified and what remains open:
@@ -186,11 +187,11 @@ For LFP chemistries:
 | **P0** | **Evaluation hygiene** | Seed PyTorch in Notebook 07; reset `CUSUMDetector` per stream; compute M5 agreement. | **Done.** Reproducible; numbers corrected (see above). |
 | **P1** | **Multicell Pack Invariants** | $\sum V_{cell, i} = V_{pack}$ and shared-current checks. | **Done** (synthetic pack). Real pack telemetry still needed. |
 | **P1** | **LFP Plateau Observability** | Pulse impedance $\|\Delta V / \Delta I\|$ + thermal check on the plateau. | **Done** in the single-window oracle. |
-| **P2** | **INT8 Model Quantization** | ONNX INT8 export of the TCN and Mamba SSM. | **Done.** TCN INT8: 0.35 MB, 2.9 ms, +0.09 % SOH. Mamba ONNX is slow (26 ms FP32). To be re-measured with trained weights. |
+| **P2** | **INT8 Model Quantization** | ONNX INT8 export of the TCN and Mamba SSM. | **Done** on the trained models: TCN 0.35 MB, +0.07 MAE points; Mamba gains nothing from INT8. |
 
 ### 2.1 Remaining Work
 
-**Waiting on the trained M2 checkpoints (Notebook 05, running on Kaggle):** once `best_model.pt` for the TCN and Mamba SSM are available, re-run `tools/export_m2_int8.py --tcn-ckpt ... --mamba-ckpt ...` so the INT8 accuracy is measured on the real models. Notebook 07 picks the Mamba checkpoint up automatically from `outputs/m2_phase2/mambassm/best_model.pt`.
+**M2 data fixes found while producing the trained checkpoints (done, 16 October 2026).** Every earlier Notebook 05 run silently dropped all 140 Stanford cells (requesting the absent `test_time` column made pyarrow raise, and the error was swallowed), and labelled each cell with one SOH value computed against an unset 2.0 Ah nominal capacity (HUST/Stanford ≈ 55 %, XJTU ≈ 100 %, Farasis 50 %), so the models largely learned dataset identity. Labels are now per window (`derive_soh_series`: cycle discharge capacity / the cell's initial capacity), Stanford is read, skipped cells are logged with a reason, and the Random Forest baseline is trained on the same windows instead of typed in. Final run: 293 of 294 cells, 4,120 / 440 / 430 windows. Test results: Random Forest RMSE 8.24 % ($R^2$ 0.42), Mamba 9.89 % (0.17), TCN 10.05 % (0.14), Bi-LSTM 10.33 % (0.09); 95 % interval coverage 91.6–95.3 %. The earlier TCN $R^2$ = 0.86 came from the broken labels.
 
 **New or still-open engineering items found while doing P0–P2:**
 1. **M2 is NMC-only.** With the oracle fixed, LFP false alarms in the full fusion (98 %) come entirely from M2 disagreeing with the LFP anchor. M2 needs LFP training data or chemistry conditioning, and the fusion needs chemistry-specific discrepancy thresholds.
@@ -199,10 +200,12 @@ For LFP chemistries:
 4. **LFP small voltage bias** (+15 mV) is unobservable on the plateau in a single window. It needs the pack string-sum check or cross-window accumulation.
 5. **Current-sensor two-view agreement is 33 %.** Small current scaling does not break any single-window invariant. The pulse-impedance / thermal checks from P1 could feed M5's physical view for NMC as well.
 6. **M6 current repair** is still 0.636 A RMSE under parameter mismatch, against the < 0.30 A target. Online parameter adaptation of the observer is the next step.
-7. **Mamba ONNX speed.** The ONNX graph unrolls the scan over 512 steps × 3 layers (26 ms FP32; INT8 slower at 44 ms). A native selective-scan kernel or a chunked parallel-scan formulation would fix this; the TCN has no such problem.
+7. **Mamba ONNX speed.** The ONNX graph unrolls the scan over 512 steps × 3 layers (58 ms FP32 on Kaggle's CPU; INT8 slower at 90 ms). A native selective-scan kernel or a chunked parallel-scan formulation would fix this; the TCN has no such problem.
+8. **M2 accuracy on per-window labels is modest.** The best test $R^2$ is 0.42 (Random Forest on window statistics); the sequence models reach 0.09–0.17. The TCN and Mamba were still improving at the 15-epoch limit, so longer training is the first lever.
+9. **SOH label noise.** Some Stanford, XJTU and Farasis cells hit the 120 % label cap (a later cycle measured above 1.2 × the first five complete cycles, e.g. formation or partial early cycles). A stricter choice of reference cycles (e.g. the maximum of the first 20 complete cycles) would remove most of this.
 
 ---
 
 ## 3. Conclusion
 
-P0–P2 are implemented. The evaluation is now reproducible and fair, and the headline numbers are lower but honest: M3 89.8 %, stealth micro-attack TPR 70 %, M5 95.5 %, two-view agreement 86.8 %. The pack and LFP invariants work on synthetic data and the TCN quantizes to INT8 with negligible loss. What remains is re-measuring M2 with the trained Notebook 05 checkpoints and the engineering items in Section 2.1, chiefly M2's NMC-only training.
+P0–P2 are implemented and the final Notebook 05 run is complete. The evaluation is reproducible and fair, and every reported number is measured: M3 89.8 %, stealth micro-attack TPR 70 %, M5 95.5 %, two-view agreement 86.8 %, pack and LFP invariants verified on synthetic data, and M2 trained on all four Tier V datasets with per-window SOH labels (best test $R^2$ 0.42, Random Forest; sequence models 0.09–0.17 with calibrated uncertainty). The TCN quantizes to INT8 at a cost of 0.07 MAE points. The open items in Section 2.1 are research extensions, chiefly better M2 accuracy (longer training, cleaner labels) and LFP coverage in M2.
