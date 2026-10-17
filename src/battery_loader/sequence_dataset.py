@@ -492,49 +492,49 @@ def _ffill_bfill(x: np.ndarray) -> np.ndarray:
     return x
 
 
-def derive_soh_series(df: pd.DataFrame, min_cycles: int = 3,
-                      n_initial_cycles: int = 5) -> Tuple[Optional[np.ndarray], str]:
-    """Per-row SOH (%) = discharge capacity of the row's cycle / the cell's initial capacity.
+@dataclass
+class CycleSegmentation:
+    """Cycle structure of one cell recording (see `segment_cycles`)."""
+    cycle_id: np.ndarray        # (n,) chronological cycle number per row, 0-based
+    discharge: np.ndarray       # (n,) bool, row is under discharge load
+    charge: np.ndarray          # (n,) bool, row is under charge load
+    discharge_sign: float       # +1 / -1: sign of current while discharging
+    capacity: np.ndarray        # (n_cycles,) discharge capacity per cycle (Ah, or A*s/3600 integrated)
+    valid: np.ndarray           # (n_cycles,) bool, complete cycle (>= half the median capacity)
+    capacity_source: str        # "capacity_column" or "integrated_current"
 
-    Works from whatever each dataset records, because SOH is a ratio against the
-    cell's own early cycles (units and nominal capacity cancel out):
 
-    * cycles: ``cycle_index`` where recorded, otherwise one cycle per charge
-      segment (a new cycle starts each time charging begins);
-    * capacity per cycle: the range of ``capacity_Ah`` over the cycle's discharge
-      rows where that column exists, otherwise the integral of |I| dt over them
-      (dt from ``time_s``, or one sample = 1 s when there is no time column);
-    * cycles smaller than half the median capacity (partial cycles, rests) are
-      dropped and filled from neighbouring cycles;
-    * initial capacity = median of the first ``n_initial_cycles`` complete cycles.
+def _group_bounds(cycle_id: np.ndarray):
+    """Row indices per cycle without an O(rows x cycles) scan."""
+    order = np.argsort(cycle_id, kind="stable")
+    ids = cycle_id[order]
+    cuts = np.flatnonzero(np.diff(ids)) + 1
+    return np.split(order, cuts), ids[np.r_[0, cuts]] if len(ids) else np.array([], dtype=int)
 
-    Returns (soh_per_row, "") or (None, reason) when the cell has no usable aging
-    information (e.g. fewer than ``min_cycles`` complete cycles).
+
+def segment_cycles(df: pd.DataFrame, min_cycles: int = 3) -> Tuple[Optional[CycleSegmentation], str]:
+    """Split a cell recording into cycles and measure each cycle's discharge capacity.
+
+    * discharge sign: the current sign under which voltage falls (datasets disagree);
+    * cycles: ``cycle_index`` where recorded, otherwise one cycle per charge segment;
+    * capacity: range of ``capacity_Ah`` over the cycle's discharge rows where that
+      column exists, otherwise the integral of |I| dt over them (dt from ``time_s``,
+      or one sample = 1 s when there is no time column);
+    * cycles under half the median capacity (partial cycles, rests) are marked invalid.
     """
     n = len(df)
-    if "soh" in df.columns:
-        soh = pd.to_numeric(df["soh"], errors="coerce").to_numpy(dtype=np.float64)
-        if np.isfinite(soh).mean() > 0.5:
-            soh = _ffill_bfill(soh)
-            if np.nanmax(soh) <= 1.5:          # fraction, not percent
-                soh = soh * 100.0
-            return soh, ""
-
     if "current_A" not in df.columns:
         return None, "no current channel"
     cur = pd.to_numeric(df["current_A"], errors="coerce").to_numpy(dtype=np.float64)
-    if np.isfinite(cur).mean() < 0.5:
+    if n == 0 or np.isfinite(cur).mean() < 0.5:
         return None, "current channel mostly missing"
     cur = np.nan_to_num(cur, nan=0.0)
     volt = (pd.to_numeric(df["voltage_V"], errors="coerce").to_numpy(dtype=np.float64)
             if "voltage_V" in df.columns else np.full(n, np.nan))
-
     thr = 0.05 * float(np.nanpercentile(np.abs(cur), 99))
     if thr <= 0:
         return None, "no load current"
     pos, neg = cur > thr, cur < -thr
-
-    # Which current sign discharges this cell? The one under which voltage falls.
     dv = np.diff(volt, prepend=volt[0]) if n > 1 else np.zeros(n)
     m_pos = np.nanmean(dv[pos]) if pos.any() else np.nan
     m_neg = np.nanmean(dv[neg]) if neg.any() else np.nan
@@ -545,23 +545,21 @@ def derive_soh_series(df: pd.DataFrame, min_cycles: int = 3,
     dis = cur * dis_sign > thr
     chg = cur * dis_sign < -thr
 
-    # Cycle membership
     cyc_col = (pd.to_numeric(df["cycle_index"], errors="coerce").to_numpy(dtype=np.float64)
                if "cycle_index" in df.columns else np.full(n, np.nan))
     if np.isfinite(cyc_col).mean() > 0.9 and len(np.unique(cyc_col[np.isfinite(cyc_col)])) >= min_cycles:
-        cyc_raw = _ffill_bfill(cyc_col)
-        _, cycle_id = np.unique(cyc_raw, return_inverse=True)
-        # keep chronological order of first appearance
-        order = np.argsort([np.argmax(cycle_id == k) for k in range(cycle_id.max() + 1)])
-        remap = np.empty_like(order)
-        remap[order] = np.arange(len(order))
-        cycle_id = remap[cycle_id]
+        raw_id = _ffill_bfill(cyc_col)
+        _, inv = np.unique(raw_id, return_inverse=True)
+        first_row = np.full(inv.max() + 1, n)
+        np.minimum.at(first_row, inv, np.arange(n))
+        remap = np.empty_like(first_row)
+        remap[np.argsort(first_row, kind="stable")] = np.arange(len(first_row))
+        cycle_id = remap[inv]
     else:
         chg_start = chg & ~np.concatenate([[False], chg[:-1]])
         cycle_id = np.cumsum(chg_start)
     n_cyc = int(cycle_id.max()) + 1
 
-    # Capacity per cycle
     cap = (pd.to_numeric(df["capacity_Ah"], errors="coerce").to_numpy(dtype=np.float64)
            if "capacity_Ah" in df.columns else np.full(n, np.nan))
     use_cap = np.isfinite(cap).mean() > 0.5 and np.nanmax(cap) > np.nanmin(cap)
@@ -569,22 +567,23 @@ def derive_soh_series(df: pd.DataFrame, min_cycles: int = 3,
         t = (pd.to_numeric(df["time_s"], errors="coerce").to_numpy(dtype=np.float64)
              if "time_s" in df.columns else np.full(n, np.nan))
         dt = np.diff(t, prepend=t[0]) if n > 1 else np.ones(n)
-        med = np.nanmedian(dt[(dt > 0) & np.isfinite(dt)]) if np.any((dt > 0) & np.isfinite(dt)) else 1.0
+        ok = (dt > 0) & np.isfinite(dt)
+        med = np.nanmedian(dt[ok]) if ok.any() else 1.0
         dt = np.where(np.isfinite(dt) & (dt > 0) & (dt < 10 * med), dt, med)
-        charge_rows = np.where(dis, np.abs(cur) * dt, 0.0)
+        charge_rows = np.where(dis, np.abs(cur) * dt / 3600.0, 0.0)
 
     caps = np.full(n_cyc, np.nan)
-    for k in range(n_cyc):
-        rows = cycle_id == k
-        sel = rows & dis
+    groups, gid = _group_bounds(cycle_id)
+    for k, rows in zip(gid, groups):
+        sel = rows[dis[rows]]
         if use_cap:
-            if sel.sum() < 3:
+            if len(sel) < 3:
                 sel = rows
             vals = cap[sel]
             vals = vals[np.isfinite(vals)]
             if len(vals) >= 3:
                 caps[k] = vals.max() - vals.min()
-        elif sel.sum() >= 3:
+        elif len(sel) >= 3:
             caps[k] = charge_rows[sel].sum()
 
     finite = np.isfinite(caps) & (caps > 0)
@@ -593,11 +592,34 @@ def derive_soh_series(df: pd.DataFrame, min_cycles: int = 3,
     valid = finite & (caps >= 0.5 * np.median(caps[finite]))
     if valid.sum() < min_cycles:
         return None, f"only {int(valid.sum())} complete discharge cycle(s); need {min_cycles}"
+    return CycleSegmentation(cycle_id, dis, chg, dis_sign, caps, valid,
+                             "capacity_column" if use_cap else "integrated_current"), ""
 
-    c0 = float(np.median(caps[valid][:n_initial_cycles]))
-    soh_cycle = np.where(valid, 100.0 * caps / c0, np.nan)
+
+def derive_soh_series(df: pd.DataFrame, min_cycles: int = 3,
+                      n_initial_cycles: int = 5) -> Tuple[Optional[np.ndarray], str]:
+    """Per-row SOH (%) = discharge capacity of the row's cycle / the cell's initial capacity.
+
+    Works from whatever each dataset records, because SOH is a ratio against the
+    cell's own early cycles (units and nominal capacity cancel out). Cycles and
+    capacities come from `segment_cycles`; invalid (partial) cycles are filled from
+    neighbouring cycles; initial capacity = median of the first ``n_initial_cycles``
+    complete cycles. Returns (soh_per_row, "") or (None, reason).
+    """
+    if "soh" in df.columns:
+        soh = pd.to_numeric(df["soh"], errors="coerce").to_numpy(dtype=np.float64)
+        if np.isfinite(soh).mean() > 0.5:
+            soh = _ffill_bfill(soh)
+            if np.nanmax(soh) <= 1.5:          # fraction, not percent
+                soh = soh * 100.0
+            return soh, ""
+    seg, reason = segment_cycles(df, min_cycles=min_cycles)
+    if seg is None:
+        return None, reason
+    c0 = float(np.median(seg.capacity[seg.valid][:n_initial_cycles]))
+    soh_cycle = np.where(seg.valid, 100.0 * seg.capacity / c0, np.nan)
     soh_cycle = np.clip(_ffill_bfill(soh_cycle), 30.0, 120.0)
-    return soh_cycle[cycle_id], ""
+    return soh_cycle[seg.cycle_id], ""
 
 
 def extract_cell_windows(
@@ -902,6 +924,8 @@ __all__ = [
     "StreamingTelemetryDataset",
     "extract_cell_windows",
     "derive_soh_series",
+    "segment_cycles",
+    "CycleSegmentation",
     "build_m2_window_cache",
     "find_m2_window_cache",
 ]
