@@ -12,6 +12,8 @@ Inputs are the per-cycle outputs of the physics twin (Notebook 14) on real recor
 * **M5** — which attack family, and which subsystem (voltage sensor, current sensor, CAN bus freeze, coordinated)?
 * **Two views** — the statistical view (M5 classifier) and a physical view (rules on the twin residual signature, thresholds learned from clean training cycles) must agree; disagreement is escalated to a human.
 
+**Class balance.** The study creates many attacked versions of each clean cycle, so classes are weighted to balance them, and M4's decision threshold is set from cell-grouped cross-validated probabilities on training cells (5 % false alarms). An earlier run without balancing flagged most clean test cycles while reporting high accuracy; that run is superseded by this one.
+
 **Protocol.** Training cells only for fitting, with **cross-validation grouped by cell** (no cell in both folds); test cells scored once. M5 is reported on the test cycles the twin detector actually flagged (a BMS only diagnoses alarms) and on all attacked cycles."""),
 code("""import sys, os, time, warnings
 from pathlib import Path
@@ -57,18 +59,22 @@ print(f"✓ Features for {', '.join(f'{s}: {d.cell.nunique()} cells / {len(d):,}
       f"({time.time() - t0:.0f} s)")"""),
 md("## 1. Cell-grouped cross-validation on training cells"),
 code("""tr = pd.concat([data["train"], data["val"]], ignore_index=True)   # validation cells join training for the final fit
-def cv(target, model_fn, frame=tr, k=5):
+def cv(target, model_fn, frame=tr, k=5, proba=False):
     gkf = GroupKFold(n_splits=min(k, frame.cell.nunique()))
-    pred = np.empty(len(frame), dtype=object)
+    pred = np.empty(len(frame), dtype=float if proba else object)
     for a, bb in gkf.split(frame[FEATS], frame[target], frame.cell):
         m = model_fn().fit(frame[FEATS].iloc[a], frame[target].iloc[a])
-        pred[bb] = m.predict(frame[FEATS].iloc[bb])
+        pred[bb] = m.predict_proba(frame[FEATS].iloc[bb])[:, 1] if proba else m.predict(frame[FEATS].iloc[bb])
     return pred
-clf = lambda: HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=0)
-cv_m4 = cv("tampered", clf)
+clf = lambda: HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=0, class_weight="balanced")
+cv_p4 = cv("tampered", clf, proba=True)
+M4_THRESHOLD = float(np.quantile(cv_p4[tr.tampered.to_numpy() == 0], 0.95))   # 5 % false alarms in training CV
+cv_m4 = (cv_p4 >= M4_THRESHOLD).astype(int)
 cv_fam = cv("attack", clf)
 cv_org = cv("origin", clf)
-print(f"M4 tampered-vs-clean, grouped-CV accuracy: {accuracy_score(tr.tampered, cv_m4.astype(int)):.3f}")
+from sklearn.metrics import balanced_accuracy_score
+print(f"M4 tampered-vs-clean, grouped CV: AUC {roc_auc_score(tr.tampered, cv_p4):.3f}, threshold {M4_THRESHOLD:.3f}, "
+      f"false alarms {cv_m4[tr.tampered.to_numpy() == 0].mean():.3f}, detection {cv_m4[tr.tampered.to_numpy() == 1].mean():.3f}")
 print(f"M5 family accuracy {accuracy_score(tr.attack, cv_fam):.3f} (macro-F1 {f1_score(tr.attack, cv_fam, average='macro'):.3f}); "
       f"origin accuracy {accuracy_score(tr.origin, cv_org):.3f} (macro-F1 {f1_score(tr.origin, cv_org, average='macro'):.3f})")"""),
 md("## 2. Held-out test cells (scored once)"),
@@ -77,7 +83,7 @@ m4 = clf().fit(tr[FEATS], tr.tampered)
 m5f = clf().fit(tr[FEATS], tr.attack)
 m5o = clf().fit(tr[FEATS], tr.origin)
 te["p_tampered"] = m4.predict_proba(te[FEATS])[:, 1]
-te["m4_pred"] = (te.p_tampered >= 0.5).astype(int)
+te["m4_pred"] = (te.p_tampered >= M4_THRESHOLD).astype(int)
 te["fam_pred"] = m5f.predict(te[FEATS])
 te["org_pred"] = m5o.predict(te[FEATS])
 
@@ -86,11 +92,12 @@ thr = {ds: threshold_at_fpr(g[g.attack == "clean"].twin, 0.01) for ds, g in data
 te["alarm"] = te.apply(lambda r: r.twin > thr.get(r.dataset, np.inf), axis=1)
 
 clean = te.tampered == 0
-m4_res = {"accuracy": accuracy_score(te.tampered, te.m4_pred), "auc": roc_auc_score(te.tampered, te.p_tampered),
+m4_res = {"balanced_accuracy": balanced_accuracy_score(te.tampered, te.m4_pred), "auc": roc_auc_score(te.tampered, te.p_tampered),
           "false_alarm_rate": float(te.m4_pred[clean].mean()), "detection_rate": float(te.m4_pred[~clean].mean())}
 att = te[~clean]
 fl = att[att.alarm]
-m5_res = {"family_acc_all_attacks": accuracy_score(att.attack, att.fam_pred),
+m5_res = {"family_balanced_acc_all_attacks": balanced_accuracy_score(att.attack, att.fam_pred),
+          "family_acc_all_attacks": accuracy_score(att.attack, att.fam_pred),
           "origin_acc_all_attacks": accuracy_score(att.origin, att.org_pred),
           "family_acc_on_alarms": accuracy_score(fl.attack, fl.fam_pred) if len(fl) else np.nan,
           "origin_acc_on_alarms": accuracy_score(fl.origin, fl.org_pred) if len(fl) else np.nan,
@@ -138,7 +145,8 @@ for (r_, c_), v in np.ndenumerate(cm):
 axes[1].set_title("M5 origin on alarmed test cycles (rows true, columns predicted)")
 plt.tight_layout(); plt.savefig(OUT_DIR / "m4_m5_v2_results.png", dpi=150); plt.close()
 report = ["# M4 v2 / M5 v2 on real data", "",
-          f"Cell-grouped CV (train+val cells): M4 accuracy {accuracy_score(tr.tampered, cv_m4.astype(int)):.3f}; "
+          f"Cell-grouped CV (train+val cells): M4 AUC {roc_auc_score(tr.tampered, cv_p4):.3f}, false alarms {cv_m4[tr.tampered.to_numpy() == 0].mean():.3f}, "
+          f"detection {cv_m4[tr.tampered.to_numpy() == 1].mean():.3f}; "
           f"M5 family {accuracy_score(tr.attack, cv_fam):.3f}, origin {accuracy_score(tr.origin, cv_org):.3f}.", "",
           "## Test", f"M4: {m4_res}", f"M5: {m5_res}", "", "```", by_mag.to_string(), "```", "",
           f"Two-view agreement (clean + alarmed): {agree_alarm.two_views_agree.mean():.3f}", "```", agreement.to_string(), "```", "",
