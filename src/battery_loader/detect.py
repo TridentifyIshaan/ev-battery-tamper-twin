@@ -72,17 +72,24 @@ def _cusum_max(z: np.ndarray, k: float = 0.5) -> float:
     return best
 
 
+def _robust_z(x: np.ndarray, ref: np.ndarray) -> np.ndarray:
+    """Standardize with the reference stretch's median and MAD (robust to the brief
+    model-error spikes at the end-of-discharge knee and at charge start)."""
+    med = float(np.median(ref))
+    mad = 1.4826 * float(np.median(np.abs(ref - med)))
+    return (x - med) / max(mad, 1e-3)
+
+
 def twin_score(tw: CellTwin, t, v, i, onset: int) -> float:
+    """Robust shift of the twin residual after onset, combined with a CUSUM on
+    block medians (blocks of ~20 samples absorb residual autocorrelation)."""
     a = slice(0, onset)
     r = tw.residual_mV(t, v, i, align_rows=a)
-    base = r[a]
-    mu, sd = float(np.mean(base)), max(float(np.std(base)), 1e-3)
-    z = (r[onset:] - mu) / sd
-    shift = abs(float(np.mean(z)))
-    # CUSUM on a per-sample basis is dominated by autocorrelation; use it on block means
+    z = _robust_z(r[onset:], r[a])
     blocks = np.array_split(z, max(1, len(z) // 20))
-    zb = np.array([b.mean() for b in blocks if len(b)]) * np.sqrt(np.mean([len(b) for b in blocks]))
-    return max(shift * np.sqrt(len(z) / max(len(blocks), 1)), _cusum_max(zb / max(np.std(zb), 1e-3) if len(zb) > 2 else zb))
+    zb = np.array([float(np.median(blk)) for blk in blocks if len(blk)])
+    shift = abs(float(np.median(z))) * np.sqrt(len(zb))
+    return max(shift, _cusum_max(zb))
 
 
 def twin_features(tw: CellTwin, t, v, i, onset: int) -> Dict[str, float]:
@@ -148,8 +155,16 @@ def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[flo
     evals = list(range(history, len(ks)))
     if max_eval_cycles is not None and len(evals) > max_eval_cycles:
         evals = [evals[j] for j in np.unique(np.linspace(0, len(evals) - 1, max_eval_cycles).round().astype(int))]
+    dur = np.array([cyc[k][0][-1] - cyc[k][0][0] for k in ks])
+    typical = float(np.median(dur)) if len(dur) else 0.0
+    regular = [k for k, d in zip(ks, dur) if typical > 0 and 0.5 * typical <= d <= 1.5 * typical]
     for j in evals:
-        hist = [cyc[ks[j - h]][:3] for h in range(history, 0, -1)]
+        # history: the most recent regular-duration cycles before this one (skips
+        # characterisation / check-up cycles whose profile differs)
+        prev = [k for k in regular if k < ks[j]][-history:]
+        if len(prev) < history:
+            continue
+        hist = [cyc[k][:3] for k in prev]
         if any(len(h[0]) < 20 for h in hist):
             continue
         try:

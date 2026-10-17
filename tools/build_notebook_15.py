@@ -41,7 +41,9 @@ stream_cells = set(b.streams.cell)
 def cells(split):
     return [c for c in b.manifest["splits"].get(split, []) if c in timed and c in stream_cells
             and c.split("/")[0] in ("HUST", "XJTU", "Farasis")]
-twin_kw = dict(hysteresis=False)
+import json
+_cfg = Path(os.environ.get("REAL_OUT", repo_root / "outputs")) / "m3_v2" / "twin_config.json"
+twin_kw = json.loads(_cfg.read_text())["twin_kw"] if _cfg.is_file() else dict(hysteresis=False)   # chosen on validation in Notebook 14
 t0 = time.time()
 data = {s: pd.DataFrame([r for c in cells(s) for r in evaluate_cell(b.streams, c, twin_kw=twin_kw,
                                                                     max_eval_cycles=MAX_EVAL, features=True)])

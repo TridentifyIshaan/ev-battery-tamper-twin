@@ -38,7 +38,8 @@ split_of = {c: s for s, cs in b.manifest["splits"].items() for c in cs}
 def cells(split, datasets=None):
     return [c for c in b.manifest["splits"].get(split, []) if c in timed and (datasets is None or c.split("/")[0] in datasets)
             and c in set(b.streams.cell)]
-DETECTORS = ["twin", "arx", "limits"]
+DETECTORS = ["twin", "arx", "limits", "m3"]   # m3 = twin OR limits (each at its validation threshold)
+BASE = ["twin", "arx", "limits"]
 TIER_V = ["HUST", "XJTU", "Farasis"]
 print(f"✓ Bundle v{b.manifest['version']}; timed cells: train {len(cells('train'))}, val {len(cells('val'))}, "
       f"test {len(cells('test'))}, control {len(cells('control'))}")"""),
@@ -47,17 +48,30 @@ code("""def run(cell_list, **kw):
     rows = []
     for c in cell_list:
         rows += evaluate_cell(b.streams, c, max_eval_cycles=MAX_EVAL, **kw)
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    if len(df) and "m3" not in df:
+        df["m3"] = np.nan
+    return df
+
+def add_m3(df, thr):
+    # Combined detector: alarm if the twin OR the voltage-limit check exceeds its own
+    # validation threshold; score = the larger of the two threshold-normalised scores.
+    df = df.copy()
+    tt = df.dataset.map(lambda ds: thr[(ds, "twin")])
+    tl = df.dataset.map(lambda ds: thr[(ds, "limits")])
+    df["m3"] = np.maximum(df.twin / tt.clip(lower=1e-9), df.limits / tl.clip(lower=1e-9))
+    return df
 
 def auc_table(df):
     out = []
     for ds, g in df.groupby("dataset"):
         cl = g[g.attack == "clean"]
         for (a, m), gg in g[g.attack != "clean"].groupby(["attack", "magnitude"]):
-            out.append({"dataset": ds, "attack": a, "magnitude": m, **{d: roc_auc(cl[d], gg[d]) for d in DETECTORS}})
+            out.append({"dataset": ds, "attack": a, "magnitude": m, **{d: roc_auc(cl[d], gg[d]) for d in BASE}})
     return pd.DataFrame(out)
 
-variants = {"simple": dict(hysteresis=False), "hysteresis": dict(hysteresis=True)}
+variants = {"charge from cycle start": dict(hysteresis=False),
+            "charge from full charge": dict(hysteresis=False, anchor_full=True)}
 val_runs, val_auc = {}, {}
 for name, kw in variants.items():
     t0 = time.time()
@@ -67,13 +81,22 @@ for name, kw in variants.items():
 best_variant = max(val_auc, key=lambda k: val_auc[k].twin.mean())
 TWIN_KW = variants[best_variant]
 val = val_runs[best_variant]
+# each base detector alone: 1 % false alarms on clean validation cycles; the combined
+# detector uses 0.5 % per component so that together they stay near 1 %
 thresholds = {(ds, d): threshold_at_fpr(val[(val.dataset == ds) & (val.attack == "clean")][d], 0.01)
-              for ds in val.dataset.unique() for d in DETECTORS}
+              for ds in val.dataset.unique() for d in BASE}
+comp_thr = {(ds, d): threshold_at_fpr(val[(val.dataset == ds) & (val.attack == "clean")][d], 0.005)
+            for ds in val.dataset.unique() for d in ("twin", "limits")}
+val = add_m3(val, comp_thr)
+for ds in val.dataset.unique():
+    thresholds[(ds, "m3")] = 1.0
+import json
+(OUT_DIR / "twin_config.json").write_text(json.dumps({"variant": best_variant, "twin_kw": TWIN_KW}))
 print("Selected twin variant:", best_variant)
 print(pd.Series({f"{ds}/{d}": round(v, 3) for (ds, d), v in thresholds.items()}).to_string())"""),
 md("## 2. Held-out test cells (scored once)"),
 code("""t0 = time.time()
-test = run(cells("test", TIER_V), twin_kw=TWIN_KW)
+test = add_m3(run(cells("test", TIER_V), twin_kw=TWIN_KW), comp_thr)
 test.to_parquet(OUT_DIR / "m3_v2_test_scores.parquet", index=False)
 print(f"✓ {test.cell.nunique()} test cells, {len(test):,} scored cycles ({time.time() - t0:.0f} s)")
 
@@ -104,9 +127,12 @@ md("## 3. Tier C genuine ageing: false alarms on honest degradation"),
 code("""ctrl_cells = cells("control")
 if ctrl_cells:
     ctrl = run(ctrl_cells, twin_kw=TWIN_KW, attacks={})
+    ctrl["m3"] = np.maximum(ctrl.twin / max(v for (ds, d), v in comp_thr.items() if d == "twin"),
+                            ctrl.limits / max(max(v for (ds, d), v in comp_thr.items() if d == "limits"), 1e-9))
     chem_thr = {}
-    for d in DETECTORS:   # Tier C datasets have no validation cells: use the strictest Tier V threshold
+    for d in BASE:   # Tier C datasets have no validation cells: use the strictest Tier V threshold
         chem_thr[d] = max(v for (ds, dd), v in thresholds.items() if dd == d)
+    chem_thr["m3"] = 1.0
     ctrl_fpr = ctrl.groupby("dataset").apply(lambda g: pd.Series({d: float((g[d] > chem_thr[d]).mean()) for d in DETECTORS}))
     print(ctrl_fpr.round(3).to_string())
 else:
@@ -117,7 +143,7 @@ code("""fams = list(ATTACKS)
 fig, axes = plt.subplots(2, 3, figsize=(17, 9))
 for ax, fam in zip(axes.ravel(), fams):
     g = pooled[pooled.attack == fam]
-    for d, style in zip(DETECTORS, ["o-", "s--", "^:"]):
+    for d, style in zip(DETECTORS, ["o-", "s--", "^:", "D-"]):
         ax.plot(g.magnitude, g[f"{d}_auc"], style, label=d)
     ax.set_title(fam.replace("_", " ")); ax.set_ylim(0.3, 1.02); ax.axhline(0.5, color="gray", lw=0.8)
     ax.set_xlabel("attack magnitude"); ax.set_ylabel("AUC (test)"); ax.grid(alpha=0.3); ax.legend(fontsize=8)

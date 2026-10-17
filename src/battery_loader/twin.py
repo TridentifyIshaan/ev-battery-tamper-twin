@@ -67,10 +67,16 @@ def _lowpass(x: np.ndarray, dt: np.ndarray, tau: float) -> np.ndarray:
 
 
 def _current_terms(t: np.ndarray, i_charge: np.ndarray, taus: Sequence[float], hysteresis: bool,
-                   soc_resistance: bool):
-    """Pieces of the design matrix that do not depend on the charge offset."""
+                   soc_resistance: bool, anchor_full: bool = False):
+    """Pieces of the design matrix that do not depend on the charge offset.
+
+    With ``anchor_full`` the charge axis is measured from the cycle's fullest point
+    (the peak of the Coulomb count, i.e. the end of charging), which is the same
+    state of charge in every cycle of a CC-CV test; otherwise from the cycle start."""
     dt = np.clip(np.nan_to_num(np.diff(t, prepend=t[0]), nan=0.0), 0.0, None)
     q = np.cumsum(i_charge * dt) / 3600.0
+    if anchor_full and len(q):
+        q = q - float(np.max(q))
     on_charge = (_lowpass(i_charge, dt, 120.0) >= 0)[:, None] if hysteresis else None
     lp = [_lowpass(i_charge, dt, tau)[:, None] for tau in taus]
     return q, on_charge, lp
@@ -86,13 +92,14 @@ def _assemble(q, on_charge, lp, i_charge, knots, soc_resistance):
 
 def design_matrix(t: np.ndarray, i_charge: np.ndarray, knots: np.ndarray,
                   taus: Sequence[float] = DEFAULT_TAUS, q_offset: float = 0.0,
-                  hysteresis: bool = True, soc_resistance: bool = False) -> Tuple[np.ndarray, np.ndarray]:
+                  hysteresis: bool = True, soc_resistance: bool = False,
+                  anchor_full: bool = False) -> Tuple[np.ndarray, np.ndarray]:
     """Regressors [hat(q; knots)..., I, lowpass_tau(I)...] and q (Ah since cycle start).
 
     ``i_charge`` is current with positive = charging."""
     # piecewise-linear (hat) basis over q: a flexible OCV(q) between knots; with
     # hysteresis, separate charge/discharge branches chosen by the slow current
-    q, on_charge, lp = _current_terms(t, i_charge, taus, hysteresis, soc_resistance)
+    q, on_charge, lp = _current_terms(t, i_charge, taus, hysteresis, soc_resistance, anchor_full)
     q = q + q_offset
     return _assemble(q, on_charge, lp, i_charge, knots, soc_resistance), q
 
@@ -107,11 +114,12 @@ class CellTwin:
     fit_rmse_mV: float = float("nan")
     hysteresis: bool = True
     soc_resistance: bool = False
+    anchor_full: bool = False
     info: Dict = field(default_factory=dict)
 
     def predict(self, t: np.ndarray, i: np.ndarray, q_offset: float = 0.0) -> np.ndarray:
         X, _ = design_matrix(t, -self.dis_sign * i, self.knots, self.taus, q_offset,
-                             self.hysteresis, self.soc_resistance)
+                             self.hysteresis, self.soc_resistance, self.anchor_full)
         return X @ self.coef
 
     def residual_mV(self, t: np.ndarray, v: np.ndarray, i: np.ndarray,
@@ -120,7 +128,7 @@ class CellTwin:
         (each cycle starts at a slightly different state of charge) is chosen to best
         match the measured voltage over that trusted stretch first."""
         ic = -self.dis_sign * i
-        q, on_charge, lp = _current_terms(t, ic, self.taus, self.hysteresis, self.soc_resistance)
+        q, on_charge, lp = _current_terms(t, ic, self.taus, self.hysteresis, self.soc_resistance, self.anchor_full)
         best = 0.0
         if align_rows is not None:
             span = self.knots[-1] - self.knots[0]
@@ -138,7 +146,7 @@ class CellTwin:
 def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knots: int = 20,
              ridge: float = 1e-4, taus: Sequence[float] = DEFAULT_TAUS,
              dis_sign: Optional[float] = None, hysteresis: bool = True,
-             soc_resistance: bool = False) -> CellTwin:
+             soc_resistance: bool = False, anchor_full: bool = False) -> CellTwin:
     """Fit a cell twin on trusted cycles, each given as (t [s], V, I) in time order."""
     if dis_sign is None:
         v_all = np.concatenate([c[1] for c in cycles])
@@ -147,7 +155,8 @@ def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knot
     qs = []
     for t, v, i in cycles:
         dt = np.clip(np.diff(t, prepend=t[0]), 0, None)
-        qs.append(np.cumsum(-dis_sign * i * dt) / 3600.0)
+        q = np.cumsum(-dis_sign * i * dt) / 3600.0
+        qs.append(q - q.max() if anchor_full else q)
     q_all = np.concatenate(qs)
     lo, hi = np.nanpercentile(q_all, 0.5), np.nanpercentile(q_all, 99.5)
     if not np.isfinite(lo) or hi - lo <= 1e-6:
@@ -155,7 +164,7 @@ def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knot
     knots = np.linspace(lo, hi, n_knots)
     Xs, ys = [], []
     for t, v, i in cycles:
-        X, _ = design_matrix(t, -dis_sign * i, knots, taus, 0.0, hysteresis, soc_resistance)
+        X, _ = design_matrix(t, -dis_sign * i, knots, taus, 0.0, hysteresis, soc_resistance, anchor_full)
         ok = np.isfinite(v) & np.isfinite(X).all(axis=1)
         Xs.append(X[ok])
         ys.append(v[ok])
@@ -164,7 +173,7 @@ def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knot
     coef = np.linalg.solve(A, X.T @ y)
     res = y - X @ coef
     return CellTwin(knots, coef, float(dis_sign), float(np.std(res)), tuple(taus),
-                    float(np.sqrt(np.mean(res ** 2)) * 1000.0), hysteresis, soc_resistance,
+                    float(np.sqrt(np.mean(res ** 2)) * 1000.0), hysteresis, soc_resistance, anchor_full,
                     {"n_rows": int(len(y))})
 
 
