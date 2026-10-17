@@ -56,7 +56,17 @@ def reconstruct_time(df: pd.DataFrame) -> Tuple[np.ndarray, str]:
     n = len(df)
     t = _col(df, "time_s")
     if n and np.isfinite(t).mean() > 0.9:
-        return np.nan_to_num(t, nan=float(np.nanmedian(t))), "recorded"
+        t = np.nan_to_num(t, nan=float(np.nanmedian(t)))
+        dt = np.diff(t, prepend=t[0])
+        if (dt < 0).any():
+            # Per-step relative clocks (e.g. XJTU) restart at every step: stitch them
+            # into one monotonic clock, bridging each reset by the typical sample interval.
+            good = dt > 0
+            med = float(np.median(dt[good])) if good.any() else 1.0
+            dt = np.where(dt < 0, med, dt)
+            dt[0] = 0.0
+            return t[0] + np.cumsum(dt), "recorded_stitched"
+        return t, "recorded"
     cap, cur = _col(df, "capacity_Ah"), _col(df, "current_A")
     if n and np.isfinite(cap).mean() > 0.5 and np.isfinite(cur).mean() > 0.5:
         dq = np.abs(np.diff(cap, prepend=cap[0]))
@@ -69,14 +79,23 @@ def reconstruct_time(df: pd.DataFrame) -> Tuple[np.ndarray, str]:
 
 
 def qv_curve(v: np.ndarray, q: np.ndarray, grid: np.ndarray, rising: bool) -> np.ndarray:
-    """Capacity (from the segment start) at each grid voltage; NaN outside the covered range."""
+    """Charge moved (Ah) since the segment's start voltage, at each grid voltage.
+
+    Independent of row order (Stanford stores discharge points sorted by voltage, not
+    time): points are ordered by voltage - ascending for charge, descending for
+    discharge - and charge moved is taken as monotone in that direction. NaN outside
+    the voltage range the segment covered.
+    """
     ok = np.isfinite(v) & np.isfinite(q)
     v, q = v[ok], q[ok]
     out = np.full(len(grid), np.nan, dtype=np.float32)
-    if len(v) < 5:
+    if len(v) < 5 or np.ptp(q) <= 0:
         return out
-    q = np.abs(q - q[0])
-    key = np.maximum.accumulate(v) if rising else np.maximum.accumulate(-v)   # monotone voltage path
+    key = v if rising else -v
+    order = np.argsort(key, kind="stable")
+    key, q = key[order], q[order]
+    q = np.abs(q - q[0])                               # charge moved from the start voltage
+    q = np.maximum.accumulate(q)
     uniq, idx = np.unique(key, return_index=True)
     if len(uniq) < 3:
         return out
@@ -102,7 +121,8 @@ def _empty(name: str, audit: Dict) -> CellExtract:
 
 
 def extract_frame(df: pd.DataFrame, name: str, dataset: str, split: str, tier: str = "",
-                  n_first: int = 5, n_spread: int = 25, max_rows_per_cycle: int = 1500) -> CellExtract:
+                  n_first: int = 5, n_spread: int = 25, max_rows_per_cycle: int = 1500,
+                  min_charge_frac: Optional[float] = 0.3) -> CellExtract:
     """Per-cycle table, aligned Q(V) curves and selected full-resolution cycles for one cell frame."""
     chem = DATASET_CHEMISTRY.get(dataset, "NMC")
     t, t_source = reconstruct_time(df)
@@ -116,7 +136,7 @@ def extract_frame(df: pd.DataFrame, name: str, dataset: str, split: str, tier: s
         "has_temperature": bool(np.isfinite(temp).any() and np.nanstd(temp) > 0),
         "median_dt_s": float(np.nanmedian(np.diff(t))) if len(t) > 1 else None,
     }
-    seg, reason = segment_cycles(df)
+    seg, reason = segment_cycles(df, min_charge_frac=min_charge_frac)
     if seg is None:
         audit["skipped"] = reason
         return _empty(name, audit)
@@ -193,7 +213,7 @@ def write_bundle(results: Sequence[CellExtract], splits: Dict[str, List[str]], o
                         v_grid_lfp=V_GRID["LFP"], v_grid_nmc=V_GRID["NMC"])
     cycles.to_parquet(out / "cycles.parquet", index=False)
     pd.concat([r.streams for r in ok if len(r.streams)], ignore_index=True).to_parquet(out / "streams.parquet", index=False)
-    manifest = {"version": 1, "splits": splits, "chemistry": DATASET_CHEMISTRY,
+    manifest = {"version": 2, "splits": splits, "chemistry": DATASET_CHEMISTRY,
                 "audit": [r.audit for r in results], **(extra or {})}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, default=float))
     return manifest

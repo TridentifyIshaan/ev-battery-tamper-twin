@@ -512,7 +512,8 @@ def _group_bounds(cycle_id: np.ndarray):
     return np.split(order, cuts), ids[np.r_[0, cuts]] if len(ids) else np.array([], dtype=int)
 
 
-def segment_cycles(df: pd.DataFrame, min_cycles: int = 3) -> Tuple[Optional[CycleSegmentation], str]:
+def segment_cycles(df: pd.DataFrame, min_cycles: int = 3,
+                   min_charge_frac: Optional[float] = None) -> Tuple[Optional[CycleSegmentation], str]:
     """Split a cell recording into cycles and measure each cycle's discharge capacity.
 
     * discharge sign: the current sign under which voltage falls (datasets disagree);
@@ -521,6 +522,11 @@ def segment_cycles(df: pd.DataFrame, min_cycles: int = 3) -> Tuple[Optional[Cycl
       column exists, otherwise the integral of |I| dt over them (dt from ``time_s``,
       or one sample = 1 s when there is no time column);
     * cycles under half the median capacity (partial cycles, rests) are marked invalid.
+
+    ``min_charge_frac`` (only used without ``cycle_index``): a charge segment starts a
+    new cycle only if it delivers at least this fraction of the 90th-percentile charge
+    segment, so brief regenerative or pulse charges do not split a cycle. None keeps
+    every charge segment (the behaviour Notebook 05's labels were built with).
     """
     n = len(df)
     if "current_A" not in df.columns:
@@ -557,6 +563,13 @@ def segment_cycles(df: pd.DataFrame, min_cycles: int = 3) -> Tuple[Optional[Cycl
         cycle_id = remap[inv]
     else:
         chg_start = chg & ~np.concatenate([[False], chg[:-1]])
+        if min_charge_frac is not None and chg_start.sum() > 1:
+            seg_id = np.cumsum(chg_start)
+            amount = np.bincount(seg_id[chg], weights=np.abs(cur[chg]), minlength=seg_id.max() + 1)
+            starts = np.flatnonzero(chg_start)
+            big = amount[seg_id[starts]] >= min_charge_frac * np.percentile(amount[seg_id[starts]], 90)
+            chg_start = np.zeros(n, dtype=bool)
+            chg_start[starts[big]] = True
         cycle_id = np.cumsum(chg_start)
     n_cyc = int(cycle_id.max()) + 1
 
