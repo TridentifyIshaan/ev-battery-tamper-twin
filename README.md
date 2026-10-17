@@ -1592,6 +1592,8 @@ print('✓ Notebook 10 executed successfully.')
 
 ## 15. Future Scope
 
-Everything that remains open after the real-data framework — the XJTU twin, cross-dataset generalisation, Farasis, datasets without a clock, detection-protocol assumptions, single-cycle detection of small attacks, a wider literature comparison, test-set size and pack-level validation — is listed with its measured gap, cause and next step in:
+The open items that can be carried out with the available data — the XJTU twin, cross-dataset generalisation, Farasis, detection-protocol assumptions, single-cycle detection of small attacks, a wider literature comparison and test-set size — are listed with their measured gap, cause, next step and effort in:
 
 👉 **[`future_scope.md`](future_scope.md)**
+
+Two limitations need data that is not available and are stated as boundaries of this work: Stanford and Farasis have no usable clock (so detection, diagnosis and repair are measured on HUST and XJTU only), and every dataset records single cells, so pack-level checks are validated only in simulation.
