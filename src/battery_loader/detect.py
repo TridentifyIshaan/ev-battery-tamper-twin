@@ -85,6 +85,31 @@ def twin_score(tw: CellTwin, t, v, i, onset: int) -> float:
     return max(shift * np.sqrt(len(z) / max(len(blocks), 1)), _cusum_max(zb / max(np.std(zb), 1e-3) if len(zb) > 2 else zb))
 
 
+def twin_features(tw: CellTwin, t, v, i, onset: int) -> Dict[str, float]:
+    """Physical signature of the post-onset residual (inputs to M4/M5)."""
+    a = slice(0, onset)
+    r = tw.residual_mV(t, v, i, align_rows=a)
+    base, post = r[a], r[onset:]
+    sd = max(float(np.std(base)), 1e-3)
+    tm = (t[onset:] - t[onset]) / 60.0
+    slope = float(np.polyfit(tm, post, 1)[0]) if len(post) > 3 and np.ptp(tm) > 0 else 0.0
+    i_post = i[onset:]
+    dt = np.clip(np.diff(t, prepend=t[0]), 0, None)[onset:]
+    q_post = np.cumsum(np.abs(i_post) * dt) / 3600.0
+    def corr(x, y):
+        return float(np.corrcoef(x, y)[0, 1]) if np.std(x) > 0 and np.std(y) > 0 else 0.0
+    return {
+        "res_shift_mV": float(np.mean(post) - np.mean(base)),
+        "res_shift_z": float((np.mean(post) - np.mean(base)) / sd),
+        "res_slope_mV_per_min": slope,
+        "res_std_ratio": float(np.std(post) / sd),
+        "res_corr_current": corr(post, i_post),
+        "res_corr_charge": corr(post, q_post),
+        "v_std_ratio": float(np.std(v[onset:]) / max(np.std(v[:onset]), 1e-6)),
+        "twin_fit_rmse_mV": float(tw.fit_rmse_mV),
+    }
+
+
 @dataclass
 class ARX:
     coef: np.ndarray
@@ -114,7 +139,8 @@ def limits_score(hist_v: np.ndarray, v: np.ndarray, onset: int) -> float:
 
 
 def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
-                  history: int = 2, twin_kw: Optional[dict] = None, max_eval_cycles: Optional[int] = None) -> List[dict]:
+                  history: int = 2, twin_kw: Optional[dict] = None, max_eval_cycles: Optional[int] = None,
+                  features: bool = False) -> List[dict]:
     """Scores of every detector on every evaluation cycle of one cell, clean and attacked."""
     cyc = cell_cycles(streams, cell)
     ks = sorted(cyc)
@@ -140,10 +166,13 @@ def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[flo
         base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV}
         cases = [("clean", 0.0, v, i)] + [(f, m, *apply_attack(v, i, f, m, onset, r0)) for f, ms in attacks.items() for m in ms]
         for fam, mag, vv, ii in cases:
-            rows.append({**base, "attack": fam, "magnitude": mag,
-                         "twin": twin_score(tw, t, vv, ii, onset),
-                         "arx": arx.score(vv, ii, onset),
-                         "limits": limits_score(hist_v, vv, onset)})
+            row = {**base, "attack": fam, "magnitude": mag,
+                   "twin": twin_score(tw, t, vv, ii, onset),
+                   "arx": arx.score(vv, ii, onset),
+                   "limits": limits_score(hist_v, vv, onset)}
+            if features:
+                row.update(twin_features(tw, t, vv, ii, onset))
+            rows.append(row)
     return rows
 
 
@@ -161,5 +190,10 @@ def roc_auc(clean: np.ndarray, attacked: np.ndarray) -> float:
     return float((r_att - n1 * (n1 + 1) / 2) / (n0 * n1)) if n0 and n1 else float("nan")
 
 
-__all__ = ["ONSET", "ATTACKS", "apply_attack", "twin_score", "ARX", "limits_score", "evaluate_cell",
+#: attack family -> subsystem origin (for M5)
+ORIGIN = {"clean": "NORMAL", "voltage_bias_mV": "SENSOR_VOLTAGE", "voltage_drift_mV": "SENSOR_VOLTAGE",
+          "voltage_freeze": "CAN_BUS_COMM", "current_gain_pct": "SENSOR_CURRENT",
+          "current_offset_pct": "SENSOR_CURRENT", "coordinated_pct": "COORDINATED"}
+
+__all__ = ["ONSET", "ATTACKS", "ORIGIN", "apply_attack", "twin_score", "twin_features", "ARX", "limits_score", "evaluate_cell",
            "threshold_at_fpr", "roc_auc"]
