@@ -234,6 +234,6 @@ print("✓ Report:", OUT_DIR / "p1_pack_lfp_report.md")"""),
 nb = nbf.v4.new_notebook(cells=cells, metadata={
     "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
     "language_info": {"name": "python"}})
-out = Path(__file__).resolve().parents[1] / "notebooks" / "11_p1_pack_invariants_and_lfp.ipynb"
+out = Path(__file__).resolve().parents[1] / "notebooks" / "redundant" / "11_p1_pack_invariants_and_lfp.ipynb"
 nbf.write(nb, out)
 print("wrote", out)
