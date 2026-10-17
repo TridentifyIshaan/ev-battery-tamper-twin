@@ -29,19 +29,21 @@ Library code: `bundle.py`, `soh_curves.py`, `twin.py`, `detect.py` in `src/batte
 
 ### 0.2 M2: SOH estimation (test cells)
 
-**Label:** cycle discharge capacity / the cell's reference capacity (median of complete cycles 2–11); only cycles whose discharge reaches the dataset's deep-discharge voltage are labelled (partial discharges under-measure capacity; the limit comes from training cells). **Input:** a partial voltage window per dataset (covered by ≥ 90 % of training cycles, outer 20 % trimmed), charge measured from the window start, so the input never contains the cycle's capacity. Gradient boosting, selected over a linear model on validation. **Baseline:** the classic incremental-capacity (ICA) method — dQ/dV peak height and position plus charge moved, ridge regression — on the same windows and cells.
+**Label:** cycle discharge capacity / the cell's reference capacity (median of complete cycles 2–11); only cycles whose discharge reaches the dataset's deep-discharge voltage are labelled (partial discharges under-measure capacity; the limit comes from training cells). **Input:** a partial voltage window per dataset (covered by ≥ 90 % of training cycles, outer 20 % trimmed), charge measured from the window start, so the input never contains the cycle's capacity. The model per dataset is chosen on validation among a linear model, gradient boosting and a 1D CNN (published-style deep model on the same curves). **Baselines:** the classic incremental-capacity (ICA) method — dQ/dV peak height and position plus charge moved, ridge regression — and the 1D CNN, on the same windows and cells.
 
-| Dataset | Test cells | Test cycles | RMSE (95 % CI, cell bootstrap) | RMSE over 5 seeds | MAE | R² | ICA baseline RMSE (R²) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Stanford | 20 | 15,280 | **1.44 %** (0.53–2.34) | 1.42 ± 0.03 | 0.71 % | **0.970** | 2.21 % (0.93) |
-| HUST | 13 | 25,998 | **1.20 %** (0.74–1.54) | 1.21 ± 0.01 | 0.89 % | **0.974** | 2.31 % (0.91) |
-| XJTU | 4 | 1,506 | **0.71 %** (0.39–0.93) | 0.71 ± 0.00 | 0.57 % | **0.984** | 2.14 % (0.86) |
-| Farasis | 6 | 4,273 | 3.14 % (1.06–8.77) | 3.18 ± 0.05 | 2.21 % | 0.723 | 7.51 % (−0.58) |
-| **All test cells** | 43 | 47,057 | **1.55 %** (1.03–2.02) | | 0.94 % | **0.961** | |
+| Dataset | Selected model | Test cells | Test cycles | RMSE (95 % CI, cell bootstrap) | RMSE over 5 seeds | MAE | R² | ICA baseline RMSE (R²) | 1D CNN RMSE (R²) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Stanford | Gradient boosting | 20 | 15,280 | **1.44 %** (0.53–2.34) | 1.42 ± 0.03 | 0.71 % | **0.970** | 2.21 % (0.93) | 2.02 % (0.94) |
+| HUST | Gradient boosting | 13 | 25,998 | **1.20 %** (0.74–1.54) | 1.21 ± 0.01 | 0.89 % | **0.974** | 2.31 % (0.91) | 1.37 % (0.97) |
+| XJTU | Gradient boosting | 4 | 1,506 | **0.71 %** (0.39–0.93) | 0.71 ± 0.00 | 0.57 % | **0.984** | 2.14 % (0.86) | 1.32 % (0.95) |
+| Farasis | 1D CNN | 6 | 4,273 | 3.42 % (0.83–7.78) | 3.21 ± 0.23 | 2.49 % | 0.672 | 7.51 % (−0.58) | 3.42 % (0.67) |
+| **All test cells** | | 43 | 47,057 | **1.60 %** (1.02–2.12) | | 0.97 % | **0.958** | | |
 
-The method roughly halves the error of the ICA baseline on every dataset and is stable across seeds. A leakage ablation on validation (full-range curves that reach the cut-off voltage) gives almost the same error as the partial windows (e.g. HUST 0.684 vs 0.696 % RMSE), so the model estimates SOH from curve shape, not from the capacity endpoint. Farasis records neither capacity nor time, so its cycles are reconstructed from current and its result is the least certain (wide CI). The earlier window-based M2 (Notebook 05) reached R² 0.09–0.17.
+Gradient boosting on the curve features roughly halves the ICA baseline's error and beats the deep 1D CNN on the same inputs (Stanford, HUST, XJTU); results are stable across seeds. For Farasis the CNN was best on validation (1.87 vs 3.39 % RMSE) and was therefore selected; on test it scored 3.42 % (gradient boosting would have scored 3.14 %).
 
-*Test-set use:* the test cells were first scored by an earlier version of Notebook 13 (all complete cycles labelled; test RMSE Stanford 1.43, HUST 1.20, XJTU 1.15, Farasis 7.93 %). The full-discharge label rule, the ICA baseline and the seed repeats were then added, each decided on training/validation cells, and the test cells re-scored once.
+**Cross-dataset transfer does not work yet.** Training on one dataset and testing on another of the same chemistry gives RMSE 10–29 % (Stanford → HUST 10.0 %, HUST → Stanford 14.7 %, XJTU → Farasis 15.6 %, Farasis → XJTU 28.8 %): different labs' test protocols and charge rates change the curve shape, so a deployed model needs data from the target protocol (domain adaptation is future work). A leakage ablation on validation (full-range curves that reach the cut-off voltage) gives almost the same error as the partial windows (e.g. HUST 0.684 vs 0.696 % RMSE), so the model estimates SOH from curve shape, not from the capacity endpoint. Farasis records neither capacity nor time, so its cycles are reconstructed from current and its result is the least certain (wide CI). The earlier window-based M2 (Notebook 05) reached R² 0.09–0.17.
+
+*Test-set use:* the test cells were first scored by an earlier version of Notebook 13 (all complete cycles labelled; test RMSE Stanford 1.43, HUST 1.20, XJTU 1.15, Farasis 7.93 %). The full-discharge label rule, the baselines (ICA, 1D CNN as a validation-selected candidate), seed repeats and the cross-dataset check were then added, each decided on training/validation cells, and the test cells re-scored.
 
 ### 0.3 M1 + M3: per-cell physics twin and attack detection (test cells)
 
