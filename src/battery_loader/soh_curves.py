@@ -167,4 +167,82 @@ def drop_constant(X_train: np.ndarray, *others: np.ndarray) -> List[np.ndarray]:
 
 
 __all__ = ["SCALAR_FEATURES", "reference_capacity", "label_cycles", "discharge_depth_index", "ica_features", "CurveBand", "choose_band",
-           "curve_features", "regression_metrics", "bootstrap_ci", "make_models", "drop_constant"]
+           "curve_features", "regression_metrics", "bootstrap_ci", "make_models", "drop_constant", "curve_tensor", "train_cnn"]
+
+
+def curve_tensor(b: Bundle, frame: pd.DataFrame, band: CurveBand, length: int = 32) -> np.ndarray:
+    """(N, C, length) input for a 1D CNN: for each window (charge, discharge) the
+    relative charge curve and its increments resampled to ``length`` points, plus a
+    mask channel; missing points are zero with mask 0."""
+    rows = frame["row"].to_numpy()
+    chans = []
+    for curves, mask in ((b.chg, band.chg), (b.dis, band.dis)):
+        if mask.sum() < 3:
+            continue
+        q = curves[rows][:, mask].astype(np.float64)
+        q = q - q[:, :1]
+        dq = np.diff(q, axis=1, prepend=q[:, :1])
+        src = np.linspace(0, 1, q.shape[1])
+        dst = np.linspace(0, 1, length)
+        for arr in (q, dq):
+            res = np.stack([np.interp(dst, src, np.nan_to_num(r, nan=0.0)) for r in arr])
+            chans.append(res)
+        m = np.stack([np.interp(dst, src, np.isfinite(r).astype(float)) for r in q])
+        chans.append(m)
+    return np.stack(chans, axis=1).astype(np.float32)
+
+
+def train_cnn(X_tr: np.ndarray, y_tr: np.ndarray, X_va: np.ndarray, y_va: np.ndarray,
+              epochs: int = 40, seed: int = 0, device: Optional[str] = None, verbose: bool = False):
+    """Small 1D CNN (published-style deep SOH estimator on partial curves), with
+    per-channel standardization from training data and early stopping on validation."""
+    import torch
+    import torch.nn as nn
+
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    dev = device or ("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
+    mu = X_tr.mean(axis=(0, 2), keepdims=True)
+    sd = X_tr.std(axis=(0, 2), keepdims=True) + 1e-6
+    ym, ys = float(y_tr.mean()), float(y_tr.std() + 1e-6)
+    net = nn.Sequential(
+        nn.Conv1d(X_tr.shape[1], 32, 5, padding=2), nn.ReLU(),
+        nn.Conv1d(32, 64, 5, padding=2), nn.ReLU(), nn.MaxPool1d(2),
+        nn.Conv1d(64, 64, 3, padding=1), nn.ReLU(), nn.AdaptiveAvgPool1d(1), nn.Flatten(),
+        nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1),
+    ).to(dev)
+    opt = torch.optim.AdamW(net.parameters(), lr=2e-3, weight_decay=1e-4)
+    xt = torch.tensor((X_tr - mu) / sd, device=dev)
+    yt = torch.tensor((y_tr - ym) / ys, dtype=torch.float32, device=dev)
+    xv = torch.tensor((X_va - mu) / sd, device=dev)
+    best, best_state, bad = np.inf, None, 0
+    g = torch.Generator(device="cpu").manual_seed(seed)
+    for ep in range(epochs):
+        net.train()
+        perm = torch.randperm(len(xt), generator=g)
+        for k in range(0, len(xt), 512):
+            idx = perm[k:k + 512].to(dev)
+            opt.zero_grad()
+            loss = nn.functional.mse_loss(net(xt[idx]).squeeze(1), yt[idx])
+            loss.backward()
+            opt.step()
+        net.eval()
+        with torch.no_grad():
+            pv = net(xv).squeeze(1).cpu().numpy() * ys + ym
+        rmse = float(np.sqrt(np.mean((pv - y_va) ** 2)))
+        if verbose:
+            print(f"  epoch {ep + 1}: val RMSE {rmse:.3f}")
+        if rmse < best - 1e-4:
+            best, bad = rmse, 0
+            best_state = {k: v.detach().clone() for k, v in net.state_dict().items()}
+        else:
+            bad += 1
+            if bad >= 6:
+                break
+    net.load_state_dict(best_state)
+    net.eval()
+
+    def predict(X: np.ndarray) -> np.ndarray:
+        with torch.no_grad():
+            return net(torch.tensor((X - mu) / sd, device=dev)).squeeze(1).cpu().numpy() * ys + ym
+    return predict, best

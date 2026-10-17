@@ -10,7 +10,7 @@ md("""# M1 v2 + M3 v2: Per-Cell Physics Twin and Attack Detection (real data)
 
 **Attacks** (applied from 30 % of the cycle onward, on copies of real recordings): voltage bias, slow voltage drift, current gain error, current offset, frozen voltage, and a coordinated current+voltage attack that keeps the ohmic jump consistent.
 
-**Detectors.** `twin` (this work) — residual shift + CUSUM of the twin residual; baselines `arx` (one-step-ahead predictor innovations) and `limits` (voltage outside the range seen in history).
+**Detectors.** `twin` (this work) — residual shift + CUSUM of the twin residual; baselines `ekf` (extended Kalman filter SOC observer with the same twin as measurement model and a windowed χ² test on its innovations — the standard model-based detector), `arx` (one-step-ahead predictor innovations) and `limits` (voltage outside the range seen in history).
 
 **Protocol.** Datasets with real time stamps only (Stanford's interpolated files have none). Twin variant and alarm thresholds (1 % false alarms on clean validation cycles) are chosen on validation cells; test cells are scored once. Tier C genuine-ageing cells measure false alarms on honest degradation."""),
 code("""import sys, os, time, warnings
@@ -38,8 +38,8 @@ split_of = {c: s for s, cs in b.manifest["splits"].items() for c in cs}
 def cells(split, datasets=None):
     return [c for c in b.manifest["splits"].get(split, []) if c in timed and (datasets is None or c.split("/")[0] in datasets)
             and c in set(b.streams.cell)]
-DETECTORS = ["twin", "arx", "limits", "m3"]   # m3 = twin OR limits (each at its validation threshold)
-BASE = ["twin", "arx", "limits"]
+DETECTORS = ["twin", "ekf", "arx", "limits", "m3"]   # m3 = twin OR limits (each at its validation threshold)
+BASE = ["twin", "ekf", "arx", "limits"]
 TIER_V = ["HUST", "XJTU", "Farasis"]
 print(f"✓ Bundle v{b.manifest['version']}; timed cells: train {len(cells('train'))}, val {len(cells('val'))}, "
       f"test {len(cells('test'))}, control {len(cells('control'))}")"""),
@@ -47,7 +47,7 @@ md("## 1. Validation: twin variant and alarm thresholds"),
 code("""def run(cell_list, **kw):
     rows = []
     for c in cell_list:
-        rows += evaluate_cell(b.streams, c, max_eval_cycles=MAX_EVAL, **kw)
+        rows += evaluate_cell(b.streams, c, max_eval_cycles=MAX_EVAL, ekf=True, **kw)
     df = pd.DataFrame(rows)
     if len(df) and "m3" not in df:
         df["m3"] = np.nan
@@ -161,7 +161,7 @@ code("""fams = list(ATTACKS)
 fig, axes = plt.subplots(2, 3, figsize=(17, 9))
 for ax, fam in zip(axes.ravel(), fams):
     g = pooled[pooled.attack == fam]
-    for d, style in zip(DETECTORS, ["o-", "s--", "^:", "D-"]):
+    for d, style in zip(DETECTORS, ["o-", "v-.", "s--", "^:", "D-"]):
         ax.plot(g.magnitude, g[f"{d}_auc"], style, label=d)
     ax.set_title(fam.replace("_", " ")); ax.set_ylim(0.3, 1.02); ax.axhline(0.5, color="gray", lw=0.8)
     ax.set_xlabel("attack magnitude"); ax.set_ylabel("AUC (test)"); ax.grid(alpha=0.3); ax.legend(fontsize=8)

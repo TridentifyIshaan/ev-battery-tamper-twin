@@ -24,7 +24,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from .twin import CellTwin, cell_cycles, fit_twin
+from .twin import CellTwin, _assemble, _current_terms, cell_cycles, fit_twin
 
 ONSET = 0.3
 
@@ -80,12 +80,29 @@ def _robust_z(x: np.ndarray, ref: np.ndarray) -> np.ndarray:
     return (x - med) / max(mad, 1e-3)
 
 
-def twin_score(tw: CellTwin, t, v, i, onset: int) -> float:
+def operating_mask(v_ref: np.ndarray, v: np.ndarray, edge_frac: float) -> np.ndarray:
+    """Rows inside the cell's normal voltage range, away from its extremes.
+
+    The constant-voltage hold at the top of charge and the voltage collapse at the end
+    of discharge are where a linear twin is least accurate; ``edge_frac`` of the
+    history cycles' voltage range is excluded at each end (0 = keep every row)."""
+    if edge_frac <= 0:
+        return np.ones(len(v), dtype=bool)
+    lo, hi = np.nanmin(v_ref), np.nanmax(v_ref)
+    d = edge_frac * (hi - lo)
+    return (v > lo + d) & (v < hi - d)
+
+
+def twin_score(tw: CellTwin, t, v, i, onset: int, keep: Optional[np.ndarray] = None) -> float:
     """Robust shift of the twin residual after onset, combined with a CUSUM on
-    block medians (blocks of ~20 samples absorb residual autocorrelation)."""
+    block medians (blocks of ~20 samples absorb residual autocorrelation).
+    ``keep`` restricts the test to rows in the cell's normal operating range."""
     a = slice(0, onset)
     r = tw.residual_mV(t, v, i, align_rows=a)
-    z = _robust_z(r[onset:], r[a])
+    if keep is not None and keep[:onset].sum() >= 10 and keep[onset:].sum() >= 10:
+        z = _robust_z(r[onset:][keep[onset:]], r[a][keep[:onset]])
+    else:
+        z = _robust_z(r[onset:], r[a])
     blocks = np.array_split(z, max(1, len(z) // 20))
     zb = np.array([float(np.median(blk)) for blk in blocks if len(blk)])
     shift = abs(float(np.median(z))) * np.sqrt(len(zb))
@@ -115,6 +132,44 @@ def twin_features(tw: CellTwin, t, v, i, onset: int) -> Dict[str, float]:
         "v_std_ratio": float(np.std(v[onset:]) / max(np.std(v[:onset]), 1e-6)),
         "twin_fit_rmse_mV": float(tw.fit_rmse_mV),
     }
+
+
+def ekf_chi2_score(tw: CellTwin, t, v, i, onset: int, q_noise_frac: float = 1e-3, window: int = 20) -> float:
+    """Baseline: extended Kalman filter with the twin as measurement model.
+
+    State: the charge offset (state-of-charge error), a random walk. The filter
+    re-estimates it from every voltage sample, as a BMS SOC observer would, and the
+    detector is a windowed chi-square test on the normalized innovations. Score: the
+    largest post-onset window mean of nu^2/S relative to the pre-onset median."""
+    ic = -tw.dis_sign * np.asarray(i, float)
+    q, on_charge, lp = _current_terms(t, ic, tw.taus, tw.hysteresis, tw.soc_resistance, tw.anchor_full)
+    span = float(tw.knots[-1] - tw.knots[0])
+    Qn = (q_noise_frac * span) ** 2
+    Rn = max(tw.sigma_v, 1e-4) ** 2
+    def h(k: int, x: float) -> float:
+        X = _assemble(np.array([q[k] + x]), None if on_charge is None else on_charge[k:k + 1],
+                      [c[k:k + 1] for c in lp], ic[k:k + 1], tw.knots, tw.soc_resistance)
+        return float((X @ tw.coef)[0])
+    x, P = 0.0, (0.1 * span) ** 2
+    d = 1e-3 * span
+    chi = np.empty(len(t))
+    for k in range(len(t)):
+        P += Qn
+        hk = h(k, x)
+        H = (h(k, x + d) - hk) / d
+        S = H * P * H + Rn
+        nu = v[k] - hk
+        chi[k] = nu * nu / S
+        K = P * H / S
+        x += K * nu
+        P = (1.0 - K * H) * P
+    blocks = [chi[s0:s0 + window].mean() for s0 in range(0, len(chi) - window + 1, window // 2)]
+    starts = np.arange(0, len(chi) - window + 1, window // 2)
+    pre = [bl for bl, s0 in zip(blocks, starts) if s0 + window <= onset]
+    post = [bl for bl, s0 in zip(blocks, starts) if s0 >= onset]
+    if not post:
+        return 0.0
+    return float(max(post) / max(np.median(pre) if pre else 1.0, 1e-6))
 
 
 @dataclass
@@ -147,7 +202,7 @@ def limits_score(hist_v: np.ndarray, v: np.ndarray, onset: int) -> float:
 
 def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
                   history: int = 2, twin_kw: Optional[dict] = None, max_eval_cycles: Optional[int] = None,
-                  features: bool = False) -> List[dict]:
+                  features: bool = False, ekf: bool = False, edge_frac: float = 0.0) -> List[dict]:
     """Scores of every detector on every evaluation cycle of one cell, clean and attacked."""
     cyc = cell_cycles(streams, cell)
     ks = sorted(cyc)
@@ -180,10 +235,12 @@ def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[flo
         onset = int(ONSET * len(t))
         base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV}
         cases = [("clean", 0.0, v, i)] + [(f, m, *apply_attack(v, i, f, m, onset, r0)) for f, ms in attacks.items() for m in ms]
+        keep = operating_mask(hist_v, v, edge_frac)      # from the clean measured voltage's history range
         for fam, mag, vv, ii in cases:
             row = {**base, "attack": fam, "magnitude": mag,
-                   "twin": twin_score(tw, t, vv, ii, onset),
+                   "twin": twin_score(tw, t, vv, ii, onset, keep),
                    "arx": arx.score(vv, ii, onset),
+                   "ekf": ekf_chi2_score(tw, t, vv, ii, onset) if ekf else np.nan,
                    "limits": limits_score(hist_v, vv, onset)}
             if features:
                 row.update(twin_features(tw, t, vv, ii, onset))
@@ -210,7 +267,7 @@ ORIGIN = {"clean": "NORMAL", "voltage_bias_mV": "SENSOR_VOLTAGE", "voltage_drift
           "voltage_freeze": "CAN_BUS_COMM", "current_gain_pct": "SENSOR_CURRENT",
           "current_offset_pct": "SENSOR_CURRENT", "coordinated_pct": "COORDINATED"}
 
-__all__ = ["ONSET", "ATTACKS", "ORIGIN", "apply_attack", "twin_score", "twin_features", "ARX", "limits_score", "evaluate_cell",
+__all__ = ["ONSET", "ATTACKS", "ORIGIN", "apply_attack", "twin_score", "twin_features", "ekf_chi2_score", "ARX", "limits_score", "evaluate_cell",
            "threshold_at_fpr", "roc_auc", "multicycle_scores"]
 
 
@@ -240,4 +297,4 @@ def multicycle_scores(scores: pd.DataFrame, ref_clean: pd.DataFrame, detector: s
                 acc = max(0.0, acc + v - slack)
                 best = max(best, acc)
             out.append({"cell": cell, "dataset": ds, "attack": att, "magnitude": mag, "start": s0, "score": best})
-    return pd.DataFrame(out)
+    return pd.DataFrame(out, columns=["cell", "dataset", "attack", "magnitude", "start", "score"])

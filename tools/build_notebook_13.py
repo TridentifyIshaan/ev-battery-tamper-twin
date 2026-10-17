@@ -26,7 +26,8 @@ repo_root = repo_root if (repo_root / "src").is_dir() else repo_root.parent
 sys.path.insert(0, str(repo_root / "src"))
 from battery_loader.bundle import load_bundle
 from battery_loader.soh_curves import (label_cycles, choose_band, curve_features, regression_metrics,
-                                       bootstrap_ci, make_models, drop_constant, ica_features)
+                                       bootstrap_ci, make_models, drop_constant, ica_features,
+                                       curve_tensor, train_cnn)
 import os
 BUNDLE = Path(os.environ.get("REAL_BUNDLE", repo_root / "outputs" / "real_bundle"))   # override only for dry runs
 OUT_DIR = Path(os.environ.get("REAL_OUT", repo_root / "outputs")) / "m2_v2"
@@ -53,6 +54,14 @@ for ds in DATASETS:
         selection.append({"dataset": ds, "model": name, "val_rmse": r["rmse"], "val_mae": r["mae"], "val_r2": r["r2"],
                           "window_pts": f"{band.chg.sum()} chg + {band.dis.sum()} dis", "fit_s": round(time.time() - t0, 1)})
         fitted[(ds, name)] = (model, band)
+    # published-style deep model: 1D CNN on the same partial curves (early stopping on validation)
+    t0 = time.time()
+    cnn_pred, cnn_val = train_cnn(curve_tensor(b, tr, band), tr.soh.to_numpy(np.float32),
+                                  curve_tensor(b, va, band), va.soh.to_numpy())
+    rc = regression_metrics(va.soh.to_numpy(), cnn_pred(curve_tensor(b, va, band)))
+    selection.append({"dataset": ds, "model": "1D CNN (deep)", "val_rmse": rc["rmse"], "val_mae": rc["mae"], "val_r2": rc["r2"],
+                      "window_pts": f"{band.chg.sum()} chg + {band.dis.sum()} dis", "fit_s": round(time.time() - t0, 1)})
+    fitted[(ds, "1D CNN (deep)")] = (cnn_pred, band)
 sel = pd.DataFrame(selection)
 best = sel.loc[sel.groupby("dataset").val_rmse.idxmin()].set_index("dataset")
 print(sel.round(3).to_string(index=False))
@@ -68,22 +77,31 @@ for ds, rec in best.iterrows():
     if len(te) == 0:
         continue
     Xtr, Xte = drop_constant(curve_features(b, tr, band), curve_features(b, te, band))
-    p = model.predict(Xte)
+    cnn_pred, _ = fitted[(ds, "1D CNN (deep)")]
+    p_cnn = cnn_pred(curve_tensor(b, te, band))
+    p = p_cnn if rec.model == "1D CNN (deep)" else model.predict(Xte)
     y = te.soh.to_numpy()
     r = regression_metrics(y, p)
     lo, hi = bootstrap_ci(y, p, te.cell.to_numpy(), "rmse")
     # repeated seeds (gradient boosting uses a random internal early-stopping split)
     seed_rmse = []
+    va_ = g[g.split == "val"]
     for seed in range(5):
-        ms = make_models(seed)[rec.model].fit(Xtr, tr.soh)
-        seed_rmse.append(regression_metrics(y, ms.predict(Xte))["rmse"])
+        if rec.model == "1D CNN (deep)":
+            ps, _ = train_cnn(curve_tensor(b, tr, band), tr.soh.to_numpy(np.float32),
+                              curve_tensor(b, va_, band), va_.soh.to_numpy(), seed=seed)
+            seed_rmse.append(regression_metrics(y, ps(curve_tensor(b, te, band)))["rmse"])
+        else:
+            ms = make_models(seed)[rec.model].fit(Xtr, tr.soh)
+            seed_rmse.append(regression_metrics(y, ms.predict(Xte))["rmse"])
     # ICA baseline (dQ/dV peak height and position, charge moved), ridge regression, same windows and cells
     Itr, Ite = drop_constant(ica_features(b, tr, band), ica_features(b, te, band))
     ica = make_models()["Ridge (linear)"].fit(Itr, tr.soh)
     r_ica = regression_metrics(y, ica.predict(Ite))
     rows.append({"dataset": ds, "model": rec.model, "test_cells": te.cell.nunique(), "test_cycles": len(te),
                  "rmse": r["rmse"], "rmse_ci95": f"{lo:.2f}-{hi:.2f}", "rmse_5seeds": f"{np.mean(seed_rmse):.2f} ± {np.std(seed_rmse):.2f}",
-                 "mae": r["mae"], "r2": r["r2"], "ICA_baseline_rmse": r_ica["rmse"], "ICA_baseline_r2": r_ica["r2"]})
+                 "mae": r["mae"], "r2": r["r2"], "ICA_baseline_rmse": r_ica["rmse"], "ICA_baseline_r2": r_ica["r2"],
+                 "CNN_rmse": regression_metrics(y, p_cnn)["rmse"], "CNN_r2": regression_metrics(y, p_cnn)["r2"]})
     preds.append(te.assign(soh_pred=p)[["cell", "dataset", "cycle", "soh", "soh_pred"]])
 test_df = pd.DataFrame(rows)
 pred_df = pd.concat(preds, ignore_index=True)
@@ -93,6 +111,29 @@ print(test_df.round(3).to_string(index=False))
 print(f"\\nAll test cells: RMSE {all_m['rmse']:.2f} % (95 % CI {lo:.2f}-{hi:.2f}), MAE {all_m['mae']:.2f} %, "
       f"R² {all_m['r2']:.3f}, {pred_df.cell.nunique()} cells, {len(pred_df):,} cycles")
 pred_df.to_parquet(OUT_DIR / "m2_v2_test_predictions.parquet", index=False)"""),
+md("""## 2b. Cross-dataset transfer
+
+Train on the training cells of one dataset and test on the test cells of another of the same chemistry, using the source dataset's voltage window and gradient boosting. This measures how far a model generalises to cells from a different lab, test protocol and cell batch."""),
+code("""pairs = [("Stanford", "HUST"), ("HUST", "Stanford"), ("XJTU", "Farasis"), ("Farasis", "XJTU")]
+xrows = []
+for src_ds, dst_ds in pairs:
+    s_tr = cyc[(cyc.dataset == src_ds) & (cyc.split == "train")]
+    d_te = cyc[(cyc.dataset == dst_ds) & (cyc.split == "test")]
+    if len(s_tr) == 0 or len(d_te) == 0:
+        continue
+    band = choose_band(b, s_tr.row.to_numpy())
+    Xs, Xd = curve_features(b, s_tr, band), curve_features(b, d_te, band)
+    keep = np.isfinite(Xs).any(0) & (np.nanstd(Xs, axis=0) > 1e-12)
+    m = make_models()["Gradient boosting"].fit(Xs[:, keep], s_tr.soh)
+    pd_ = m.predict(Xd[:, keep])
+    coverage = float(np.isfinite(Xd[:, keep]).mean())
+    r = regression_metrics(d_te.soh.to_numpy(), pd_)
+    in_ds = test_df.set_index("dataset").rmse.get(dst_ds, np.nan)
+    xrows.append({"train on": src_ds, "test on": dst_ds, "rmse": r["rmse"], "mae": r["mae"], "r2": r["r2"],
+                  "in-dataset rmse": in_ds, "feature coverage on target": round(coverage, 3)})
+xfer = pd.DataFrame(xrows)
+print(xfer.round(3).to_string(index=False))
+xfer.to_csv(OUT_DIR / "m2_v2_cross_dataset.csv", index=False)"""),
 md("""## 3. Ablation: what if the window included the full curve?
 
 Using the full covered voltage range (no trimming, absolute charge) lets the curve reach the cut-off voltage, where it contains the cycle's capacity itself. This is shown only to quantify how much such a setup would overstate accuracy; it is **not** the reported model."""),
@@ -106,9 +147,11 @@ for ds in best.index:
         parts = [b.chg[r][:, band.chg], b.dis[r][:, band.dis], frame[["temp_mean_C", "i_chg_mean_A", "i_dis_mean_A"]].to_numpy()]
         return np.hstack([p for p in parts if p.shape[1]]).astype(float)
     Xtr, Xva = drop_constant(absolute(tr, full), absolute(va, full))
-    m = make_models()[best.loc[ds, "model"]].fit(Xtr, tr.soh)
+    abl_model = best.loc[ds, "model"] if best.loc[ds, "model"] in make_models() else "Gradient boosting"
+    m = make_models()[abl_model].fit(Xtr, tr.soh)
     r = regression_metrics(va.soh.to_numpy(), m.predict(Xva))
-    abl.append({"dataset": ds, "partial window (reported) val RMSE": best.loc[ds, "val_rmse"],
+    ref_rmse = sel[(sel.dataset == ds) & (sel.model == abl_model)].val_rmse.iloc[0]
+    abl.append({"dataset": ds, "model": abl_model, "partial window (reported) val RMSE": ref_rmse,
                 "full curve (leaks capacity) val RMSE": r["rmse"]})
 print(pd.DataFrame(abl).round(3).to_string(index=False))"""),
 md("## 4. Figures"),
@@ -139,6 +182,7 @@ code("""report = ["# M2 v2: SOH from voltage-aligned partial curves (real data)"
           "## Model selection (validation)", "```", sel.round(3).to_string(index=False), "```", "",
           "## Test results", "```", test_df.round(3).to_string(index=False), "```", "",
           f"All test cells: RMSE {all_m['rmse']:.2f} % (95 % CI {lo:.2f}-{hi:.2f}), MAE {all_m['mae']:.2f} %, R² {all_m['r2']:.3f}.", "",
+          "## Cross-dataset transfer (train on one dataset, test on another)", "```", xfer.round(3).to_string(index=False), "```", "",
           "## Ablation (validation)", "```", pd.DataFrame(abl).round(3).to_string(index=False), "```"]
 (OUT_DIR / "m2_v2_report.md").write_text("\\n".join(report))
 test_df.to_csv(OUT_DIR / "m2_v2_test_metrics.csv", index=False)
