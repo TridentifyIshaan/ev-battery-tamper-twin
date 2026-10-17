@@ -39,6 +39,7 @@ This document lists the open items that can be carried out with the data already
 ## 4. Detection protocol assumptions
 
 * **Trusted start of each cycle.** Attacks are injected from 30 % of a cycle onward, and the first 30 % aligns the twin's starting state of charge. Anchoring the twin to a trusted earlier cycle (or to full charge) would remove this assumption and allow attacks present from the start of a cycle to be tested. *Laptop only.*
+* **Slow poisoning of the twin.** The twin is refitted on the cell's two previous cycles, which are assumed clean, so an attack already present in those cycles would be absorbed. Fit the twin on an earlier verified window (or freeze it after a trusted period) and test attacks that persist across the history cycles. *Laptop only.*
 * **Adaptive and temperature attacks.** Add an attacker who knows the twin and keeps the residual just under the threshold, and temperature-sensor attacks (the bundle records temperature). *Laptop only.*
 * **Consecutive cycles.** The bundle stores 25 cycles spread across each cell's life, so multi-cycle detection accumulates evidence over cycles that are not back-to-back. Re-exporting runs of consecutive cycles would test an attack that persists over the next few charges. *Needs a modified Notebook 12 and one Kaggle run (about 20 minutes).*
 

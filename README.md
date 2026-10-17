@@ -7,13 +7,13 @@
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
 
-> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–16) holds the final method and every reported result, measured on held-out real cells. Sections 3–14 describe how the project developed, including an earlier synthetic study (Notebooks 07–11) whose numbers are superseded. [`EV_Battery_Framework_Notebook_Guide.pdf`](EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language walkthrough of that earlier development pipeline.
+> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–16) holds the final method and every reported result, measured on held-out real cells. Sections 2–14 describe how the project developed, including an earlier synthetic study (Notebooks 06–11, now in `notebooks/redundant/`) whose numbers are superseded; superseded sections carry a note at their top. [`EV_Battery_Framework_Notebook_Guide.pdf`](EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language walkthrough of every active notebook (01–05 and 12–16), and [`future_scope.md`](future_scope.md) lists the open items.
 
 ---
 
 ## 0. Real-Data Framework (Final Results)
 
-Every number in this section is measured on real recordings from the Kaggle corpus. The cell split is fixed (seed 42; 206 training, 44 validation, 44 test Tier V cells). All model choices, voltage windows and alarm thresholds are made on training and validation cells; **test cells were scored once**, at the end.
+Every number in this section is measured on real recordings from the Kaggle corpus. The cell split is fixed (seed 42; 206 training, 44 validation, 44 test Tier V cells). All model choices, voltage windows and alarm thresholds are made on training and validation cells. **Test cells were scored once** by the first version of Notebooks 13–15 and re-scored once after a strengthening pass whose changes were all decided on training/validation cells; both sets of test numbers are reported below.
 
 ### 0.1 Pipeline
 
@@ -123,11 +123,8 @@ For long gaps the twin beats interpolation on 97–100 % of gaps (about 5× lowe
     * [Step-by-Step Notebook Walkthrough (05_m2_deep_learning_ssm.ipynb)](#step-by-step-notebook-walkthrough-05_m2_deep_learning_ssmipynb)
     * [Final Kaggle Run (Version 6, 16 October 2026)](#final-kaggle-run-version-6-16-october-2026)
 11. [Model M3: Hybrid Physics-AI Fusion & Dual-Judge Arbitration](#11-model-m3-hybrid-physics-ai-fusion--dual-judge-arbitration)
-    * [The Synthesis of Physics (M1) and Sequence AI (M2)](#the-synthesis-of-physics-m1-and-sequence-ai-m2)
-    * [Residual Fusion Architecture (y_M3 = y_M1 + r_B)](#residual-fusion-architecture-y_m3--y_m1--r_b)
-    * [Real-Time Inter-Judge Discrepancy & Cyberattack Detection](#real-time-inter-judge-discrepancy--cyberattack-detection)
-    * [The False-Positive Shield Benchmark: Tier C vs. Tier F](#the-false-positive-shield-benchmark-tier-c-vs-tier-f)
-    * [Differentiable Physics-Informed Neural Network (PINN) Loss](#differentiable-physics-informed-neural-network-pinn-loss)
+    * [Core Mathematical Formulations of Model M3](#core-mathematical-formulations-of-model-m3)
+    * [Forensic Autopsy & Mistake Log: Resolving Kaggle Run #3](#forensic-autopsy--mistake-log-resolving-kaggle-run-3-100-fpr-diagnostic--root-cause-elimination)
     * [Tier 1 Advancements: Soft Bayesian Blending, Temporal CUSUM & Adaptive Envelopes](#tier-1-production-advancements-continuous-soft-bayesian-blending-multi-window-temporal-cusum--chemistry-adaptive-envelopes)
 12. [Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction](#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction)
 13. [Codebase Architecture & Turnkey Execution](#13-codebase-architecture--turnkey-execution)
@@ -145,9 +142,13 @@ The codebase is organized as an end-to-end cyber-physical battery intelligence p
 ```text
 EV-Battery-Framework/
 ├── requirements.txt                         # Step 0: Python dependencies & runtime environment
-├── tools/                                   # Step 0: Data preparation & deduplication tooling
+├── tools/                                   # Step 0: Data preparation tooling & notebook builders
 │   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
-│   └── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
+│   ├── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
+│   ├── export_m2_int8.py                    # INT8 export of the Notebook 05 models
+│   ├── build_notebook_12.py … _16.py        # Generate Notebooks 12–16 (nbformat)
+│   └── build_notebook_11.py                 # Generates the redundant synthetic Notebook 11
+├── scratch/build_notebook_guide.py          # Builds EV_Battery_Framework_Notebook_Guide.pdf (Chrome + pypdf)
 ├── src/battery_loader/                      # Core Package: Telemetry ingestion & model engine
 │   ├── schema.py                            # Step 1: CellRef, TrustTier, Canonical columns
 │   ├── registry.py                          # Step 1: Dataset specifications & unit scaling
@@ -197,6 +198,8 @@ EV-Battery-Framework/
 │   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests
 │   ├── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
 │   ├── test_pack_m1.py                      # P1 pack string-sum / shared-current isolation tests
+│   ├── test_bundle.py                       # Real-data bundle: time reconstruction, Q(V) curves, segmentation
+│   ├── test_improvements.py                 # Regression tests for the evaluation-hygiene fixes
 │   ├── test_soh_labels.py                   # Per-window SOH labels across all four dataset formats
 │   ├── test_window_cache.py                 # Parallel extraction, skipped-cell reporting, cache reuse
 │   └── test_export_m2.py                    # P2 ONNX FP32 fidelity & INT8 quantization tests
@@ -204,18 +207,18 @@ EV-Battery-Framework/
 │   ├── Architecture/                        # 12 SVG blueprints (M1-M6, pipeline, threat model, repo flow)
 │   ├── Data Structure/                      # 7 PNG diagrams (trust tiers, capability matrix)
 │   └── Tests/                               # 4 PNG diagrams (schema funnels, test distribution)
-├── outputs/                                 # Step 11: Execution Artifacts & Generated Reports
-│   ├── m1_calibration/                      # Calibrated JSON parameters & Markdown summaries
-│   ├── m2_bakeoff/                          # Tabular GBDT parity plots & comparison metrics
-│   ├── m2_phase2/                           # PyTorch checkpoints, loss logs & SSM evaluations
-│   ├── m3_fusion/                           # Baseline Stage 5 arbitration summaries & parity plots
-│   ├── m3_advanced_fusion/                  # Advanced Stage 5 Tier 1 diagnostic artifacts & reports
-│   ├── m4_explainable_ai/                   # Stage 6 Dual-Lens XAI artifacts, plots & forensic reports
-│   ├── m5_diagnosis/                        # Stage 7 Multi-class diagnostic summary parquet, plots & reports
-│   └── m6_repair/                           # Stage 8 Reconstructed telemetry parquet, plots & audit reports
+├── outputs/                                 # Execution artifacts & generated reports
+│   ├── real_bundle/                         # Notebook 12 bundle (manifest tracked; download the rest from Kaggle)
+│   ├── m2_v2/                               # Notebook 13: SOH results, baselines, cross-dataset, figure
+│   ├── m3_v2/                               # Notebook 14: twin config, detection scores, multi-cycle, figures
+│   ├── m4_m5_v2/                            # Notebook 15: diagnosis report, test predictions, figure
+│   ├── m6_v2/                               # Notebook 16: gap-repair errors, report, figure
+│   ├── m2_phase2/                           # Notebook 05: deep-model checkpoints & evaluation report
+│   └── m3_advanced_fusion/, m4_explainable_ai/, m5_diagnosis/, m6_repair/, p1_pack_lfp/   # Redundant synthetic study
 ├── Ref Docs/                                # Research Foundation & Academic Defense
 │   └── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
-├── future_scope.md                          # Open items after the real-data framework (measured gap, cause, next step)
+├── EV_Battery_Framework_Notebook_Guide.pdf  # Plain-language walkthrough of Notebooks 01–05 and 12–16
+├── future_scope.md                          # Open items doable with the available data (gap, cause, next step, effort)
 └── README.md                                # Complete unified project master documentation
 ```
 
@@ -257,17 +260,17 @@ To reproduce, extend, or run the framework, modules must be executed in the foll
 19. **`src/battery_loader/sequence_dataset.py`**: High-performance PyTorch streaming engine (`TelemetryWindowDataset`, `StreamingTelemetryDataset`, `ChannelNormalizer`). Uses zero-copy sliding windows to stream raw time-series directly into neural networks across the 294 Tier V cells. The Kaggle run peaked at ~3.2 GB host RSS during window extraction (~4.2 GB during training) — well below the 16 GB ceiling that killed the tabular Phase I run, but not the < 500 MB originally targeted.
 20. **`src/battery_loader/sequence_models.py`**: PyTorch deep learning architectures: Dilated 1D Temporal Convolutional Networks (TCN), Bidirectional LSTM with Self-Attention, and pure PyTorch Mamba State-Space Models (SSM) featuring custom analytical autograd kernel `SelectiveScanFn` and vectorized CPU depthwise convolutions, coupled with `DenseRegressionHead` for heteroscedastic uncertainty estimation (`GaussianNLLLoss`).
 21. **`src/battery_loader/training_m2.py`**: Production training engine (`M2Trainer`) equipped with Cosine Annealing with Warm Restarts, gradient clipping, early stopping, and live memory profiling.
-22. **`notebooks/05_m2_deep_learning_ssm.ipynb`**: Step 5 of the notebook pipeline. Turnkey deep learning tournament training TCN, Bi-LSTM, and Mamba SSM on multi-cell sequence streams with GPU acceleration.
-23. **`src/battery_loader/fusion_m3.py`**: Stage 5 Hybrid Physics-AI Fusion engine (`M3HybridFusion`). Implements dual-judge residual arbitration ($\hat{y}_{M3} = \hat{y}_{M1} + \hat{r}_B$), real-time discrepancy detection ($\Delta y = |\hat{y}_{M2} - \hat{y}_{M1}|$), Continuous Soft Bayesian Blending, Multi-Window Temporal CUSUM Detector (`CUSUMDetector`), Physical Consistency Oracle integration, and `PINNLoss`.
-24. **`notebooks/redundant/06_m3_hybrid_fusion.ipynb`**: Step 6a of the notebook pipeline. Turnkey Stage 5 Baseline Hybrid Fusion & Arbitration notebook evaluating clean Tier C genuine aging vs. macro Tier F adversarial attacks.
-25. **`notebooks/redundant/07_m3_advanced_fusion.ipynb`**: Step 6b of the notebook pipeline. Advanced Stage 5 M3 Tournament benchmarking Continuous Soft Bayesian Blending, Multi-Window Temporal CUSUM against stealth micro-attacks (+15mV bias, slow drift), and multi-chemistry OCV validation (NMC vs. LFP).
+22. **`notebooks/05_m2_deep_learning_ssm.ipynb`**: *(Superseded by Notebook 13; still defines the fixed cell split.)* Step 5 of the notebook pipeline. Turnkey deep learning tournament training TCN, Bi-LSTM, and Mamba SSM on multi-cell sequence streams with GPU acceleration.
+23. **`src/battery_loader/fusion_m3.py`**: *(Superseded synthetic study; see Phase 9.)* Stage 5 Hybrid Physics-AI Fusion engine (`M3HybridFusion`). Implements dual-judge residual arbitration ($\hat{y}_{M3} = \hat{y}_{M1} + \hat{r}_B$), real-time discrepancy detection ($\Delta y = |\hat{y}_{M2} - \hat{y}_{M1}|$), Continuous Soft Bayesian Blending, Multi-Window Temporal CUSUM Detector (`CUSUMDetector`), Physical Consistency Oracle integration, and `PINNLoss`.
+24. **`notebooks/redundant/06_m3_hybrid_fusion.ipynb`**: *(Superseded synthetic study; see Phase 9.)* Step 6a of the notebook pipeline. Turnkey Stage 5 Baseline Hybrid Fusion & Arbitration notebook evaluating clean Tier C genuine aging vs. macro Tier F adversarial attacks.
+25. **`notebooks/redundant/07_m3_advanced_fusion.ipynb`**: *(Superseded synthetic study; see Phase 9.)* Step 6b of the notebook pipeline. Advanced Stage 5 M3 Tournament benchmarking Continuous Soft Bayesian Blending, Multi-Window Temporal CUSUM against stealth micro-attacks (+15mV bias, slow drift), and multi-chemistry OCV validation (NMC vs. LFP).
 
 #### Phase 6: Explainability, Diagnosis & State Reconstruction
-26. **`notebooks/redundant/08_level_E_explainable_AI.ipynb`**: Step 7 of the notebook pipeline. Dual-lens Explainable AI (XAI) combining statistical attribution (attention rollout & SHAP) with physical consistency validation against nature.
-27. **`src/battery_loader/diagnosis_m5.py`**: Stage 7 Model M5 Diagnostic Classifier engine. Implements multi-class fault family classification, subsystem origin localization (`NORMAL`, `CELL_INTERNAL`, `SENSOR_VOLTAGE`, `SENSOR_CURRENT`, `SENSOR_TEMP`, `CAN_BUS_COMM` — the `FaultOrigin` enum), physical parameter attribution, and the Two-View Agreement consensus engine.
-28. **`notebooks/redundant/09_m5_root_cause_diagnosis.ipynb`**: Step 8 of the notebook pipeline. Turnkey execution of Model M5 multi-class classification, cross-validation, physical parameter drift tracking, and automotive service directives.
-29. **`src/battery_loader/repair_m6.py`**: Stage 8 Model M6 Physics-Constrained Repair engine. Implements Forward 2RC Thévenin Observer (terminal voltage), Inverse ECM Observer (current), and Lumped Thermal Integrator (temperature) with the permanent Non-Negotiable `is_repaired` audit flag.
-30. **`notebooks/redundant/10_m6_physics_constrained_repair.ipynb`**: Step 9 of the notebook pipeline. Turnkey execution of Model M6 self-healing state reconstruction, benchmarking against naive statistical imputation (69% lower voltage error, 74% lower current error under realistic model mismatch), and audit watermark verification.
+26. **`notebooks/redundant/08_level_E_explainable_AI.ipynb`**: *(Superseded synthetic study; see Phase 9.)* Step 7 of the notebook pipeline. Dual-lens Explainable AI (XAI) combining statistical attribution (attention rollout & SHAP) with physical consistency validation against nature.
+27. **`src/battery_loader/diagnosis_m5.py`**: *(Superseded synthetic study; see Phase 9.)* Stage 7 Model M5 Diagnostic Classifier engine. Implements multi-class fault family classification, subsystem origin localization (`NORMAL`, `CELL_INTERNAL`, `SENSOR_VOLTAGE`, `SENSOR_CURRENT`, `SENSOR_TEMP`, `CAN_BUS_COMM` — the `FaultOrigin` enum), physical parameter attribution, and the Two-View Agreement consensus engine.
+28. **`notebooks/redundant/09_m5_root_cause_diagnosis.ipynb`**: *(Superseded synthetic study; see Phase 9.)* Step 8 of the notebook pipeline. Turnkey execution of Model M5 multi-class classification, cross-validation, physical parameter drift tracking, and automotive service directives.
+29. **`src/battery_loader/repair_m6.py`**: *(Superseded synthetic study; see Phase 9.)* Stage 8 Model M6 Physics-Constrained Repair engine. Implements Forward 2RC Thévenin Observer (terminal voltage), Inverse ECM Observer (current), and Lumped Thermal Integrator (temperature) with the permanent Non-Negotiable `is_repaired` audit flag.
+30. **`notebooks/redundant/10_m6_physics_constrained_repair.ipynb`**: *(Superseded synthetic study; see Phase 9.)* Step 9 of the notebook pipeline. Turnkey execution of Model M6 self-healing state reconstruction, benchmarking against naive statistical imputation (69% lower voltage error, 74% lower current error under realistic model mismatch), and audit watermark verification.
 31. **`Ref Docs/Academic_Defense_Guide.md`**: Academic defense reference and reviewer Q&A manual detailing why pure deep learning is unsafe for safety-critical BMS, mathematical proofs for dual-judge arbitration, and anti-leakage splitting.
 
 #### Phase 7: Automated Verification & Test Suite
@@ -288,6 +291,15 @@ To reproduce, extend, or run the framework, modules must be executed in the foll
 44. **`diagrams/Tests/`**: 4 verification diagrams (PNG) illustrating schema normalization, adapter testing, and assertion distributions.
 45. **`outputs/`**: Designated destination directory for generated model weights, calibration parameter JSONs, evaluation metrics, parity plots, and forensic markdown reports.
 
+#### Phase 9: Real-Data Framework (final results, Section 0)
+46. **`src/battery_loader/bundle.py`** + **`notebooks/12_real_data_bundle_export.ipynb`** (Kaggle): exports per-cycle capacities, voltage-aligned Q(V) curves and full-resolution samples of 25 cycles per cell for 353 cells into `outputs/real_bundle/`; reconstructs missing clocks and audits every cell.
+47. **`src/battery_loader/soh_curves.py`** + **`notebooks/13_m2_soh_from_aligned_curves.ipynb`**: M2 — SOH from partial voltage windows (full-discharge labels, validation-selected model, ICA and 1D-CNN baselines, cell-bootstrap CIs, cross-dataset check).
+48. **`src/battery_loader/twin.py`**: M1 — per-cell linear equivalent-circuit twin over Coulomb-counted charge, refitted on the cell's two previous regular cycles.
+49. **`src/battery_loader/detect.py`** + **`notebooks/14_m3_twin_detection.ipynb`**: M3 — attack injection, twin-residual shift/CUSUM detector, EKF χ², ARX and voltage-limit baselines, multi-cycle CUSUM, Tier C false alarms.
+50. **`notebooks/15_m4_m5_real_diagnosis.ipynb`**: M4/M5 — tampered-vs-clean and attack-family/subsystem classifiers with cell-grouped CV, and a depth-3 decision tree as the physical second view.
+51. **`notebooks/16_m6_real_repair.ipynb`**: M6 — voltage reconstruction over 1–30 min gaps (interpolation, hold-last, causal and bridged twin).
+52. **`tests/test_bundle.py`**: bundle export, time reconstruction, Q(V) curves and cycle segmentation on stand-in cells.
+
 ---
 
 ## 2. Executive Overview & Core Thesis
@@ -301,6 +313,8 @@ Modern Electric Vehicle (EV) Battery Management Systems (BMS) operate in hostile
 A purely data-driven model (e.g., standard Neural Networks or Gradient-Boosted Trees) has **zero common sense**. It maps input distributions to statistical targets. When an adversary injects a subtle sensor bias or slow drift, the neural network makes a confident, completely unphysical prediction. 
 
 ### The Core Solution: Dual Independent Judges
+
+> **Final design (Section 0).** On real data the two judges took a different form: M1 is a small physics twin fitted to each cell's own recent trusted cycles (not one frozen laboratory model), and M2 estimates SOH from partial capacity curves. Attacks are detected from the twin's voltage residual (Section 0.3) rather than from the M1–M2 divergence drawn below.
 This framework introduces an asymmetric, dual-judge verification architecture:
 * **Judge #1: Model M1 (Physics & Chemistry Trust Anchor)**: An un-hackable, formula-driven reference model grounded in first-principles electrochemistry (2RC Thévenin Equivalent Circuit, lumped heat budgets, and Arrhenius chemical kinetics). It is calibrated **offline once** on quarantined laboratory data (Tier T) and **frozen**. It has no learned statistical surface to exploit.
 * **Judge #2: Model M2 (Data-Driven Sequence Intelligence)**: A high-capacity machine learning engine trained on verified multi-cell fleet data (Tier V) to capture complex, non-linear degradation nuances.
@@ -339,6 +353,8 @@ This framework introduces an asymmetric, dual-judge verification architecture:
 ---
 
 ## 3. End-to-End System Architecture (The 8-Stage Pipeline)
+
+> The eight stages are unchanged; Stages 3–8 are realised on real data by Notebooks 12–16 (Section 0.1).
 
 The framework is organized as a sequential 8-stage pipeline where data transitions through strict physical, cryptographic, and algorithmic gates:
 
@@ -387,6 +403,8 @@ To understand why this architecture is built this way, consider how the two judg
 ### The Non-Negotiable Retraining Rule
 **Model M1 and Model M2 must never be retrained on live, unverified field data.** 
 If an AI model continuously updates its weights from live vehicle streams, an attacker can execute a "slow-boil" attack: injecting micro-biases over months that gradually retrain the model to accept dangerous degradation as normal. Retraining occurs strictly offline, on verified forensic dumps, with human cryptographic sign-off.
+
+> **How the final twin relates to this rule.** The per-cell twin (Section 0.3) is refitted from the cell's own two previous cycles, which are assumed trusted. That is what lets it follow genuine ageing (Tier C false alarms 0–1.4 %), but an attack already present in those cycles would be absorbed into the twin. Anchoring the twin to an earlier verified window, and testing slow poisoning across cycles, is listed in [`future_scope.md`](future_scope.md) (item 4).
 
 ---
 
@@ -576,6 +594,8 @@ Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](
 
 ## 9. Model M2 Phase I: Tabular Bake-Off & The Fatal Shortcomings of GBDTs
 
+> **Superseded.** This section documents the first, tabular M2 attempt (Notebook 04). The final M2 (Notebook 13, SOH RMSE 1.60 %) is in [Section 0.2](#0-real-data-framework-final-results).
+
 In Phase I of Model M2, we executed a baseline tournament comparing **Random Forest**, **LightGBM**, and **XGBoost** on window-aggregated tabular features across the Tier V validation corpus (`Stanford`, `HUST`, `XJTU`).
 
 ### The Empirical Scaling Experiment & Crash Log
@@ -625,6 +645,8 @@ This empirical failure and theoretical evaluation reveal that **tabular tree mod
 ---
 
 ## 10. Model M2 Phase II: Deep Learning & State-Space Models
+
+> **Superseded.** This section documents the window-based deep M2 (Notebook 05, best R² 0.17); its cell split is still used. The final M2 (Notebook 13) is in [Section 0.2](#0-real-data-framework-final-results).
 
 To resolve the tabular limitations permanently, Model M2 transitions to **Deep Learning sequence and continuous state-space models** powered by a streaming PyTorch architecture.
 
@@ -888,6 +910,8 @@ INT8 cuts the TCN to a third of its size at a cost of 0.07 points of MAE, but on
 ---
 
 ## 11. Model M3: Hybrid Physics-AI Fusion & Dual-Judge Arbitration
+
+> **Superseded.** This section documents the synthetic-data M3 (Notebooks 06–07, now in `notebooks/redundant/`); checked on real windows it did not transfer (Section 14). The final M1 twin and M3 detection (Notebook 14) is in [Section 0.3](#0-real-data-framework-final-results).
 
 The empirical tournament between **Model M1 (First-Principles Physics & Chemistry Anchor)** and **Model M2 (Deep Learning Sequence AI & Mamba SSM)** established a fundamental architectural duality:
 
@@ -1192,6 +1216,8 @@ No micro-attack window crosses the single-window threshold. Every micro-attack s
 
 ## 12. Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction
 
+> **Superseded.** This section documents the synthetic-data M4–M6 (Notebooks 08–10, now in `notebooks/redundant/`). The final M4/M5 and M6 (Notebooks 15–16) is in [Section 0.4–0.5](#0-real-data-framework-final-results).
+
 The progression across the 8-stage framework establishes a complete cyber-physical defense lifecycle:
 
 ```
@@ -1274,9 +1300,13 @@ Model M6 (`src/battery_loader/repair_m6.py`, [`notebooks/redundant/10_m6_physics
 ```text
 EV-Battery-Framework/
 ├── requirements.txt                         # Python dependencies & runtime environment
-├── tools/                                   # Data preparation & deduplication tooling
+├── tools/                                   # Data preparation tooling & notebook builders
 │   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
-│   └── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
+│   ├── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
+│   ├── export_m2_int8.py                    # INT8 export of the Notebook 05 models
+│   ├── build_notebook_12.py … _16.py        # Generate Notebooks 12–16 (nbformat)
+│   └── build_notebook_11.py                 # Generates the redundant synthetic Notebook 11
+├── scratch/build_notebook_guide.py          # Builds EV_Battery_Framework_Notebook_Guide.pdf (Chrome + pypdf)
 ├── src/battery_loader/                      # Core Framework Python Package
 │   ├── __init__.py                          # Public API exports (Phase I + II + M3 + M5 + M6)
 │   ├── schema.py                            # CellRef, TrustTier, Canonical Columns
@@ -1324,24 +1354,27 @@ EV-Battery-Framework/
 │   ├── test_diagnosis_m5.py                 # Stage 7 M5 root-cause diagnosis tests
 │   ├── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
 │   ├── test_pack_m1.py                      # P1 pack invariant tests
+│   ├── test_bundle.py                       # Real-data bundle: time reconstruction, Q(V) curves, segmentation
+│   ├── test_improvements.py                 # Regression tests for the evaluation-hygiene fixes
 │   ├── test_soh_labels.py                   # Per-window SOH label tests
 │   ├── test_window_cache.py                 # Window cache & extraction tests
 │   └── test_export_m2.py                    # P2 ONNX export tests
+├── diagrams/                                # System architecture & specification visuals
 │   ├── Architecture/                        # 12 pipeline & subsystem vector diagrams (SVG)
 │   ├── Data Structure/                      # 7 corpus & trust tier diagrams (PNG)
 │   └── Tests/                               # 4 schema & test distribution diagrams (PNG)
-├── outputs/                                 # Generated Reports & Model Checkpoints
-│   ├── m1_calibration/                      # Calibrated JSON & markdown reports
-│   ├── m2_bakeoff/                          # Baseline metrics & parity plots
-│   ├── m2_phase2/                           # Phase II deep models & benchmark reports
-│   ├── m3_fusion/                           # Baseline Stage 5 arbitration summaries & parity plots
-│   ├── m3_advanced_fusion/                  # Advanced Stage 5 Tier 1 diagnostic artifacts & reports
-│   ├── m4_explainable_ai/                   # Stage 6 Dual-Lens XAI diagnostic artifacts & reports
-│   ├── m5_diagnosis/                        # Stage 7 Diagnostic summary parquet, plots & reports
-│   ├── m6_repair/                           # Stage 8 Reconstructed telemetry parquet, plots & audit reports
-│   └── p1_pack_lfp/                         # P1 pack-invariant & LFP plateau report and figure
+├── outputs/                                 # Execution artifacts & generated reports
+│   ├── real_bundle/                         # Notebook 12 bundle (manifest tracked; download the rest from Kaggle)
+│   ├── m2_v2/                               # Notebook 13: SOH results, baselines, cross-dataset, figure
+│   ├── m3_v2/                               # Notebook 14: twin config, detection scores, multi-cycle, figures
+│   ├── m4_m5_v2/                            # Notebook 15: diagnosis report, test predictions, figure
+│   ├── m6_v2/                               # Notebook 16: gap-repair errors, report, figure
+│   ├── m2_phase2/                           # Notebook 05: deep-model checkpoints & evaluation report
+│   └── m3_advanced_fusion/, m4_explainable_ai/, m5_diagnosis/, m6_repair/, p1_pack_lfp/   # Redundant synthetic study
 ├── Ref Docs/                                # Reference Papers & Supplementary Guides
 │   └── Academic_Defense_Guide.md            # Comprehensive reviewer & defense Q&A
+├── EV_Battery_Framework_Notebook_Guide.pdf  # Plain-language walkthrough of Notebooks 01–05 and 12–16
+├── future_scope.md                          # Open items doable with the available data
 └── README.md                                # Complete Unified Master Documentation
 ```
 
@@ -1362,29 +1395,21 @@ print(df.columns.tolist())
 # ['time_s', 'voltage_V', 'current_A', 'temperature_C', 'capacity_Ah', 'cycle_index']
 ```
 
-#### 2. Running Test Suite (123 Automated Unit & Model Tests)
+#### 2. Running Test Suite (164 tests; 108 more need the 44 GB corpus)
 ```bash
 PYTHONPATH=src pytest tests/ -v
 ```
 
-#### 3. Stage 5 Hybrid Physics-AI Arbitration
+#### 3. Twin-Based Attack Detection on the Real-Data Bundle
 ```python
-import numpy as np
-from battery_loader import M1Model, MambaSSM, ChannelNormalizer, M3HybridFusion
+import pandas as pd
+from battery_loader.bundle import load_bundle
+from battery_loader.detect import evaluate_cell
 
-# Physics judge (M1, default NMC parameters) + data judge (M2; load trained weights in practice)
-m1 = M1Model()
-m2 = MambaSSM(in_channels=4, d_model=64, d_state=16, num_layers=3, dropout=0.0, head_hidden=64)
-m3 = M3HybridFusion(m1_model=m1, m2_model=m2, anomaly_threshold=0.55, tau_discrepancy=14.0, mode="soft")
-
-# One 512-sample window, columns [voltage_V, current_A, temperature_C, dt_s]
-t = np.arange(512.0)
-i = np.where(np.sin(0.02 * t) > 0, -2.5, 0.0)
-window = np.column_stack([3.9 - 0.0125 * np.abs(i), i, np.full(512, 25.0), np.ones(512)]).astype(np.float32)
-norm = ChannelNormalizer().fit_from_matrix(window).transform(window)
-
-r = m3.evaluate_window(window, norm)
-print(f"SOH M1={r.soh_m1:.2f}%  M2={r.soh_m2:.2f}%  fused={r.soh_m3:.2f}%  anomaly={r.anomaly_score:.3f}  flagged={r.is_attack_flagged}")
+b = load_bundle("outputs/real_bundle")              # Notebook 12 output
+cell = next(c for c in b.manifest["splits"]["test"] if c.startswith("HUST/"))
+rows = pd.DataFrame(evaluate_cell(b.streams, cell, attacks={"voltage_bias_mV": (25.0,)}, max_eval_cycles=5))
+print(rows.groupby(["attack", "magnitude"])["twin"].median())   # attacked cycles score higher than clean
 ```
 
 #### 4. Local vs. Cloud/Kaggle Execution Guidelines
@@ -1398,36 +1423,32 @@ The framework is partitioned into two execution domains to maximize reproducibil
 | **`03_m1_physics_calibration.ipynb`** | Cloud (Kaggle) | Quarantined Tier T laboratory sets (`CALCE`, `Oxford`) | ~10 min |
 | **`04_m2_baseline_bakeoff.ipynb`** | Cloud (Kaggle) | Extracted cycle features across 250 validation cells | ~20 min |
 | **`05_m2_deep_learning_ssm.ipynb`** | Cloud (Kaggle GPU) | CUDA GPU (T4/P100), PyTorch Mamba SSM streaming | ~45 min |
-| **`07_m3_advanced_fusion.ipynb`** | **Local / Workstation** | Self-contained synthetic multi-cohort generator (N=500 windows) | ~1–3 min |
-| **`08_level_E_explainable_AI.ipynb`** | **Local / Workstation** | Uses `m3_advanced_arbitration_summary.parquet` | ~5 sec |
-| **`09_m5_root_cause_diagnosis.ipynb`** | **Local / Workstation** | Uses `m3_advanced_arbitration_summary.parquet` | ~5 sec |
-| **`10_m6_physics_constrained_repair.ipynb`** | **Local / Workstation** | Self-contained dynamic drive schedule + M1 observer | ~5 sec |
+| **`12_real_data_bundle_export.ipynb`** | Cloud (Kaggle CPU) | 44 GB corpus; writes the 205 MB bundle | ~17 min |
+| **`13_m2_soh_from_aligned_curves.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | minutes |
+| **`14_m3_twin_detection.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | tens of minutes |
+| **`15_m4_m5_real_diagnosis.ipynb`** | **Local / Workstation** | `outputs/m3_v2/` from Notebook 14 | minutes |
+| **`16_m6_real_repair.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | minutes |
 
 ##### Running Local Notebooks:
-To run the local verification suite on any workstation (macOS / Linux):
+After downloading the Notebook 12 output into `outputs/real_bundle/`:
 ```bash
-# Set environment
 export PYTHONPATH=src
 export MPLCONFIGDIR=/tmp/matplotlib
-
-# Execute all automated tests
-pytest tests/ -v
-
-# Run local self-healing state reconstruction
-python -c "
-import json
-nb = json.load(open('notebooks/redundant/10_m6_physics_constrained_repair.ipynb'))
-ctx = {'__file__': 'notebooks/redundant/10_m6_physics_constrained_repair.ipynb'}
-for cell in nb['cells']:
-    if cell['cell_type'] == 'code':
-        exec(''.join(cell['source']), ctx)
-print('✓ Notebook 10 executed successfully.')
-"
+pytest tests/
+for nb in 13_m2_soh_from_aligned_curves 14_m3_twin_detection 15_m4_m5_real_diagnosis 16_m6_real_repair; do
+  jupyter nbconvert --to notebook --execute --output /tmp/$nb.ipynb notebooks/$nb.ipynb
+done
+python3 scratch/build_notebook_guide.py   # rebuilds the PDF guide
 ```
 
 ---
 
 ## 14. Project Chronology & Milestone Log
+
+### Week 14 · 17 October 2026: Documentation Consolidation
+* Moved the synthetic study (Notebooks 06–11) to `notebooks/redundant/`; the active pipeline is Notebooks 01–05 and 12–16.
+* Replaced `improvements.md` with [`future_scope.md`](future_scope.md), which keeps only items that can be done with the available data, each with an effort estimate; the two data-bound limitations (no clock in Stanford/Farasis, no pack recordings) are stated in Section 15.
+* Rebuilt `EV_Battery_Framework_Notebook_Guide.pdf` for the real-data pipeline; updated this README and `Ref Docs/Academic_Defense_Guide.md`.
 
 ### Week 14 · 16–17 October 2026: Redesign on Real Data (Notebooks 12–16)
 * Checked the synthetic M3–M6 design on real windows: it did not transfer (M3 53 % / 14 % detection at 7 % false alarms; M6 lost to interpolation). Rebuilt the framework on real data; final results are in Section 0.
@@ -1536,7 +1557,7 @@ print('✓ Notebook 10 executed successfully.')
   * Exported public API classes in [`src/battery_loader/__init__.py`](src/battery_loader/__init__.py).
 * **Turnkey Notebook Pipeline Renumbering & Turnkey 06 Creation**:
   * Created turnkey Stage 5 notebook [`notebooks/redundant/06_m3_hybrid_fusion.ipynb`](notebooks/redundant/06_m3_hybrid_fusion.ipynb) with 17 cells for seamless cloud Kaggle execution.
-  * Renumbered and migrated `notebooks/06_level_E_explainable_AI.ipynb` to [`notebooks/07_level_E_explainable_AI.ipynb`](notebooks/07_level_E_explainable_AI.ipynb) for Stage 6 post-arbitration explainability.
+  * Renumbered and migrated `notebooks/06_level_E_explainable_AI.ipynb` to `notebooks/07_level_E_explainable_AI.ipynb` (now [`notebooks/redundant/08_level_E_explainable_AI.ipynb`](notebooks/redundant/08_level_E_explainable_AI.ipynb)) for Stage 6 post-arbitration explainability.
 * **Automated Verification Expansion (104 Tests Passed)**:
   * Created [`tests/test_fusion_m3.py`](tests/test_fusion_m3.py) testing M3 initialization, apparent resistance SOH estimation, clean window evaluation, thermal spoof attack detection, batch arbitration metrics, and PINN loss gradients.
   * Verified full test suite pass rate: **104 passed, 108 skipped in 1.18s**.
