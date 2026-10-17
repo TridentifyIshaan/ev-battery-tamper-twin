@@ -35,3 +35,7 @@ venv/
 # Real-data window cache from Notebook 05 (download from the Kaggle output; large arrays)
 outputs/m2_phase2/*.npz
 outputs/m2_phase2/int8/
+
+# Real-data bundle from Notebook 12 (download from the Kaggle output; ~185 MB)
+outputs/real_bundle/*
+!outputs/real_bundle/manifest.json
