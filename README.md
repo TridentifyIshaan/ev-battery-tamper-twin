@@ -74,7 +74,9 @@ At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) 
 | Current gain 5 % | 38 % | 80 % | **84 %** |
 | Current offset 2 % | 44 % | 80 % | **86 %** |
 | Coordinated 5 % | 31 % | 70 % | **76 %** |
-| Current gain / bias ≥ 10 % / 50 mV | 94 % | 100 % | **100 %** | Clean test false alarms (combined detector): HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–1.4 %. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
+| Current gain / bias ≥ 10 % / 50 mV | 94 % | 100 % | **100 %** |
+
+Clean test false alarms (combined detector): HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–1.4 %. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
 
 ### 0.4 M4 + M5: explanation and diagnosis (test cells)
 
@@ -130,7 +132,7 @@ For long gaps the twin beats interpolation on 97–100 % of gaps (about 5× lowe
 12. [Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction](#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction)
 13. [Codebase Architecture & Turnkey Execution](#13-codebase-architecture--turnkey-execution)
 14. [Project Chronology & Milestone Log](#14-project-chronology--milestone-log)
-15. [Engineering Self-Critique & Improvement Blueprint](#15-engineering-self-critique--improvement-blueprint)
+15. [Future Scope](#15-future-scope)
 
 ---
 
