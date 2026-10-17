@@ -184,6 +184,8 @@ class M3HybridFusion:
         soft_steepness: float = 12.0,
         enable_cusum: bool = False,
         cusum_detector: Optional[CUSUMDetector] = None,
+        oracle_scales: Optional[Dict[str, float]] = None,
+        discrepancy_offset: float = 0.0,
     ) -> None:
         self.m1 = m1_model if m1_model is not None else M1Model()
         self.m2 = m2_model
@@ -196,6 +198,12 @@ class M3HybridFusion:
         self.mode = mode
         self.soft_steepness = soft_steepness
         self.enable_cusum = enable_cusum
+        # Real-data calibration (both learned from clean trusted windows):
+        # oracle_scales: typical clean size of each oracle error ("charge", "energy",
+        #   "thermal"); errors are divided by it before forming the oracle norm.
+        # discrepancy_offset: typical clean |SOH_M2 - SOH_M1|, subtracted before scoring.
+        self.oracle_scales = dict(oracle_scales) if oracle_scales else None
+        self.discrepancy_offset = float(discrepancy_offset)
         self.cusum_detector = (
             cusum_detector
             if cusum_detector is not None
@@ -290,14 +298,23 @@ class M3HybridFusion:
             }
         )
         consistency = self.m1.evaluate_consistency(df_win)
-        oracle_norm = float(
-            np.sqrt(
-                consistency.charge_balance_error**2
-                + consistency.energy_balance_error**2
-                + consistency.thermal_rate_violation**2
-                + consistency.monotonicity_violation**2
+        if self.oracle_scales:
+            sc = self.oracle_scales
+            oracle_norm = float(np.sqrt(
+                (consistency.charge_balance_error / max(sc.get("charge", 1.0), 1e-9)) ** 2
+                + (consistency.energy_balance_error / max(sc.get("energy", 1.0), 1e-9)) ** 2
+                + (consistency.thermal_rate_violation / max(sc.get("thermal", 1.0), 1e-9)) ** 2
+                + consistency.monotonicity_violation ** 2
+            ))
+        else:
+            oracle_norm = float(
+                np.sqrt(
+                    consistency.charge_balance_error**2
+                    + consistency.energy_balance_error**2
+                    + consistency.thermal_rate_violation**2
+                    + consistency.monotonicity_violation**2
+                )
             )
-        )
 
         # 2. Judge 2: M2 Neural Sequence Prediction
         if self.m2 is not None and TORCH_AVAILABLE and norm_window is not None:
@@ -321,9 +338,11 @@ class M3HybridFusion:
         # 3. Discrepancy & Composite Anomaly Scoring
         discrepancy = float(abs(soh_m2 - soh_m1))
         # Relative discrepancy score normalized by discrepancy threshold tau_y
-        disc_score = discrepancy / max(self.tau_discrepancy, 1e-3)
-        # Normalized oracle violation score [0, 1]
-        oracle_score = min(1.0, oracle_norm / 0.3) if consistency.is_consistent else max(0.6, min(1.0, oracle_norm / 0.3))
+        disc_score = max(0.0, discrepancy - self.discrepancy_offset) / max(self.tau_discrepancy, 1e-3)
+        # Normalized oracle violation score [0, 1]; with calibrated scales a clean
+        # window has a norm of about 1, so 3 marks the top of the score range.
+        oracle_ref = 3.0 if self.oracle_scales else 0.3
+        oracle_score = min(1.0, oracle_norm / oracle_ref) if consistency.is_consistent else max(0.6, min(1.0, oracle_norm / oracle_ref))
 
         # Composite anomaly score
         anomaly_score = float(self.alpha * disc_score + (1.0 - self.alpha) * oracle_score)

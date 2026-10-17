@@ -107,6 +107,11 @@ class M1Model:
     ecm: ECMParams = field(default_factory=ECMParams)
     thermal: ThermalParams = field(default_factory=ThermalParams)
     kinetics: KineticsParams = field(default_factory=KineticsParams)
+    # Optional per-dataset oracle limits calibrated on clean trusted windows, passed to
+    # evaluate_m1_consistency: keys "charge", "thermal", "energy" (tolerances),
+    # "v_ceiling" (V), "min_impedance_ratio", "thermal_ratio_lo"/"thermal_ratio_hi"
+    # (LFP plateau checks). Empty = the built-in defaults.
+    oracle_tolerances: dict = field(default_factory=dict)
 
     def predict_voltage(self, soc: np.ndarray, current: np.ndarray,
                         time: np.ndarray) -> np.ndarray:
@@ -183,7 +188,15 @@ class M1Model:
 
     def evaluate_consistency(self, df: pd.DataFrame) -> ConsistencyVector:
         """Evaluate physical consistency constraints on a telemetry window."""
-        return evaluate_m1_consistency(df, self)
+        tol = self.oracle_tolerances or {}
+        kwargs = {f"tol_{k}": float(v) for k, v in tol.items() if k in ("charge", "thermal", "energy")}
+        if "v_ceiling" in tol:
+            kwargs["v_ceiling"] = float(tol["v_ceiling"])
+        if "min_impedance_ratio" in tol:
+            kwargs["min_impedance_ratio"] = float(tol["min_impedance_ratio"])
+        if "thermal_ratio_lo" in tol and "thermal_ratio_hi" in tol:
+            kwargs["thermal_ratio_band"] = (float(tol["thermal_ratio_lo"]), float(tol["thermal_ratio_hi"]))
+        return evaluate_m1_consistency(df, self, **kwargs)
 
 
 @dataclass
@@ -251,7 +264,8 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
                             nominal_capacity_ah: float = 2.0,
                             min_impedance_ratio: float = 0.85,
                             thermal_ratio_band: tuple[float, float] = (0.4, 2.5),
-                            min_step_a: float = 0.5) -> ConsistencyVector:
+                            min_step_a: float = 0.5,
+                            v_ceiling: float | None = None) -> ConsistencyVector:
     """Evaluate physical constraints over a window.
 
     With ``plateau_aware`` (default) and an OCV curve that has a flat plateau (LFP),
@@ -352,11 +366,18 @@ def evaluate_m1_consistency(df: pd.DataFrame, model: M1Model,
 
     # 6. Physical voltage envelope constraint (chemistry-adaptive):
     # Cell terminal voltage under active discharge cannot exceed nominal OCV limit
-    # NMC ceiling: 4.01 V, LFP ceiling: 3.45 V
+    # (default NMC 4.01 V, LFP 3.45 V). Only discharge rows are checked; datasets
+    # disagree on the current sign, so discharge is the sign under which voltage falls.
     chem = getattr(model.ecm, "chemistry", "NMC").upper()
-    v_ceiling = 3.45 if chem == "LFP" else 4.01
-    v_max = float(np.nanmax(v)) if len(v) else 0.0
-    is_v_oob = bool(v_max > v_ceiling and (i < -0.5).any())
+    if v_ceiling is None:
+        v_ceiling = 3.45 if chem == "LFP" else 4.01
+    pos, neg = i > 0.5, i < -0.5
+    dv_all = np.diff(v, prepend=v[0])
+    if pos.any() and neg.any() and np.nanmean(dv_all[pos]) < np.nanmean(dv_all[neg]):
+        dis_rows = pos
+    else:
+        dis_rows = neg                      # canonical: positive current = charge
+    is_v_oob = bool(dis_rows.any() and float(np.nanmax(v[dis_rows])) > v_ceiling)
 
     if ocv_observable:
         charge_ok = charge_err < tol_charge

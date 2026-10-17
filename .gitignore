@@ -31,3 +31,7 @@ venv/
 
 # Exported models (regenerate with tools/export_m2_int8.py)
 *.onnx
+
+# Real-data window cache from Notebook 05 (download from the Kaggle output; large arrays)
+outputs/m2_phase2/*.npz
+outputs/m2_phase2/int8/
