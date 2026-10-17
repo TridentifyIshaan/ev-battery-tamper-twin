@@ -1,7 +1,7 @@
 # Engineering Self-Critique & Remaining Architectural Roadmap
 
 **EV-Battery-Framework: Advanced Cyber-Physical Security & Battery Intelligence**  
-*Document Version: 3.0.0 | Date: 15 October 2026*
+*Document Version: 4.0.0 | Date: 17 October 2026*
 
 ---
 
@@ -13,10 +13,26 @@ This document provides a forward-looking engineering critique and architectural 
 
 | Item | How it was checked | Result |
 | :--- | :--- | :--- |
-| Test suite | `PYTHONPATH=src pytest tests/` | 159 passed, 108 skipped (all skips need the 44 GB corpus) |
-| Notebooks 07–11 | Re-executed end-to-end locally (Python 3.14, torch 2.14, Apple MPS) | All ran without error. Notebook 07 is now seeded, and two consecutive runs gave identical output |
-| Notebook 05 | Executed on Kaggle (GPU T4 x2), Version 6, 16 October 2026 | Ran end to end on the full corpus with the data fixes below; saved outputs are in the notebook |
-| Notebooks 01–04 | Not re-executed (saved outputs) | Need the 44 GB Kaggle corpus; none of the code they use changed. Every code cell in every notebook parses |
+| Test suite | `PYTHONPATH=src pytest tests/` | 164 passed, 108 skipped (all skips need the 44 GB corpus) |
+| Notebook 12 (real-data export) | Kaggle, Version 2 | 353 of 354 cells exported in 17 min; split identical to Notebook 05 |
+| Notebooks 13–16 (real-data pipeline) | Executed locally on the exported bundle | Model and threshold choices on train/validation cells; test cells scored once |
+| Notebook 05 | Kaggle (GPU T4 x2), Version 6 | Window-based M2, superseded by Notebook 13 |
+| Notebooks 07–11 | Executed locally | Synthetic study, superseded by Notebooks 13–16 (kept as development history) |
+| Notebooks 01–04 | Saved outputs | Every code cell parses |
+
+### Version 3.0 → 4.0: Redesign on Real Data (16–17 October 2026)
+
+The synthetic study (Notebooks 07–11) did not transfer to real cells: run on real windows with the trained M2, M3 detected 53 % of obvious and 14 % of stealth attacks at 7 % false alarms, M1's SOH error was 14.9 %, and M6 repair lost to straight-line interpolation on every channel. The framework was therefore rebuilt on real data (README Section 0):
+
+| Component | Before (real-data check of the old design) | After (held-out test cells) |
+| :--- | :--- | :--- |
+| M2 SOH | 512-sample windows, R² 0.09–0.17 | Partial voltage-aligned curves: RMSE 1.15–1.43 %, R² 0.96–0.97 (Stanford, HUST, XJTU) |
+| M1 | One generic ECM per chemistry; oracle flagged 75–100 % of clean windows | Per-cell twin learned from the cell's own cycles; open-loop voltage prediction from current |
+| M3 | SOH-discrepancy CUSUM | Robust twin-residual test. HUST: AUC 0.84 (15 mV bias), 0.97 (5 % current gain), 0.96 (5 % coordinated); Tier C false alarms 0–1.4 % |
+| M4/M5 | Random window splits (cell leakage) | Cell-grouped CV; M4 test AUC 0.92 at 2.3 % false alarms; M5 97 % on alarms |
+| M6 | Lost to interpolation | ≈5× better than interpolation on 15–30 min gaps |
+
+Data fixes made along the way: Stanford cells were silently dropped (missing optional column); per-cell SOH labels used an unset 2.0 Ah nominal; Stanford discharge curves are stored sorted by voltage; XJTU's per-step clock resets; Farasis charge pulses split cycles; class imbalance in M4/M5.
 
 ### Version 2.0 → 3.0: Roadmap P0–P2 Implemented (15 October 2026)
 
@@ -102,7 +118,7 @@ The remaining sections below detail the **open physical and multi-cell challenge
   - [1.1 Pack-Level Multicell Constraints vs. Single-Cell Abstraction](#11-pack-level-multicell-constraints-vs-single-cell-abstraction)
   - [1.2 The LFP Chemistry Observability Challenge (The Flat Plateau)](#12-the-lfp-chemistry-observability-challenge-the-flat-plateau)
 - [2. Prioritized Implementation Roadmap](#2-prioritized-implementation-roadmap)
-  - [2.1 Remaining Work](#21-remaining-work)
+  - [2.1 Remaining Work](#21-remaining-work-after-the-real-data-redesign)
 - [3. Conclusion](#3-conclusion)
 
 ---
@@ -189,23 +205,15 @@ For LFP chemistries:
 | **P1** | **LFP Plateau Observability** | Pulse impedance $\|\Delta V / \Delta I\|$ + thermal check on the plateau. | **Done** in the single-window oracle. |
 | **P2** | **INT8 Model Quantization** | ONNX INT8 export of the TCN and Mamba SSM. | **Done** on the trained models: TCN 0.35 MB, +0.07 MAE points; Mamba gains nothing from INT8. |
 
-### 2.1 Remaining Work
+### 2.1 Remaining Work (after the real-data redesign)
 
-**M2 data fixes found while producing the trained checkpoints (done, 16 October 2026).** Every earlier Notebook 05 run silently dropped all 140 Stanford cells (requesting the absent `test_time` column made pyarrow raise, and the error was swallowed), and labelled each cell with one SOH value computed against an unset 2.0 Ah nominal capacity (HUST/Stanford ≈ 55 %, XJTU ≈ 100 %, Farasis 50 %), so the models largely learned dataset identity. Labels are now per window (`derive_soh_series`: cycle discharge capacity / the cell's initial capacity), Stanford is read, skipped cells are logged with a reason, and the Random Forest baseline is trained on the same windows instead of typed in. Final run: 293 of 294 cells, 4,120 / 440 / 430 windows. Test results: Random Forest RMSE 8.24 % ($R^2$ 0.42), Mamba 9.89 % (0.17), TCN 10.05 % (0.14), Bi-LSTM 10.33 % (0.09); 95 % interval coverage 91.6–95.3 %. The earlier TCN $R^2$ = 0.86 came from the broken labels.
-
-**New or still-open engineering items found while doing P0–P2:**
-1. **M2 is NMC-only.** With the oracle fixed, LFP false alarms in the full fusion (98 %) come entirely from M2 disagreeing with the LFP anchor. M2 needs LFP training data or chemistry conditioning, and the fusion needs chemistry-specific discrepancy thresholds.
-2. **Stealth micro-attacks** are caught per stream (15 / 15) but only 70 % of windows, after 2–5 windows of delay. Tuning slack and threshold per family, or feeding the CUSUM a lower-noise residual than |SOH_M2 − SOH_M1|, would shorten the delay. The six clean false alarms (3 %) are also CUSUM's.
-3. **Small pack faults** (≈30 mV single cell, ≈10 % current gain) need a more accurate pack-voltage reference and temperature-compensated impedance before the tolerances can be tightened.
-4. **LFP small voltage bias** (+15 mV) is unobservable on the plateau in a single window. It needs the pack string-sum check or cross-window accumulation.
-5. **Current-sensor two-view agreement is 33 %.** Small current scaling does not break any single-window invariant. The pulse-impedance / thermal checks from P1 could feed M5's physical view for NMC as well.
-6. **M6 current repair** is still 0.636 A RMSE under parameter mismatch, against the < 0.30 A target. Online parameter adaptation of the observer is the next step.
-7. **Mamba ONNX speed.** The ONNX graph unrolls the scan over 512 steps × 3 layers (58 ms FP32 on Kaggle's CPU; INT8 slower at 90 ms). A native selective-scan kernel or a chunked parallel-scan formulation would fix this; the TCN has no such problem.
-8. **M2 accuracy on per-window labels is modest.** The best test $R^2$ is 0.42 (Random Forest on window statistics); the sequence models reach 0.09–0.17. The TCN and Mamba were still improving at the 15-epoch limit, so longer training is the first lever.
-9. **SOH label noise.** Some Stanford, XJTU and Farasis cells hit the 120 % label cap (a later cycle measured above 1.2 × the first five complete cycles, e.g. formation or partial early cycles). A stricter choice of reference cycles (e.g. the maximum of the first 20 complete cycles) would remove most of this.
-
----
+1. **Farasis labels.** Without capacity or time channels, cycles and capacities are reconstructed from current; several test cells contain partial cycles counted as complete (SOH spikes), giving test RMSE 7.9 %. A stricter completeness test (e.g. full voltage swing between charge cut-off and discharge cut-off) should be fixed before Farasis results are claimed, and validated on training cells only.
+2. **XJTU twin.** The linear twin misses XJTU's end-of-discharge knee and constant-voltage phase (residual spikes to 600 mV), so small attacks are near chance; only voltage limits catch ≥ 25 mV biases. Candidate fixes: exclude the knee and CV phase from the residual test, or a non-linear OCV term near the cut-offs.
+3. **Small attacks at strict false-alarm rates.** On HUST, 25 mV biases and 5 % gain errors have AUC ≥ 0.96 but are caught in only 22–26 % of single cycles at 1 % false alarms. Accumulating evidence across consecutive cycles (multi-cycle CUSUM) is the natural next step.
+4. **Two-view agreement (29.5 %).** The physical rules (residual shift beyond a clean limit, split by correlation with current) are too coarse, especially for current-sensor faults (8 %). They should be learned from the twin's residual signatures on training cells.
+5. **No clock in Stanford and Farasis.** Both are used for SOH only; time-domain results cover HUST and XJTU (plus Tier C for false alarms).
+6. **Test-set size.** XJTU has 4 test cells and Farasis 6; confidence intervals are wide and reported.
 
 ## 3. Conclusion
 
-P0–P2 are implemented and the final Notebook 05 run is complete. The evaluation is reproducible and fair, and every reported number is measured: M3 89.8 %, stealth micro-attack TPR 70 %, M5 95.5 %, two-view agreement 86.8 %, pack and LFP invariants verified on synthetic data, and M2 trained on all four Tier V datasets with per-window SOH labels (best test $R^2$ 0.42, Random Forest; sequence models 0.09–0.17 with calibrated uncertainty). The TCN quantizes to INT8 at a cost of 0.07 MAE points. The open items in Section 2.1 are research extensions, chiefly better M2 accuracy (longer training, cleaner labels) and LFP coverage in M2.
+The framework now stands on real data. M2 estimates SOH from partial voltage-aligned curves with 1.2–1.4 % RMSE (R² ≥ 0.96) on held-out cells of three datasets, and a leakage ablation shows it uses curve shape rather than the capacity endpoint. A per-cell physics twin gives M3 a millivolt-level residual that detects voltage, current and coordinated attacks on HUST with AUC up to 0.96–1.00 where standard baselines are at chance, with 0–1.4 % false alarms on genuine ageing, and lets M6 rebuild long voltage gaps about five times more accurately than interpolation. The open items in Section 2.1 — Farasis labels, the XJTU twin, small attacks at strict false-alarm rates and the physical rules of the two-view check — are stated with their measured size rather than hidden.

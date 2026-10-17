@@ -2,16 +2,91 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 159 Passed](https://img.shields.io/badge/tests-159%20passed-brightgreen.svg)]()
+[![Tests: 164 Passed](https://img.shields.io/badge/tests-164%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
 
-> **New to the project?** [`EV_Battery_Framework_Notebook_Guide.pdf`](EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language, cell-by-cell walkthrough of every notebook, its outputs and the implemented improvements, including what was re-verified on 6 October 2026. It is rebuilt with `python3 scratch/build_notebook_guide.py`.
+> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–16) holds the final method and every reported result, measured on held-out real cells. Sections 3–14 describe how the project developed, including an earlier synthetic study (Notebooks 07–11) whose numbers are superseded. [`EV_Battery_Framework_Notebook_Guide.pdf`](EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language walkthrough of that earlier development pipeline.
+
+---
+
+## 0. Real-Data Framework (Final Results)
+
+Every number in this section is measured on real recordings from the Kaggle corpus. The cell split is fixed (seed 42; 206 training, 44 validation, 44 test Tier V cells). All model choices, voltage windows and alarm thresholds are made on training and validation cells; **test cells were scored once**, at the end.
+
+### 0.1 Pipeline
+
+| Notebook | Runs on | What it does |
+| :--- | :--- | :--- |
+| [`12_real_data_bundle_export`](notebooks/12_real_data_bundle_export.ipynb) | Kaggle (CPU, ~17 min) | Reads all 294 Tier V cells and 60 Tier C genuine-ageing cells; writes a 205 MB bundle (`outputs/real_bundle/`): per-cycle capacities, voltage-aligned charge/discharge capacity curves Q(V) for 524,504 cycles of 353 cells, full-resolution samples of 25 cycles per cell, and a per-cell audit. |
+| [`13_m2_soh_from_aligned_curves`](notebooks/13_m2_soh_from_aligned_curves.ipynb) | Laptop | **M2:** SOH from partial voltage windows of the aligned curves. |
+| [`14_m3_twin_detection`](notebooks/14_m3_twin_detection.ipynb) | Laptop | **M1:** a physics twin per cell; **M3:** attack detection from the twin residual, against two baselines. |
+| [`15_m4_m5_real_diagnosis`](notebooks/15_m4_m5_real_diagnosis.ipynb) | Laptop | **M4/M5:** tampered-vs-clean and attack-type/subsystem diagnosis, cell-grouped cross-validation. |
+| [`16_m6_real_repair`](notebooks/16_m6_real_repair.ipynb) | Laptop | **M6:** reconstruction of missing or quarantined voltage over 1–30 min gaps. |
+
+Library code: `bundle.py`, `soh_curves.py`, `twin.py`, `detect.py` in `src/battery_loader/`. Download the bundle from the Notebook 12 Kaggle output into `outputs/real_bundle/` to re-run Notebooks 13–16.
+
+### 0.2 M2: SOH estimation (test cells)
+
+**Label:** cycle discharge capacity / the cell's reference capacity (median of complete cycles 2–11). **Input:** a partial voltage window per dataset (covered by ≥ 90 % of training cycles, outer 20 % trimmed), charge measured from the window start, so the input never contains the cycle's capacity. Gradient boosting, selected over a linear model on validation.
+
+| Dataset | Test cells | Test cycles | RMSE (95 % CI, cell bootstrap) | MAE | R² |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Stanford | 20 | 15,281 | **1.43 %** (0.54–2.33) | 0.70 % | **0.970** |
+| HUST | 13 | 25,998 | **1.20 %** (0.74–1.54) | 0.89 % | **0.974** |
+| XJTU | 4 | 2,124 | **1.15 %** (1.02–1.28) | 0.92 % | **0.961** |
+| Farasis | 6 | 8,730 | 7.93 % (2.20–12.56) | 4.02 % | −0.45 |
+
+Farasis records neither capacity nor time, so its cycles and labels are reconstructed from current alone; several test cells carry label artefacts (partial cycles counted as complete), visible as spikes in the true-SOH trace. A leakage ablation on validation (full-range curves that reach the cut-off voltage) gives almost the same error as the partial windows (e.g. HUST 0.684 vs 0.696 % RMSE), so the model estimates SOH from curve shape, not from the capacity endpoint. The earlier window-based M2 (Notebook 05) reached R² 0.09–0.17.
+
+### 0.3 M1 + M3: per-cell physics twin and attack detection (test cells)
+
+The twin is a linear equivalent-circuit model per cell (voltage-vs-charge curve over Coulomb-counted charge, ohmic and RC terms), refitted on the cell's two previous regular cycles and run open-loop from current. The detector is a robust (median/MAD) shift and CUSUM test on its residual. Attacks start at 30 % of a cycle. Thresholds: 1 % false alarms on clean validation cycles. Datasets with real time stamps only (HUST 13 test cells, XJTU 4); Stanford and Farasis have no clock.
+
+AUC on HUST test cells (0.5 = chance):
+
+| Attack | Twin (this work) | ARX innovations | Voltage limits |
+| :--- | :---: | :---: | :---: |
+| Voltage bias 15 / 25 / 50 mV | **0.84 / 0.96 / 1.00** | 0.52 / 0.52 / 0.55 | 0.45 / 0.94 / 0.99 |
+| Voltage drift 25 / 50 mV | **0.77 / 0.95** | 0.52 / 0.54 | 0.45 / 0.71 |
+| Current gain 2 / 5 / 10 % | **0.69 / 0.97 / 1.00** | 0.49 / 0.49 / 0.48 | 0.50 / 0.50 / 0.50 |
+| Current offset 1 / 2 % | **0.87 / 0.96** | 0.51 / 0.51 | 0.50 / 0.50 |
+| Coordinated (current + matching ohmic voltage) 5 / 10 % | **0.96 / 1.00** | 0.48 / 0.47 | 0.52 / 0.57 |
+| Frozen voltage | **1.00** | 0.00 | 0.45 |
+
+At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) catches 88 % of 10 % current-gain attacks and 82 % of 50 mV biases on HUST, but 22–26 % of 25 mV biases and 5 % gain errors. Clean test false alarms: HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–1.4 %. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
+
+### 0.4 M4 + M5: explanation and diagnosis (test cells)
+
+Classes are balanced and M4's threshold is set from cell-grouped cross-validation on training cells (5 % false alarms).
+
+| | Result |
+| :--- | :--- |
+| M4 tampered vs clean | AUC **0.92**, false alarms **2.3 %**, detection 71 %, balanced accuracy 0.85 |
+| M5 on cycles the detector flagged | attack family **97.1 %**, subsystem **96.3 %** |
+| M5 on all attacked cycles | family 76.4 %, subsystem 77.7 % |
+| Two-view agreement (classifier vs physical rules) | 29.5 % — the physical rules are too coarse (see `improvements.md`) |
+
+The strongest evidence is the twin's residual shift (permutation importance 0.20), then its standardized shift and slope. A first run without class balancing flagged 77 % of clean cycles while reporting 96.5 % accuracy; it is superseded.
+
+### 0.5 M6: voltage reconstruction (test cells)
+
+Median RMSE over the gap (mV):
+
+| Gap | HUST interpolation | HUST twin (bridged) | XJTU interpolation | XJTU twin (bridged) |
+| :---: | :---: | :---: | :---: | :---: |
+| 1 min | **0.3** | 0.6 | **0.0** | 0.1 |
+| 5 min | 15.7 | **8.4** | **0.1** | 0.9 |
+| 15 min | 153.5 | **33.3** | **3.0** | 5.3 |
+| 30 min | 142.8 | **29.8** | 187.6 | **34.4** |
+
+For long gaps the twin beats interpolation on 97–100 % of gaps (about 5× lower error); for short gaps, or gaps without load changes, interpolation is as good or better. The causal twin (no data after the gap, usable live) stays at 35–39 mV for 15–30 min gaps.
 
 ---
 
 ## Table of Contents
+0. [Real-Data Framework (Final Results)](#0-real-data-framework-final-results)
 1. [Repository Structure & Sequential File Execution Guide](#1-repository-structure--sequential-file-execution-guide)
 2. [Executive Overview & Core Thesis](#2-executive-overview--core-thesis)
 3. [End-to-End System Architecture (The 8-Stage Pipeline)](#3-end-to-end-system-architecture-the-8-stage-pipeline)
@@ -82,7 +157,7 @@ EV-Battery-Framework/
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Step 8: Multi-class fault family & subsystem origin isolation
 │   ├── 10_m6_physics_constrained_repair.ipynb # Step 9: Physics-constrained self-healing state reconstruction
 │   └── 11_p1_pack_invariants_and_lfp.ipynb  # P1: Pack invariant isolation & LFP plateau observability
-├── tests/                                   # Step 10: Automated Verification (159 passing tests)
+├── tests/                                   # Step 10: Automated Verification (164 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
 │   ├── test_attacks.py                      # 11 attack families & Tier T quarantine assertions
@@ -1204,7 +1279,7 @@ EV-Battery-Framework/
 │   ├── 09_m5_root_cause_diagnosis.ipynb    # Stage 7 Root-Cause Diagnostic Classification
 │   ├── 10_m6_physics_constrained_repair.ipynb # Stage 8 Physics-Constrained State Reconstruction & Repair
 │   └── 11_p1_pack_invariants_and_lfp.ipynb  # P1 pack invariants & LFP plateau evaluation
-├── tests/                                   # Automated Pytest Suite (159 tests)
+├── tests/                                   # Automated Pytest Suite (164 tests)
 │   ├── test_loader.py                       # Schema and unit validation
 │   ├── test_batteryarchive.py               # Battery Archive adapter & registry tests
 │   ├── test_attacks.py                      # Attack integrity & quarantine tests
@@ -1320,6 +1395,12 @@ print('✓ Notebook 10 executed successfully.')
 ---
 
 ## 14. Project Chronology & Milestone Log
+
+### Week 14 · 16–17 October 2026: Redesign on Real Data (Notebooks 12–16)
+* Checked the synthetic M3–M6 design on real windows: it did not transfer (M3 53 % / 14 % detection at 7 % false alarms; M6 lost to interpolation). Rebuilt the framework on real data; final results are in Section 0.
+* **Notebook 12 (Kaggle):** real-data bundle of 353 cells / 524,504 cycles (aligned Q(V) curves, selected full-resolution cycles, audit). Fixes found on the way: Stanford's voltage-sorted discharge data and missing clock, XJTU's per-step clock resets, Farasis charge pulses splitting cycles.
+* **Notebooks 13–16:** M2 from partial aligned curves (test R² 0.96–0.97 on Stanford, HUST, XJTU); per-cell physics twin and residual detection (HUST AUC 0.84–1.00 across attacks, Tier C false alarms 0–1.4 %); M4/M5 with cell-grouped CV (M4 AUC 0.92 at 2.3 % false alarms; M5 97 % on alarms); M6 ≈5× better than interpolation on 15–30 min gaps. Limitations (Farasis labels, XJTU twin, two-view rules) are listed in `improvements.md`.
+* **Tests:** 164 passed, 108 skipped.
 
 ### Week 14 · 15 October 2026: P0 Evaluation Hygiene, P1 Pack & LFP Invariants, P2 INT8 Export
 * **P0, fair and reproducible evaluation (Notebooks 07–09)**: seeded every RNG (two re-runs identical); evaluated M3 on 53 interleaved streams with the CUSUM detector reset per stream (`evaluate_arbitration_batch(..., stream_ids=...)`); replaced every hard-coded FPR / TPR / agreement figure with a measured one; computed M5 two-view agreement out-of-fold on the real raw windows. Headline numbers changed: M3 accuracy 89.8 % (micro-attack TPR 70 %, clean FPR 3 %), M5 CV 95.6 % / 95.4 %, agreement 86.8 %. These supersede the Week 11–13 figures below.
