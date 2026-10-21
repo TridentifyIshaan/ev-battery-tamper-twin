@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from battery_loader import (  # noqa: E402
     CANONICAL_COLUMNS, DATASETS, DataSource, TrustTier,
-    assert_attackable, list_cells, load_cell, spec,
+    assert_attackable, list_cells, load_cell,
 )
 
 

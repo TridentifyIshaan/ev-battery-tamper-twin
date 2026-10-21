@@ -13,7 +13,7 @@ import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterator, List, Optional, Sequence, Tuple, Union
+from typing import Any, Iterator, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -27,7 +27,6 @@ except ImportError:
     Dataset = object  # type: ignore
     IterableDataset = object  # type: ignore
 
-from .attacks import sample_windows
 from .loader import CellRef, DataSource, load_cell
 from .schema import TrustTier
 
@@ -304,7 +303,8 @@ class TelemetryWindowDataset(Dataset):
             if tier is TrustTier.CALIBRATION:
                 raise PermissionError(f"Quarantine violation: Tier T cell {cell} cannot be indexed.")
             try:
-                df = load_cell(self.src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s", "capacity_Ah"])
+                df = load_cell(self.src, cell,
+                               columns=["voltage_V", "current_A", "temperature_C", "time_s", "capacity_Ah"])
                 n = len(df)
                 if n < self.win_len:
                     del df
@@ -443,7 +443,8 @@ class StreamingTelemetryDataset(IterableDataset):
                 continue
 
             try:
-                df = load_cell(self.src, cell, columns=["voltage_V", "current_A", "temperature_C", "time_s", "capacity_Ah"])
+                df = load_cell(self.src, cell,
+                               columns=["voltage_V", "current_A", "temperature_C", "time_s", "capacity_Ah"])
                 n = len(df)
                 if n < self.win_len:
                     del df
@@ -741,7 +742,8 @@ def find_m2_window_cache(search_dirs: Sequence[Union[str, Path]], manifest: Opti
                 with open(m_path) as f:
                     if json.load(f) != manifest:
                         if verbose:
-                            print(f"ℹ Ignoring cache at {d}: built by an older version or from a different split", flush=True)
+                            print(f"ℹ Ignoring cache at {d}: built by an older version or from a different split",
+                                  flush=True)
                         continue
             return d
     return None
@@ -808,7 +810,8 @@ def build_m2_window_cache(
         if verbose:
             import psutil
             rss = psutil.Process(os.getpid()).memory_info().rss / (1024.0 * 1024.0)
-            print(f"✓ Loaded sequence dataset: {len(train_ds)} train, {len(val_ds)} val, {len(test_ds)} test windows", flush=True)
+            print(f"✓ Loaded sequence dataset: {len(train_ds)} train, {len(val_ds)} val, {len(test_ds)} test windows",
+                  flush=True)
             print(f"✓ Current Process RSS Memory: {rss:.1f} MB", flush=True)
         return train_ds, val_ds, test_ds, normalizer
 
@@ -826,14 +829,17 @@ def build_m2_window_cache(
 
     def _fmt(sec: float) -> str:
         sec = int(sec)
-        return f"{sec // 3600}h{(sec % 3600) // 60:02d}m{sec % 60:02d}s" if sec >= 3600 else f"{sec // 60}m{sec % 60:02d}s"
+        if sec >= 3600:
+            return f"{sec // 3600}h{(sec % 3600) // 60:02d}m{sec % 60:02d}s"
+        return f"{sec // 60}m{sec % 60:02d}s"
 
     if verbose:
         print(f"Extracting sequence windows from {len(splits.train)} train, {len(splits.val)} val, "
               f"{len(splits.test)} test cells with {workers} worker(s)...", flush=True)
         print(f"Initial RSS Memory: {_rss_mb():.1f} MB", flush=True)
 
-    def _extract_split(cells: Sequence[CellRef], num_w: int, split_name: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def _extract_split(cells: Sequence[CellRef], num_w: int,
+                       split_name: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         results: List[Optional[Tuple[np.ndarray, np.ndarray, float]]] = [None] * len(cells)
         skipped: List[str] = []
         split_start = time.time()
@@ -883,7 +889,8 @@ def build_m2_window_cache(
         del results
         gc.collect()
         if not win_list:
-            return np.empty((0, win_len, 4), dtype=np.float32), np.empty((0,), dtype=np.float32), np.empty((0,), dtype=np.float32)
+            return (np.empty((0, win_len, 4), dtype=np.float32), np.empty((0,), dtype=np.float32),
+                    np.empty((0,), dtype=np.float32))
         return np.concatenate(win_list, axis=0), np.concatenate(soh_list, axis=0), np.concatenate(res_list, axis=0)
 
     # 1. Train split
@@ -920,9 +927,12 @@ def build_m2_window_cache(
         print(f"✓ Cached sequence arrays saved to {out_path} in {_fmt(time.time() - t_start)} "
               f"({_rss_mb():.1f} MB RSS)", flush=True)
 
-    train_ds = TelemetryWindowDataset(windows=tr_x_norm, targets_soh=tr_y, targets_residual=tr_res, normalizer=normalizer, win_len=win_len)
-    val_ds = TelemetryWindowDataset(windows=va_x_norm, targets_soh=va_y, targets_residual=va_res, normalizer=normalizer, win_len=win_len)
-    test_ds = TelemetryWindowDataset(windows=te_x_norm, targets_soh=te_y, targets_residual=te_res, normalizer=normalizer, win_len=win_len)
+    train_ds = TelemetryWindowDataset(windows=tr_x_norm, targets_soh=tr_y, targets_residual=tr_res,
+                                      normalizer=normalizer, win_len=win_len)
+    val_ds = TelemetryWindowDataset(windows=va_x_norm, targets_soh=va_y, targets_residual=va_res,
+                                    normalizer=normalizer, win_len=win_len)
+    test_ds = TelemetryWindowDataset(windows=te_x_norm, targets_soh=te_y, targets_residual=te_res,
+                                     normalizer=normalizer, win_len=win_len)
 
     return train_ds, val_ds, test_ds, normalizer
 

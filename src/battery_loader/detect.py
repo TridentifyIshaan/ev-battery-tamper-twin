@@ -19,7 +19,7 @@ Detectors (higher score = more suspicious):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -234,7 +234,8 @@ def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[flo
             continue
         onset = int(ONSET * len(t))
         base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV}
-        cases = [("clean", 0.0, v, i)] + [(f, m, *apply_attack(v, i, f, m, onset, r0)) for f, ms in attacks.items() for m in ms]
+        cases = [("clean", 0.0, v, i)] + [(f, m, *apply_attack(v, i, f, m, onset, r0))
+                                         for f, ms in attacks.items() for m in ms]
         keep = operating_mask(hist_v, v, edge_frac)      # from the clean measured voltage's history range
         for fam, mag, vv, ii in cases:
             row = {**base, "attack": fam, "magnitude": mag,
@@ -267,8 +268,8 @@ ORIGIN = {"clean": "NORMAL", "voltage_bias_mV": "SENSOR_VOLTAGE", "voltage_drift
           "voltage_freeze": "CAN_BUS_COMM", "current_gain_pct": "SENSOR_CURRENT",
           "current_offset_pct": "SENSOR_CURRENT", "coordinated_pct": "COORDINATED"}
 
-__all__ = ["ONSET", "ATTACKS", "ORIGIN", "apply_attack", "twin_score", "twin_features", "ekf_chi2_score", "ARX", "limits_score", "evaluate_cell",
-           "threshold_at_fpr", "roc_auc", "multicycle_scores"]
+__all__ = ["ONSET", "ATTACKS", "ORIGIN", "apply_attack", "twin_score", "twin_features", "ekf_chi2_score", "ARX",
+           "limits_score", "evaluate_cell", "threshold_at_fpr", "roc_auc", "multicycle_scores"]
 
 
 def multicycle_scores(scores: pd.DataFrame, ref_clean: pd.DataFrame, detector: str = "twin",

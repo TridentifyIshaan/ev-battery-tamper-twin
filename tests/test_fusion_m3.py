@@ -1,6 +1,5 @@
 """Tests for Model M3 Hybrid Physics-AI Fusion & Dual-Judge Residual Arbitration."""
 import numpy as np
-import pytest
 import torch
 
 from battery_loader.fusion_m3 import ArbitrationResult, M3HybridFusion, PINNLoss
@@ -195,7 +194,7 @@ def test_cusum_detector():
 
 
 def test_chemistry_adaptive_ocv():
-    from battery_loader.physics_m1 import ECMParams, M1Model, evaluate_m1_consistency
+    from battery_loader.physics_m1 import ECMParams, evaluate_m1_consistency
     import pandas as pd
 
     ecm_nmc = ECMParams(chemistry="NMC")

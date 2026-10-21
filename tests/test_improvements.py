@@ -8,12 +8,11 @@ Tests:
 """
 import numpy as np
 import pandas as pd
-import pytest
 
 from battery_loader.diagnosis_m5 import (
-    DiagnosticReport, FaultOrigin, M5DiagnosticClassifier,
+    M5DiagnosticClassifier,
 )
-from battery_loader.fusion_m3 import CUSUMDetector, M3HybridFusion
+from battery_loader.fusion_m3 import CUSUMDetector
 from battery_loader.physics_m1 import ECMParams, M1Model
 from battery_loader.repair_m6 import M6PhysicsRepairEngine, RepairedTelemetry
 

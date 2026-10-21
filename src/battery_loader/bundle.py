@@ -212,7 +212,8 @@ def write_bundle(results: Sequence[CellExtract], splits: Dict[str, List[str]], o
                         chg=np.concatenate([r.curves_chg for r in ok]), dis=np.concatenate([r.curves_dis for r in ok]),
                         v_grid_lfp=V_GRID["LFP"], v_grid_nmc=V_GRID["NMC"])
     cycles.to_parquet(out / "cycles.parquet", index=False)
-    pd.concat([r.streams for r in ok if len(r.streams)], ignore_index=True).to_parquet(out / "streams.parquet", index=False)
+    streams = pd.concat([r.streams for r in ok if len(r.streams)], ignore_index=True)
+    streams.to_parquet(out / "streams.parquet", index=False)
     manifest = {"version": 2, "splits": splits, "chemistry": DATASET_CHEMISTRY,
                 "audit": [r.audit for r in results], **(extra or {})}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, default=float))

@@ -21,24 +21,23 @@ Core Principles:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Dict, Optional
 
 import numpy as np
-import pandas as pd
 
-from .physics_m1 import ECMParams, KineticsParams, M1Model, ThermalParams
+from .physics_m1 import M1Model
 
 
 @dataclass
 class RepairedTelemetry:
     """The output of Model M6 containing reconstructed data and audit metadata."""
     data: np.ndarray                         # Reconstructed window array (shape [N, 4]: V, I, T, dt)
-    repaired_channel: str                    # Name of channel repaired ("voltage_V", "current_A", "temperature_C", or "none")
+    repaired_channel: str                    # "voltage_V", "current_A", "temperature_C", or "none"
     corrupted_indices: np.ndarray            # Boolean mask where corruption was present (shape [N])
     is_repaired: np.ndarray                  # The Non-Negotiable permanent boolean repair flag (shape [N])
-    reconstruction_method: str               # Algorithm used ("Forward_2RC_Thévenin_Observer", "Inverse_ECM_Observer", "Lumped_Thermal_Integrator")
+    # Algorithm used: "Forward_2RC_Thévenin_Observer", "Inverse_ECM_Observer" or "Lumped_Thermal_Integrator"
+    reconstruction_method: str
     repair_rmse_vs_naive: Dict[str, float]   # Comparative benchmark metrics against naive interpolation
 
 
@@ -57,7 +56,6 @@ class M6PhysicsRepairEngine:
         w = window_corrupted.copy()
         n = len(w)
         i = w[:, 1]
-        temp = w[:, 2]
         dt = w[:, 3]
         time_arr = np.cumsum(dt)
 

@@ -1,0 +1,14 @@
+# Lint settings for the project. Run: ruff check src tests tools scratch
+line-length = 120
+
+[lint]
+select = ["E", "F", "W"]
+
+[lint.per-file-ignores]
+# Notebook builders hold notebook text (Markdown and code cells) as long string literals;
+# wrapping them would change the generated notebooks.
+"tools/build_notebook_*.py" = ["E501"]
+# PDF builders hold the guide and report prose as long string literals.
+"scratch/*.py" = ["E501"]
+# Re-export section placed after the module's own definitions on purpose.
+"src/battery_loader/models_m2.py" = ["E402"]

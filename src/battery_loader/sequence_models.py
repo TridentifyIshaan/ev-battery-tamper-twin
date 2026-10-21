@@ -9,10 +9,8 @@ Implements:
 """
 from __future__ import annotations
 
-import math
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Sequence, Tuple, Union
 
-import numpy as np
 
 try:
     import torch

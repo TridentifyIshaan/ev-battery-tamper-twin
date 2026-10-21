@@ -2,7 +2,6 @@
 import numpy as np
 import pytest
 
-from battery_loader.physics_m1 import M1Model
 from battery_loader.repair_m6 import M6PhysicsRepairEngine, RepairedTelemetry
 
 

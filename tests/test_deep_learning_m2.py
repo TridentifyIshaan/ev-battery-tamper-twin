@@ -27,7 +27,6 @@ from battery_loader import (
     TrustTier,
     evaluate_sequence_model,
     extract_raw_channel_matrix,
-    get_current_rss_mb,
 )
 
 
@@ -316,9 +315,12 @@ def test_build_m2_window_cache_load(tmp_path):
     with open(tmp_path / "m2_normalizer.json", "w") as f:
         json.dump(norm.to_dict(), f)
 
-    np.savez_compressed(tmp_path / "m2_train_windows.npz", x=np.zeros((10, 512, 4), dtype=np.float32), y=np.full(10, 90.0, dtype=np.float32), res=np.zeros(10, dtype=np.float32))
-    np.savez_compressed(tmp_path / "m2_val_windows.npz", x=np.zeros((5, 512, 4), dtype=np.float32), y=np.full(5, 88.0, dtype=np.float32), res=np.zeros(5, dtype=np.float32))
-    np.savez_compressed(tmp_path / "m2_test_windows.npz", x=np.zeros((5, 512, 4), dtype=np.float32), y=np.full(5, 85.0, dtype=np.float32), res=np.zeros(5, dtype=np.float32))
+    np.savez_compressed(tmp_path / "m2_train_windows.npz", x=np.zeros((10, 512, 4), dtype=np.float32),
+                        y=np.full(10, 90.0, dtype=np.float32), res=np.zeros(10, dtype=np.float32))
+    np.savez_compressed(tmp_path / "m2_val_windows.npz", x=np.zeros((5, 512, 4), dtype=np.float32),
+                        y=np.full(5, 88.0, dtype=np.float32), res=np.zeros(5, dtype=np.float32))
+    np.savez_compressed(tmp_path / "m2_test_windows.npz", x=np.zeros((5, 512, 4), dtype=np.float32),
+                        y=np.full(5, 85.0, dtype=np.float32), res=np.zeros(5, dtype=np.float32))
 
     dummy_splits = DatasetSplits(train=[], val=[], test=[])
     # A cache is only reused when its manifest matches the requested split and settings

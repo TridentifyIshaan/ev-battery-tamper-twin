@@ -13,15 +13,15 @@ Outputs:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
-from .physics_m1 import M1Model, evaluate_m1_consistency
+from .physics_m1 import M1Model
 
 
 class FaultOrigin(str, Enum):
@@ -117,7 +117,7 @@ class M5DiagnosticClassifier:
             return FaultOrigin.SENSOR_CURRENT
         elif "bias" in fam or "drift" in fam or "voltage" in fam:
             return FaultOrigin.SENSOR_VOLTAGE
-        elif "stuck" in fam or "freeze" in fam or "dropout" in fam or "packet" in fam or "replay" in fam or "coordinated" in fam:
+        elif any(k in fam for k in ("stuck", "freeze", "dropout", "packet", "replay", "coordinated")):
             return FaultOrigin.CAN_BUS_COMM
         elif "cell" in fam or "sei" in fam or "ohmic" in fam:
             return FaultOrigin.CELL_INTERNAL
@@ -169,7 +169,6 @@ class M5DiagnosticClassifier:
         # Calculate Physical Attribution
         v = window_raw[:, 0]
         i = window_raw[:, 1]
-        temp = window_raw[:, 2]
         dt = window_raw[:, 3]
 
         delta_v = float(np.max(v) - np.min(v))
@@ -178,8 +177,6 @@ class M5DiagnosticClassifier:
         delta_r0_pct = float(((r_app - self.m1_model.ecm.r0) / self.m1_model.ecm.r0) * 100.0)
 
         coulomb_ah = float(np.sum(i * dt) / 3600.0)
-        q_joule = float(np.sum((i ** 2) * self.m1_model.ecm.r0 * dt))
-        energy_loss_ratio = float(feat_s.get("energy_balance_error", 0.0))
         oracle_norm = float(feat_s.get("oracle_norm", 0.0))
         discrepancy = float(feat_s.get("discrepancy", 0.0))
 
@@ -213,36 +210,58 @@ class M5DiagnosticClassifier:
                 f"ohmic impedance R0={r_app*1000:.1f} mΩ matches genuine aging curve, oracle norm={oracle_norm:.4f}."
             )
             two_agree = oracle_norm <= thresh_oracle
-            action = "Normal healthy degradation. Continue standard operation; inspect pack at scheduled 30,000 km service."
+            action = (
+                "Normal healthy degradation. "
+                "Continue standard operation; inspect pack at scheduled 30,000 km service."
+            )
             trajectory = "Degradation is tracking theoretical SEI capacity fade (√t rate); projected RUL > 180,000 km."
         elif orig_pred == FaultOrigin.SENSOR_VOLTAGE:
             mech = (
-                f"Terminal voltage transducer mismatch: dynamic impedance R_app={r_app*1000:.1f} mΩ exhibits unphysical "
-                f"shift (ΔR0={delta_r0_pct:+.1f}%), exceeding physical 2RC limits. Inter-judge discrepancy Δy={discrepancy:.2f}%."
+                f"Terminal voltage transducer mismatch: dynamic impedance R_app={r_app*1000:.1f} mΩ "
+                f"exhibits unphysical shift (ΔR0={delta_r0_pct:+.1f}%), exceeding physical 2RC limits. "
+                f"Inter-judge discrepancy Δy={discrepancy:.2f}%."
             )
             two_agree = oracle_norm > thresh_oracle or feat_s.get("cusum_statistic", 0.0) > thresh_cusum
-            action = "Isolate voltage sense circuit on cell harness. Perform ADC zero-point offset calibration before next charge cycle."
-            trajectory = "Static measurement bias; artificial state-of-charge error will cause premature discharge cut-off if uncorrected."
+            action = (
+                "Isolate voltage sense circuit on cell harness. "
+                "Perform ADC zero-point offset calibration before next charge cycle."
+            )
+            trajectory = (
+                "Static measurement bias; artificial state-of-charge error "
+                "will cause premature discharge cut-off if uncorrected."
+            )
         elif orig_pred == FaultOrigin.SENSOR_TEMP:
             mech = (
-                f"Thermal energy conservation violated: observed heat rise dT/dt decouples from Joule dissipation I²R0. "
+                f"Thermal energy conservation violated: observed heat rise dT/dt decouples "
+                f"from Joule dissipation I²R0. "
                 f"Thermal rate violation={feat_s.get('thermal_rate_violation', 0.0):.4f}."
             )
             two_agree = float(feat_s.get("thermal_rate_violation", 0.0)) > thresh_thermal or oracle_norm > thresh_oracle
-            action = "Check cell surface NTC thermistor contact. Verify thermistor wiring resistance; replace module sensor if loose."
-            trajectory = "Falsified thermal telemetry risks thermal runaway blindspot or false emergency contactor trip."
+            action = (
+                "Check cell surface NTC thermistor contact. "
+                "Verify thermistor wiring resistance; replace module sensor if loose."
+            )
+            trajectory = (
+                "Falsified thermal telemetry risks thermal runaway blindspot "
+                "or false emergency contactor trip."
+            )
         elif orig_pred == FaultOrigin.SENSOR_CURRENT:
             mech = (
-                f"Charge conservation violated: integrated Coulomb flux ΔQ={coulomb_ah:+.3f} Ah conflicts with terminal voltage OCV slope. "
+                f"Charge conservation violated: integrated Coulomb flux ΔQ={coulomb_ah:+.3f} Ah "
+                f"conflicts with terminal voltage OCV slope. "
                 f"Charge balance error={feat_s.get('charge_balance_error', 0.0):.4f}."
             )
             two_agree = float(feat_s.get("charge_balance_error", 0.0)) > thresh_charge
-            action = "Recalibrate pack main Hall-effect current sensor. Inspect shunt amplifier resistor for thermal drift."
+            action = (
+                "Recalibrate pack main Hall-effect current sensor. "
+                "Inspect shunt amplifier resistor for thermal drift."
+            )
             trajectory = "Ampere-hour integration error will induce severe SOC drift (+12% over 5 drive cycles)."
         elif orig_pred == FaultOrigin.CAN_BUS_COMM:
             mech = (
                 f"CAN bus signal freeze or packet dropout detected: static voltage/current telemetry while driving, or "
-                f"correlated multi-channel manipulation. CUSUM persistent alarm={feat_s.get('cusum_statistic', 0.0):.1f}."
+                f"correlated multi-channel manipulation. "
+                f"CUSUM persistent alarm={feat_s.get('cusum_statistic', 0.0):.1f}."
             )
             # Physical evidence of a bus fault: frozen voltage samples while current flows,
             # or a broken invariant / persistent drift from correlated multi-channel injection.
@@ -253,16 +272,26 @@ class M5DiagnosticClassifier:
                 or oracle_norm > thresh_oracle
                 or float(feat_s.get("cusum_statistic", 0.0)) > thresh_cusum
             )
-            action = "Audit CAN bus gateway traffic for rogue frame injection. Check terminating resistors for bus reflections."
+            action = (
+                "Audit CAN bus gateway traffic for rogue frame injection. "
+                "Check terminating resistors for bus reflections."
+            )
             trajectory = "Adversarial cyber-intrusion or telematics bridge lockup; vehicle control bus compromised."
         else:
             mech = (
-                f"Internal cell impedance degradation: apparent resistance R_app={r_app*1000:.1f} mΩ elevated above fresh baseline "
+                f"Internal cell impedance degradation: apparent resistance R_app={r_app*1000:.1f} mΩ "
+                f"elevated above fresh baseline "
                 f"without sensor invariant violation."
             )
             two_agree = oracle_norm <= (thresh_oracle * 2.0)
-            action = "Schedule cell module replacement. Derate fast-charging maximum C-rate to 0.7C to prevent lithium plating."
-            trajectory = "Internal ohmic resistance acceleration; projected end of life within 250 equivalent full cycles."
+            action = (
+                "Schedule cell module replacement. "
+                "Derate fast-charging maximum C-rate to 0.7C to prevent lithium plating."
+            )
+            trajectory = (
+                "Internal ohmic resistance acceleration; "
+                "projected end of life within 250 equivalent full cycles."
+            )
 
         return DiagnosticReport(
             fault_family=fam_pred,

@@ -12,8 +12,8 @@ only; test cells are scored once.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -166,8 +166,9 @@ def drop_constant(X_train: np.ndarray, *others: np.ndarray) -> List[np.ndarray]:
     return [X_train[:, keep]] + [o[:, keep] for o in others]
 
 
-__all__ = ["SCALAR_FEATURES", "reference_capacity", "label_cycles", "discharge_depth_index", "ica_features", "CurveBand", "choose_band",
-           "curve_features", "regression_metrics", "bootstrap_ci", "make_models", "drop_constant", "curve_tensor", "train_cnn"]
+__all__ = ["SCALAR_FEATURES", "reference_capacity", "label_cycles", "discharge_depth_index", "ica_features",
+           "CurveBand", "choose_band", "curve_features", "regression_metrics", "bootstrap_ci", "make_models",
+           "drop_constant", "curve_tensor", "train_cnn"]
 
 
 def curve_tensor(b: Bundle, frame: pd.DataFrame, band: CurveBand, length: int = 32) -> np.ndarray:

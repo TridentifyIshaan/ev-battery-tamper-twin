@@ -26,7 +26,8 @@ def fake_extract(monkeypatch):
 
 
 def _splits(n_train=9, n_val=3, n_test=3):
-    mk = lambda lo, hi: [CellRef("Fake", f"c{i}") for i in range(lo, hi)]
+    def mk(lo, hi):
+        return [CellRef("Fake", f"c{i}") for i in range(lo, hi)]
     return SimpleNamespace(train=mk(0, n_train), val=mk(n_train, n_train + n_val),
                            test=mk(n_train + n_val, n_train + n_val + n_test))
 

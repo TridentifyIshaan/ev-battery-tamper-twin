@@ -102,7 +102,8 @@ def main():
         "# Model M2 ONNX Export (FP32 / INT8)", "",
         f"Host: {host}. Batch 1, window 512 x 4. INT8 = ONNX Runtime static QDQ, per-channel weights, "
         f"MinMax calibration on 60 clean windows; evaluation on {len(x_eval)} held-out windows.", "",
-        "| Model | Weights | FP32 MB | INT8 MB | ONNX vs PyTorch max abs (%SOH) | INT8 vs FP32 MAE (%SOH) | INT8 vs FP32 max (%SOH) | FP32 MAE vs truth | INT8 MAE vs truth | FP32 p50 ms | INT8 p50 ms | INT8 p95 ms |",
+        "| Model | Weights | FP32 MB | INT8 MB | ONNX vs PyTorch max abs (%SOH) | INT8 vs FP32 MAE (%SOH) "
+        "| INT8 vs FP32 max (%SOH) | FP32 MAE vs truth | INT8 MAE vs truth | FP32 p50 ms | INT8 p50 ms | INT8 p95 ms |",
         "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for r, s in reports:

@@ -8,6 +8,7 @@ Na-ion stores capacity as strings and time as hh:mm:ss.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 import pandas as pd
 import pyarrow.parquet as pq
@@ -67,7 +68,8 @@ def _to_canonical(df: pd.DataFrame, spec: DatasetSpec, columns: Sequence[str] | 
 # --------------------------------------------------------------------------
 
 
-def generic(src: DataSource, spec: DatasetSpec, paths: tuple[str, ...], columns: Sequence[str] | None = None) -> pd.DataFrame:
+def generic(src: DataSource, spec: DatasetSpec, paths: tuple[str, ...],
+            columns: Sequence[str] | None = None) -> pd.DataFrame:
     source_cols = None
     if columns is not None and spec.columns:
         source_cols = [spec.columns[c] for c in columns if c in spec.columns]

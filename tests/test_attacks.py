@@ -27,7 +27,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from battery_loader import (  # noqa: E402
-    CANONICAL_COLUMNS, DataSource, TrustTier, list_cells, load_cell,
+    CANONICAL_COLUMNS, DataSource, TrustTier,
 )
 from battery_loader.attacks import (  # noqa: E402
     ATTACKABLE_CHANNELS, AttackFamily, AttackSpec, CellStats, Verdict, Window,

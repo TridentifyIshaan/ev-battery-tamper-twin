@@ -6,7 +6,6 @@ import pytest
 from battery_loader.diagnosis_m5 import (
     DiagnosticReport, FaultOrigin, M5DiagnosticClassifier,
 )
-from battery_loader.physics_m1 import M1Model
 
 
 @pytest.fixture
@@ -93,7 +92,6 @@ def test_m5_rule_based_diagnosis_thermal_spoof(clean_synthetic_window):
 def test_m5_train_and_predict(clean_synthetic_window):
     m5 = M5DiagnosticClassifier(random_state=42)
     n_samples = 40
-    rng = np.random.default_rng(42)
 
     X_list = []
     y_fam = []

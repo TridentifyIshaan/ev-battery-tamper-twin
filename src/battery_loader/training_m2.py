@@ -12,7 +12,7 @@ import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
 import psutil
@@ -20,7 +20,6 @@ import psutil
 try:
     import torch
     import torch.nn as nn
-    from torch.utils.data import DataLoader
     TORCH_AVAILABLE = True
 except ImportError:
     TORCH_AVAILABLE = False
@@ -275,7 +274,6 @@ def evaluate_sequence_model(
     all_sigma: list[float] = []
 
     rss_before = get_current_rss_mb()
-    t_start = time.perf_counter()
 
     with torch.no_grad():
         for batch in test_loader:
@@ -294,7 +292,6 @@ def evaluate_sequence_model(
             all_y_pred.extend(soh_pred.cpu().numpy().tolist())
             all_sigma.extend(sigma.cpu().numpy().tolist())
 
-    total_time = time.perf_counter() - t_start
     rss_after = get_current_rss_mb()
 
     y_true_arr = np.array(all_y_true, dtype=np.float64)

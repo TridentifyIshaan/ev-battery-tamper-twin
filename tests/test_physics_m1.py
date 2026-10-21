@@ -118,7 +118,6 @@ def _lfp_window(scale_current=1.0, v_bias=0.0, soh=85.0, t0=24.0, n=512, seed=0)
 
 
 def _lfp_model():
-    from battery_loader.physics_m1 import ThermalParams
     return M1Model(ecm=ECMParams(chemistry="LFP", r0=0.018),
                    thermal=ThermalParams(mc=52.0, hA=0.16, t_ambient=25.0))
 

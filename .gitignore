@@ -1,5 +1,5 @@
 # Dataset corpus - ~41 GB each, kept out of version control.
-# Documented in DATASETS.md; obtain from the original sources listed there.
+# Documented in README.md Section 5; obtain from the original sources listed there.
 Datasets/
 Datasets.zip
 *.zip
@@ -13,6 +13,9 @@ Ref Docs/*
 *.mat
 *.h5
 *.hdf5
+
+# Coverage data (coverage run)
+.coverage
 
 # macOS
 .DS_Store

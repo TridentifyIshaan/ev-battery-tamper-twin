@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 
 import pandas as pd
 
 from .adapters import ADAPTERS
-from .registry import DATASETS, DatasetSpec, spec
+from .registry import DATASETS, spec
 from .schema import CANONICAL_COLUMNS, CellRef, TrustTier
 from .sources import DataSource
 

@@ -1,8 +1,7 @@
 # EV-Battery-Framework: Secure & Explainable Predictive Intelligence for Electric Vehicles
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 164 Passed](https://img.shields.io/badge/tests-164%20passed-brightgreen.svg)]()
+[![Tests: 182 Passed](https://img.shields.io/badge/tests-182%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
 
 > **A Unified Framework Combining Physics-Chemistry Trust Anchors, State-Space Sequence AI, and Adversarial Resilience for Mission-Critical Battery Management Systems (BMS).**
@@ -135,13 +134,16 @@ For long gaps the twin beats interpolation on 97–100 % of gaps (about 5× lowe
 
 ## 1. Repository Structure & Sequential File Execution Guide
 
-The codebase is organized as an end-to-end cyber-physical battery intelligence pipeline. Data flows sequentially from raw multi-lab ingestion through cryptographic quarantine gating, physical anchor calibration, adversarial simulation, state-space sequence modeling, explainability, and automated verification.
+The codebase is organized as an end-to-end cyber-physical battery intelligence pipeline. Data flows sequentially from raw multi-lab ingestion through trust-tier quarantine gating (enforced in code), physical anchor calibration, adversarial simulation, state-space sequence modeling, explainability, and automated verification.
 
 ### Repository Tree Organization
 
 ```text
 EV-Battery-Framework/
 ├── requirements.txt                         # Step 0: Python dependencies & runtime environment
+├── requirements-lock.txt                    # Exact versions used for the reported local runs
+├── ruff.toml                                # Lint settings
+├── .github/workflows/checks.yml             # CI: lint + tests + coverage on every push
 ├── tools/                                   # Step 0: Data preparation tooling & notebook builders
 │   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
 │   ├── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
@@ -186,7 +188,7 @@ EV-Battery-Framework/
 │   ├── 15_m4_m5_real_diagnosis.ipynb        # Real data: M4/M5 explanation & diagnosis
 │   ├── 16_m6_real_repair.ipynb              # Real data: M6 voltage reconstruction
 │   └── redundant/                           # Superseded: 04 local, 06-11 synthetic study
-├── tests/                                   # Step 10: Automated Verification (164 passing tests)
+├── tests/                                   # Step 10: Automated Verification (182 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
 │   ├── test_attacks.py                      # 11 attack families & Tier T quarantine assertions
@@ -199,6 +201,7 @@ EV-Battery-Framework/
 │   ├── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
 │   ├── test_pack_m1.py                      # P1 pack string-sum / shared-current isolation tests
 │   ├── test_bundle.py                       # Real-data bundle: time reconstruction, Q(V) curves, segmentation
+│   ├── test_real_pipeline.py                # Real-data twin (M1), detection (M3) and SOH-from-curves (M2)
 │   ├── test_improvements.py                 # Regression tests for the evaluation-hygiene fixes
 │   ├── test_soh_labels.py                   # Per-window SOH labels across all four dataset formats
 │   ├── test_window_cache.py                 # Parallel extraction, skipped-cell reporting, cache reuse
@@ -299,6 +302,7 @@ To reproduce, extend, or run the framework, modules must be executed in the foll
 50. **`notebooks/15_m4_m5_real_diagnosis.ipynb`**: M4/M5 — tampered-vs-clean and attack-family/subsystem classifiers with cell-grouped CV, and a depth-3 decision tree as the physical second view.
 51. **`notebooks/16_m6_real_repair.ipynb`**: M6 — voltage reconstruction over 1–30 min gaps (interpolation, hold-last, causal and bridged twin).
 52. **`tests/test_bundle.py`**: bundle export, time reconstruction, Q(V) curves and cycle segmentation on stand-in cells.
+53. **`tests/test_real_pipeline.py`**: the per-cell twin, attack injection and detection scores, multi-cycle CUSUM, full-discharge labels, partial-window features, ICA and CNN baselines, on stand-in cells.
 
 ---
 
@@ -356,7 +360,7 @@ This framework introduces an asymmetric, dual-judge verification architecture:
 
 > The eight stages are unchanged; Stages 3–8 are realised on real data by Notebooks 12–16 (Section 0.1).
 
-The framework is organized as a sequential 8-stage pipeline where data transitions through strict physical, cryptographic, and algorithmic gates:
+The framework is organized as a sequential 8-stage pipeline where data transitions through strict physical, programmatic (trust-tier), and algorithmic gates:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -376,7 +380,7 @@ The framework is organized as a sequential 8-stage pipeline where data transitio
 ```
 
 1. **Stage 1: Unified Ingestion (`battery_loader`)**: Standardizes 17 disparate battery datasets from global research institutions into unified, high-performance Parquet schemas with canonical SI units.
-2. **Stage 2: Trust-Tier Quarantine**: Cryptographically and programmatically prevents training data poisoning. Ensures calibration datasets are quarantined from adversarial simulations.
+2. **Stage 2: Trust-Tier Quarantine**: Programmatically prevents training data poisoning: every frame carries its trust tier, and the attack simulator refuses Tier T data (`assert_attackable` raises `PermissionError`). Ensures calibration datasets are quarantined from adversarial simulations.
 3. **Stage 3: Model M1 (Physics & Chemistry Anchor)**: Fits 7th-order $OCV(SOC)$ polynomials, dynamic impedance ($R_0, R_1, C_1, R_2, C_2$), thermal mass ($mc, hA$), and Arrhenius activation energy ($E_a$). Implements the 4-check Physical Consistency Oracle.
 4. **Stage 4: Model M2 (Data-Driven Sequence Model)**: Multi-model tournament evaluated under strict anti-leakage splitting (split strictly by physical cell, preserving Farasis pack modules and SDU life phases).
 5. **Stage 5: Model M3 (Fusion Engine)**: Combines M1 and M2. Uses **Residual Fusion** as the primary strategy: M1 predicts the baseline physical trajectory, and M2 is trained strictly on what M1 leaves behind ($r_A = y - \hat{y}_{M1}$). The physics term is never learned from the live attackable stream.
@@ -402,7 +406,7 @@ To understand why this architecture is built this way, consider how the two judg
 
 ### The Non-Negotiable Retraining Rule
 **Model M1 and Model M2 must never be retrained on live, unverified field data.** 
-If an AI model continuously updates its weights from live vehicle streams, an attacker can execute a "slow-boil" attack: injecting micro-biases over months that gradually retrain the model to accept dangerous degradation as normal. Retraining occurs strictly offline, on verified forensic dumps, with human cryptographic sign-off.
+If an AI model continuously updates its weights from live vehicle streams, an attacker can execute a "slow-boil" attack: injecting micro-biases over months that gradually retrain the model to accept dangerous degradation as normal. Retraining occurs strictly offline, on verified forensic dumps, with human sign-off.
 
 > **How the final twin relates to this rule.** The per-cell twin (Section 0.3) is refitted from the cell's own two previous cycles, which are assumed trusted. That is what lets it follow genuine ageing (Tier C false alarms 0–1.4 %), but an attack already present in those cycles would be absorbed into the twin. Anchoring the twin to an earlier verified window, and testing slow poisoning across cycles, is listed in [`future_scope.md`](future_scope.md) (item 4).
 
@@ -436,12 +440,12 @@ The framework unifies **17 experimental dataset views** comprising **44 GB of co
 To eliminate academic cheating and data leakage, datasets are quarantined at the code level:
 
 ```python
-from battery_loader import DataSource, assert_attackable
+from battery_loader import DataSource, assert_attackable, list_cells, load_cell
 
 src = DataSource.auto()
-df = src.load_cell("CALCE_OCV", "Cell_1")
+df = load_cell(src, list_cells(src, "CALCE_OCV")[0])   # frame carries trust_tier "T" in df.attrs
 
-# Enforces cryptographic quarantine:
+# Enforces the trust-tier quarantine:
 assert_attackable(df)  # RAISES PermissionError! Tier T cannot be corrupted.
 ```
 
@@ -1300,6 +1304,9 @@ Model M6 (`src/battery_loader/repair_m6.py`, [`notebooks/redundant/10_m6_physics
 ```text
 EV-Battery-Framework/
 ├── requirements.txt                         # Python dependencies & runtime environment
+├── requirements-lock.txt                    # Exact versions used for the reported local runs
+├── ruff.toml                                # Lint settings
+├── .github/workflows/checks.yml             # CI: lint + tests + coverage on every push
 ├── tools/                                   # Data preparation tooling & notebook builders
 │   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
 │   ├── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
@@ -1342,7 +1349,7 @@ EV-Battery-Framework/
 │   ├── 15_m4_m5_real_diagnosis.ipynb        # M4/M5 diagnosis (real data)
 │   ├── 16_m6_real_repair.ipynb              # M6 repair (real data)
 │   └── redundant/                           # Superseded synthetic study (06-11) and 04 local
-├── tests/                                   # Automated Pytest Suite (164 tests)
+├── tests/                                   # Automated Pytest Suite (182 tests)
 │   ├── test_loader.py                       # Schema and unit validation
 │   ├── test_batteryarchive.py               # Battery Archive adapter & registry tests
 │   ├── test_attacks.py                      # Attack integrity & quarantine tests
@@ -1355,6 +1362,7 @@ EV-Battery-Framework/
 │   ├── test_repair_m6.py                    # Stage 8 M6 physics repair tests (6 tests)
 │   ├── test_pack_m1.py                      # P1 pack invariant tests
 │   ├── test_bundle.py                       # Real-data bundle: time reconstruction, Q(V) curves, segmentation
+│   ├── test_real_pipeline.py                # Real-data twin (M1), detection (M3) and SOH-from-curves (M2)
 │   ├── test_improvements.py                 # Regression tests for the evaluation-hygiene fixes
 │   ├── test_soh_labels.py                   # Per-window SOH label tests
 │   ├── test_window_cache.py                 # Window cache & extraction tests
@@ -1395,10 +1403,13 @@ print(df.columns.tolist())
 # ['time_s', 'voltage_V', 'current_A', 'temperature_C', 'capacity_Ah', 'cycle_index']
 ```
 
-#### 2. Running Test Suite (164 tests; 108 more need the 44 GB corpus)
+#### 2. Running Tests and Code Checks (182 tests; 108 more need the 44 GB corpus)
 ```bash
 PYTHONPATH=src pytest tests/ -v
+ruff check src tests tools scratch                                   # settings in ruff.toml
+PYTHONPATH=src coverage run --source=src/battery_loader -m pytest -q tests && coverage report
 ```
+The same checks run on every push (`.github/workflows/checks.yml`). `requirements-lock.txt` records the exact package versions used for the reported local runs.
 
 #### 3. Twin-Based Attack Detection on the Real-Data Bundle
 ```python

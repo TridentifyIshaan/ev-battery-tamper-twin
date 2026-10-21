@@ -10,12 +10,12 @@ to form the asymmetric Two Independent Judges framework:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
-from .physics_m1 import ConsistencyVector, M1Model, evaluate_m1_consistency
+from .physics_m1 import M1Model
 
 try:
     import torch
@@ -239,7 +239,6 @@ class M3HybridFusion:
         """
         v = raw_window[:, 0]
         i = raw_window[:, 1]
-        dt = raw_window[:, 3]
 
         r0_ref = baseline_r0 if baseline_r0 is not None else self.m1.ecm.r0
 
@@ -342,7 +341,9 @@ class M3HybridFusion:
         # Normalized oracle violation score [0, 1]; with calibrated scales a clean
         # window has a norm of about 1, so 3 marks the top of the score range.
         oracle_ref = 3.0 if self.oracle_scales else 0.3
-        oracle_score = min(1.0, oracle_norm / oracle_ref) if consistency.is_consistent else max(0.6, min(1.0, oracle_norm / oracle_ref))
+        oracle_score = min(1.0, oracle_norm / oracle_ref)
+        if not consistency.is_consistent:
+            oracle_score = max(0.6, oracle_score)
 
         # Composite anomaly score
         anomaly_score = float(self.alpha * disc_score + (1.0 - self.alpha) * oracle_score)
