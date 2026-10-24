@@ -5,7 +5,7 @@ A4, two columns, highlights / graphical abstract / article info front matter).
 
 Figures are the original ones: the diagrams of Draft 1 (diagrams/Paper), the corpus
 diagram (diagrams/Data Structure), the plots saved by Notebooks 13-16 (outputs/*_v2)
-and, for the three plots those notebooks do not draw, Notebook 17
+and, for the three plots those notebooks do not draw, Notebook 18
 (outputs/paper_figures). Every figure is placed at full text width.
 
 Needs Google Chrome (headless print-to-PDF) and `pypdf`. Citations are written as
@@ -281,7 +281,7 @@ A(table(10, "Real-data bundle used in this study (values computed from the bundl
          ["UL-Purdue", "LFP", "C", "15", "4,507", "2.81", "Yes", "[[archive]]"],
          ["Total", "", "", "353", "524,504", "", "", ""]],
         wide=True, cls="num", ours_last=True))
-A(fig("qv", "outputs/paper_figures/qv_curves.png", "Voltage-aligned discharge curves Q(V) of a HUST (LFP) and an XJTU (NMC) test cell at 14 points of their lives, coloured by SoH (Notebook 17). The SoH estimator uses a partial voltage window of such curves and never the end point."))
+A(fig("qv", "outputs/paper_figures/qv_curves.png", "Voltage-aligned discharge curves Q(V) of a HUST (LFP) and an XJTU (NMC) test cell at 14 points of their lives, coloured by SoH (Notebook 18). The SoH estimator uses a partial voltage window of such curves and never the end point."))
 A(sub("4.3", "Data-driven SoH estimation"))
 A("""<p>The SoH label of cycle <i>c</i> is its discharge capacity relative to the cell&rsquo;s reference capacity, the median of complete early cycles 2&ndash;11:</p>""")
 A(eq("SoH<sub><i>c</i></sub> = 100 &middot; <i>Q</i><sub>dis,<i>c</i></sub> / <i>Q</i><sub>ref</sub>.", 1))
@@ -356,7 +356,7 @@ A(table(13, "SoH estimation on held-out test cells (RMSE and MAE in percentage p
          ["Farasis", "NMC", "1D CNN", "6", "4,273", "3.42 (0.83&ndash;7.78)", "3.21 &plusmn; 0.23", "2.49", "0.672", "7.51", "3.42"],
          ["All", "", "", "43", "47,057", "1.60 (1.02&ndash;2.12)", "", "0.97", "0.958", "", ""]],
         wide=True, cls="num", ours_last=True))
-A(fig("sohbars", "outputs/paper_figures/soh_rmse_vs_baselines.png", "Test RMSE of the selected model against the ICA baseline and the 1D CNN on the same partial curves (Notebook 17)."))
+A(fig("sohbars", "outputs/paper_figures/soh_rmse_vs_baselines.png", "Test RMSE of the selected model against the ICA baseline and the 1D CNN on the same partial curves (Notebook 18)."))
 A(fig("soh", "outputs/m2_v2/m2_v2_test_results.png", "SoH on held-out test cells (Notebook 13): estimated against true SoH for all 47,057 test cycles (left) and true (line) against estimated (dots) SoH for one test cell per dataset (right)."))
 A("""<p>Two further experiments bound what the estimator learns (Table 14). A leakage ablation gave the model the full curve down to the cut-off voltage. On HUST and Stanford this changed the validation error little (0.70% to 0.68%, 1.06% to 0.94%), confirming that the partial window carries most of the information. On XJTU and Farasis the end point would help (0.72% to 0.52%, 3.39% to 0.89%), which is precisely why it is excluded: in service a full discharge to cut-off is rare, and a model that relies on it would not be usable. Transfer across laboratories failed: training on one dataset and testing on another of the same chemistry gave 10&ndash;29% RMSE, against 0.7&ndash;3.4% within a dataset. In the HUST-to-Stanford case only 34% of the voltage window is covered on the target, and in every case charge protocol and rate change the curve shape, so a deployed estimator needs data from its own protocol. The within-dataset accuracy is of the same order as feature-based SoH estimators reported on single-laboratory data in Table 6 [[wang2023,li2024]]; the cross-dataset result shows how strongly such figures can depend on the protocol.</p>""")
 A(table(14, "Leakage ablation on validation cells and cross-dataset transfer on test cells (RMSE, %).",
@@ -402,7 +402,7 @@ A(table(15, "Detection AUC on test cells (0.5 = chance; bold: best detector per 
 A(fig("auc", "outputs/m3_v2/m3_v2_auc_vs_magnitude.png", "Detection AUC against attack magnitude on held-out test cells, averaged over HUST and XJTU (Notebook 14): per-cell open-loop twin, EKF &chi;&sup2; with the same twin, ARX predictor, voltage limits and the combined detector (m3). Per-dataset values are given in Table 15."))
 A("""<p>On XJTU the twin is near chance for small attacks: AUC 0.43&ndash;0.51 for voltage biases and drifts up to 50 mV, current gain errors up to 10% and coordinated attacks, and 0.55&ndash;0.78 for current offsets. Only the range check detects biases of 25 mV and more (AUC 0.89&ndash;0.96). These cells hold a long constant-voltage phase at 4.2 V and discharge into a sharp end-of-discharge knee (Figs. {{fig:qv}} and {{fig:residual}}); the linear twin misses that knee by up to 600 mV, and the resulting model error masks small attacks. The XJTU result therefore marks the limit of a linear twin rather than of the residual principle, and a twin with a non-linear open-circuit term near the cut-off voltages is the natural remedy. Clean-cycle false alarms of the combined detector were 1.0% on HUST and 5.4% on XJTU.</p>
 <p>Within a single cycle, at the 1% false-alarm threshold, the combined detector caught 88% of 10% current-gain attacks and 82% of 50 mV biases on HUST, but only 22&ndash;26% of 25 mV biases and 5% gain errors. Because a persistent attack affects every subsequent cycle, accumulating evidence is effective (Fig. {{fig:multi}}, Table 16): over five cycles, detection of these small attacks rose to 76&ndash;86% while false alarms stayed at 1.4%. On XJTU accumulation did not help small attacks (at most 20% over five cycles below 100 mV), consistent with the twin error discussed above.</p>""")
-A(fig("multi", "outputs/paper_figures/multicycle_detection.png", "Share of HUST test runs flagged when evidence is accumulated over <i>N</i> cycles, with the threshold set on clean validation runs of the same length (Notebook 17)."))
+A(fig("multi", "outputs/paper_figures/multicycle_detection.png", "Share of HUST test runs flagged when evidence is accumulated over <i>N</i> cycles, with the threshold set on clean validation runs of the same length (Notebook 18)."))
 A(table(16, "Share of test runs flagged with evidence accumulated over <i>N</i> cycles.",
         ["Attack", "HUST <i>N</i>=1", "<i>N</i>=3", "<i>N</i>=5", "XJTU <i>N</i>=5"],
         [["Clean (false alarms)", "1.0%", "1.8%", "1.4%", "15.0%"],

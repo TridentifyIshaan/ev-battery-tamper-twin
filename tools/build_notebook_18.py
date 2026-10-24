@@ -1,10 +1,10 @@
-"""Generate notebooks/17_paper_figures.ipynb (runs locally on the real-data bundle and saved outputs)."""
+"""Generate notebooks/18_paper_figures.ipynb (runs locally on the real-data bundle and saved outputs)."""
 from pathlib import Path
 import nbformat as nbf
 
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = [
-md("""# Paper figures not produced by Notebooks 13 to 16
+md("""# Paper figures not produced by Notebooks 13 to 17
 
 Three figures used in the research paper that the module notebooks do not draw:
 
@@ -81,5 +81,5 @@ print("✓ figures in", OUT_DIR)"""),
 nb = nbf.v4.new_notebook(cells=cells, metadata={
     "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
     "language_info": {"name": "python"}})
-nbf.write(nb, Path(__file__).resolve().parents[1] / "notebooks" / "17_paper_figures.ipynb")
-print("wrote notebooks/17_paper_figures.ipynb")
+nbf.write(nb, Path(__file__).resolve().parents[1] / "notebooks" / "18_paper_figures.ipynb")
+print("wrote notebooks/18_paper_figures.ipynb")
