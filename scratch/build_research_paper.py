@@ -1,7 +1,7 @@
-"""Build Research Paper Draft 2 in the layout of Review Paper 1 (Elsevier-style,
+"""Build Research Paper Draft 4 in the layout of Review Paper 1 (Elsevier-style,
 A4, two columns, highlights / graphical abstract / article info front matter).
 
-    python3 scratch/build_research_paper.py         # writes "Research Paper Draft 2.pdf"
+    python3 scratch/build_research_paper.py         # writes "Research Paper Draft 4.pdf"
 
 Figures are the original ones: the diagrams of Draft 1 (diagrams/Paper), the corpus
 diagram (diagrams/Data Structure), the plots saved by Notebooks 13-16 (outputs/*_v2)
@@ -21,7 +21,7 @@ import pypdf
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "scratch" / "paper_assets"
-PDF = ROOT / "Research Paper Draft 2.pdf"
+PDF = ROOT / "Research Paper Draft 4.pdf"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 REFS = {
