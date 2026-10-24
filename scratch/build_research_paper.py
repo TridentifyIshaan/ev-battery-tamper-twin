@@ -1,12 +1,13 @@
-"""Build Research Paper Draft 4 in the layout of Review Paper 1 (Elsevier-style,
-A4, two columns, highlights / graphical abstract / article info front matter).
+"""Build Research Paper Draft 4 in IEEE conference format (US Letter, two columns,
+Times, Roman-numbered sections and tables, IEEE-style references).
 
     python3 scratch/build_research_paper.py         # writes "Research Paper Draft 4.pdf"
 
-Figures are the original ones: the diagrams of Draft 1 (diagrams/Paper), the corpus
-diagram (diagrams/Data Structure), the plots saved by Notebooks 13-16 (outputs/*_v2)
-and, for the three plots those notebooks do not draw, Notebook 18
-(outputs/paper_figures). Every figure is placed at full text width.
+Graphs come only from notebooks: those saved by Notebooks 13-16 (outputs/*_v2) and,
+for the three plots those notebooks do not draw, Notebook 18 (outputs/paper_figures).
+Diagrams are the Draft 1 diagrams (diagrams/Paper), the corpus diagram
+(diagrams/Data Structure) and the BMS-evolution diagram drawn below as SVG. Every
+figure is placed at full text width.
 
 Needs Google Chrome (headless print-to-PDF) and `pypdf`. Citations are written as
 [[key]] (or [[a,b,c]]) and numbered in order of first appearance; every number in
@@ -25,112 +26,157 @@ PDF = ROOT / "Research Paper Draft 4.pdf"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 REFS = {
-    "rahmani": "P. Rahmani, S. Chakraborty, I. Mele, T. Katra&scaron;nik, S. Bernhard, S. Pruefling, S. Wilkins, O. Hegazy, Driving the future: a comprehensive review of automotive battery management system technologies, and future trends, J. Power Sources 629 (2025) 235827, https://doi.org/10.1016/j.jpowsour.2024.235827.",
-    "murlidharan": "S. Murlidharan, et al., Battery management system: threat modeling, vulnerability analysis, and cybersecurity strategy, IEEE Access 13 (2025).",
-    "naseri": "F. Naseri, et al., Cyber-physical cloud battery management systems: review of security aspects, Batteries 9 (2023).",
-    "kim": "T. Kim, et al., An overview of cyber-physical security of battery management systems and adoption of blockchain technology, IEEE J. Emerg. Sel. Top. Power Electron. (2020).",
-    "oscarsson": "J. Oscarsson, et al., From balance to breach: cyber threats to battery energy storage systems, Energy Inform. 8 (2025).",
-    "srinath": "S. Srinath, et al., A machine learning approach towards cyber-physical security of battery systems, J. Dyn. Syst. Meas. Control (2024).",
-    "padisala": "S.K. Padisala, et al., Exploring adversarial threat models in cyber&ndash;physical battery systems, IEEE J. Emerg. Sel. Top. Ind. Electron. (2024).",
-    "basic": "F. Basic, et al., Secure data acquisition for battery management systems, in: 26th Euromicro Conference on Digital System Design (DSD), 2023.",
-    "zhang2023": "J. Zhang, et al., Realistic fault detection of Li-ion battery via dynamical deep learning, Nat. Commun. 14 (2023).",
-    "wangxai": "Y. Wang, et al., An explainable artificial intelligence-based feature engineering strategy for lightweight battery health estimation, J. Energy Storage (2026).",
-    "hossen": "M.S. Hossen, et al., Physics-informed and explainable machine learning for state-of-health estimation of second-life lithium-ion batteries under sparse cycling, Batteries (2026).",
-    "livae": "W. Li, et al., Lithium-ion battery anomaly detection with variational autoencoder based on feature representation learning, J. Energy Storage (2026).",
-    "zitouni": "M. Zitouni, et al., Toward early battery anomaly detection: a multimodal dataset and deep learning framework for lithium-ion batteries, Energy AI (2026).",
-    "plett2015": "G.L. Plett, Battery Management Systems, Volume I: Battery Modeling, Artech House, Boston, 2015.",
-    "he2011": "H. He, R. Xiong, J. Fan, Evaluation of lithium-ion battery equivalent circuit models for state of charge estimation by an experimental approach, Energies 4 (2011) 582&ndash;598.",
-    "doyle1993": "M. Doyle, T.F. Fuller, J. Newman, Modeling of galvanostatic charge and discharge of the lithium/polymer/insertion cell, J. Electrochem. Soc. 140 (1993) 1526&ndash;1533.",
-    "plett2004": "G.L. Plett, Extended Kalman filtering for battery management systems of LiPB-based HEV battery packs: Part 3. State and parameter estimation, J. Power Sources 134 (2004) 277&ndash;292.",
-    "xiong2012": "R. Xiong, et al., Evaluation on state of charge estimation of batteries with adaptive extended Kalman filter by experiment approach, IEEE Trans. Veh. Technol. 62 (2013) 108&ndash;117.",
-    "huang2018": "C. Huang, et al., Robustness evaluation of extended and unscented Kalman filter for battery state of charge estimation, IEEE Access 6 (2018) 27617&ndash;27628.",
-    "chen2021": "Z. Chen, et al., State-of-charge estimation of lithium-ion batteries based on improved H infinity filter algorithm and its novel equalization method, J. Clean. Prod. 290 (2021) 125180.",
-    "deng2020": "Z. Deng, et al., Data-driven state of charge estimation for lithium-ion battery packs based on Gaussian process regression, Energy 205 (2020) 118000.",
-    "yang2019": "F. Yang, et al., State-of-charge estimation of lithium-ion batteries via long short-term memory network, IEEE Access 7 (2019) 53792&ndash;53799.",
-    "lipu2022": "M.S.H. Lipu, et al., Real-time state of charge estimation of lithium-ion batteries using optimized random forest regression algorithm, IEEE Trans. Intell. Veh. 8 (2023) 639&ndash;648.",
-    "severson": "K.A. Severson, et al., Data-driven prediction of battery cycle life before capacity degradation, Nat. Energy 4 (2019) 383&ndash;391.",
-    "wang2023": "J. Wang, et al., A novel aging characteristics-based feature engineering for battery state of health estimation, Energy (2023).",
-    "li2024": "X.-J. Li, et al., Accuracy comparison and improvement for state of health estimation of lithium-ion battery based on random partial recharges and feature engineering, J. Energy Chem. (2024).",
-    "dubarry2012": "M. Dubarry, C. Truchot, B.Y. Liaw, Synthesize battery degradation modes via a diagnostic and prognostic model, J. Power Sources 219 (2012) 204&ndash;216.",
-    "lij2023": "J. Li, et al., SOC estimation and fault diagnosis framework of battery based on multi-model fusion modeling, J. Energy Storage 65 (2023) 107296.",
-    "xiong2019": "R. Xiong, et al., A sensor fault diagnosis method for a lithium-ion battery pack in electric vehicles, IEEE Trans. Power Electron. 34 (2019) 9709&ndash;9718.",
-    "xu2022": "Y. Xu, et al., A soft short-circuit diagnosis method for lithium-ion battery packs in electric vehicles, IEEE Trans. Power Electron. 37 (2022) 8572&ndash;8581.",
-    "qiao2024": "D. Qiao, et al., Data-driven fault diagnosis of internal short circuit for series-connected battery packs using partial voltage curves, IEEE Trans. Ind. Inform. 20 (2024) 6751&ndash;6761.",
-    "gan2021": "N. Gan, et al., Data-driven fault diagnosis of lithium-ion battery overdischarge in electric vehicles, IEEE Trans. Power Electron. 37 (2022) 4575&ndash;4588.",
-    "shang2020": "Y. Shang, et al., A multi-fault diagnosis method based on modified sample entropy for lithium-ion battery strings, J. Power Sources 446 (2020) 227275.",
-    "iso26262": "ISO 26262:2018, Road vehicles &ndash; Functional safety, International Organization for Standardization, Geneva, 2018.",
-    "iso21434": "ISO/SAE 21434:2021, Road vehicles &ndash; Cybersecurity engineering, International Organization for Standardization, Geneva, 2021.",
-    "botin": "D.M. Bot&iacute;n-Sanabria, et al., Digital twin technology challenges and applications: a comprehensive review, Remote Sens. 14 (2022) 1335.",
-    "lundberg2017": "S.M. Lundberg, S.-I. Lee, A unified approach to interpreting model predictions, in: Advances in Neural Information Processing Systems 30, 2017.",
-    "page1954": "E.S. Page, Continuous inspection schemes, Biometrika 41 (1954) 100&ndash;115.",
-    "friedman2001": "J.H. Friedman, Greedy function approximation: a gradient boosting machine, Ann. Stat. 29 (2001) 1189&ndash;1232.",
-    "eureg": "Regulation (EU) 2023/1542 of the European Parliament and of the Council concerning batteries and waste batteries, Off. J. Eur. Union, 2023. https://eur-lex.europa.eu/eli/reg/2023/1542/oj.",
-    "batterylife": "R. Tan, et al., BatteryLife: a comprehensive dataset and benchmark for battery life prediction, 2025. https://github.com/Ruifeng-Tan/BatteryLife.",
-    "hustdata": "Y. Yuan, G. Ma, S. Xu, Dataset for: Real-time personalized health status prediction of lithium-ion batteries using deep transfer learning, Mendeley Data, 2022, https://doi.org/10.17632/nsc7hnsg4s.2.",
-    "xjtudata": "F. Wang, Z. Zhai, Z. Zhao, Y. Di, X. Chen, Physics-informed neural network for lithium-ion battery degradation stable modeling and prognosis, Nat. Commun. 15 (2024); data: https://doi.org/10.5281/zenodo.10963339.",
-    "rwth": "D.U. Sauer, Time-series cyclic aging data on 48 commercial NMC/graphite Sanyo/Panasonic UR18650E cylindrical cells, RWTH Publications, 2021, https://doi.org/10.18154/RWTH-2021-04545.",
-    "archive": "Battery Archive, https://www.batteryarchive.org.",
-    "calce": "M. Pecht, CALCE battery research data, University of Maryland, https://calce.umd.edu/data.",
-    "oxford": "C. Birkl, D. Howey, Oxford battery degradation dataset 1, University of Oxford, 2017, https://doi.org/10.5287/bodleian:KO2kdmYGg.",
-    "nasa": "B. Saha, K. Goebel, Battery data set, NASA Ames Prognostics Data Repository, 2007.",
-    "isu": "A. Thelen, T. Li, J. Liu, C. Tischer, C. Hu, ISU-ILCC battery aging dataset, Iowa State University DataShare, 2023, https://doi.org/10.25380/IASTATE.22582234.V2.",
+    "rahmani": "P. Rahmani, S. Chakraborty, I. Mele, T. Katra&scaron;nik, S. Bernhard, S. Pruefling, S. Wilkins, and O. Hegazy, &ldquo;Driving the future: A comprehensive review of automotive battery management system technologies, and future trends,&rdquo; <i>J. Power Sources</i>, vol. 629, Art. no. 235827, 2025, doi: 10.1016/j.jpowsour.2024.235827.",
+    "murlidharan": "S. Murlidharan <i>et al.</i>, &ldquo;Battery management system: Threat modeling, vulnerability analysis, and cybersecurity strategy,&rdquo; <i>IEEE Access</i>, vol. 13, 2025.",
+    "naseri": "F. Naseri <i>et al.</i>, &ldquo;Cyber-physical cloud battery management systems: Review of security aspects,&rdquo; <i>Batteries</i>, vol. 9, 2023.",
+    "kim": "T. Kim <i>et al.</i>, &ldquo;An overview of cyber-physical security of battery management systems and adoption of blockchain technology,&rdquo; <i>IEEE J. Emerg. Sel. Topics Power Electron.</i>, 2020.",
+    "oscarsson": "J. Oscarsson <i>et al.</i>, &ldquo;From balance to breach: Cyber threats to battery energy storage systems,&rdquo; <i>Energy Inform.</i>, vol. 8, 2025.",
+    "srinath": "S. Srinath <i>et al.</i>, &ldquo;A machine learning approach towards cyber-physical security of battery systems,&rdquo; <i>J. Dyn. Syst. Meas. Control</i>, 2024.",
+    "padisala": "S. K. Padisala <i>et al.</i>, &ldquo;Exploring adversarial threat models in cyber&ndash;physical battery systems,&rdquo; <i>IEEE J. Emerg. Sel. Topics Ind. Electron.</i>, 2024.",
+    "basic": "F. Basic <i>et al.</i>, &ldquo;Secure data acquisition for battery management systems,&rdquo; in <i>Proc. 26th Euromicro Conf. Digit. Syst. Des. (DSD)</i>, 2023.",
+    "zhang2023": "J. Zhang <i>et al.</i>, &ldquo;Realistic fault detection of Li-ion battery via dynamical deep learning,&rdquo; <i>Nat. Commun.</i>, vol. 14, 2023.",
+    "wangxai": "Y. Wang <i>et al.</i>, &ldquo;An explainable artificial intelligence-based feature engineering strategy for lightweight battery health estimation,&rdquo; <i>J. Energy Storage</i>, 2026.",
+    "hossen": "M. S. Hossen <i>et al.</i>, &ldquo;Physics-informed and explainable machine learning for state-of-health estimation of second-life lithium-ion batteries under sparse cycling,&rdquo; <i>Batteries</i>, 2026.",
+    "livae": "W. Li <i>et al.</i>, &ldquo;Lithium-ion battery anomaly detection with variational autoencoder based on feature representation learning,&rdquo; <i>J. Energy Storage</i>, 2026.",
+    "zitouni": "M. Zitouni <i>et al.</i>, &ldquo;Toward early battery anomaly detection: A multimodal dataset and deep learning framework for lithium-ion batteries,&rdquo; <i>Energy AI</i>, 2026.",
+    "plett2015": "G. L. Plett, <i>Battery Management Systems, Volume I: Battery Modeling</i>. Boston, MA, USA: Artech House, 2015.",
+    "he2011": "H. He, R. Xiong, and J. Fan, &ldquo;Evaluation of lithium-ion battery equivalent circuit models for state of charge estimation by an experimental approach,&rdquo; <i>Energies</i>, vol. 4, no. 4, pp. 582&ndash;598, 2011.",
+    "doyle1993": "M. Doyle, T. F. Fuller, and J. Newman, &ldquo;Modeling of galvanostatic charge and discharge of the lithium/polymer/insertion cell,&rdquo; <i>J. Electrochem. Soc.</i>, vol. 140, no. 6, pp. 1526&ndash;1533, 1993.",
+    "plett2004": "G. L. Plett, &ldquo;Extended Kalman filtering for battery management systems of LiPB-based HEV battery packs: Part 3. State and parameter estimation,&rdquo; <i>J. Power Sources</i>, vol. 134, no. 2, pp. 277&ndash;292, 2004.",
+    "xiong2012": "R. Xiong <i>et al.</i>, &ldquo;Evaluation on state of charge estimation of batteries with adaptive extended Kalman filter by experiment approach,&rdquo; <i>IEEE Trans. Veh. Technol.</i>, vol. 62, no. 1, pp. 108&ndash;117, 2013.",
+    "huang2018": "C. Huang <i>et al.</i>, &ldquo;Robustness evaluation of extended and unscented Kalman filter for battery state of charge estimation,&rdquo; <i>IEEE Access</i>, vol. 6, pp. 27617&ndash;27628, 2018.",
+    "chen2021": "Z. Chen <i>et al.</i>, &ldquo;State-of-charge estimation of lithium-ion batteries based on improved H infinity filter algorithm and its novel equalization method,&rdquo; <i>J. Clean. Prod.</i>, vol. 290, Art. no. 125180, 2021.",
+    "deng2020": "Z. Deng <i>et al.</i>, &ldquo;Data-driven state of charge estimation for lithium-ion battery packs based on Gaussian process regression,&rdquo; <i>Energy</i>, vol. 205, Art. no. 118000, 2020.",
+    "yang2019": "F. Yang <i>et al.</i>, &ldquo;State-of-charge estimation of lithium-ion batteries via long short-term memory network,&rdquo; <i>IEEE Access</i>, vol. 7, pp. 53792&ndash;53799, 2019.",
+    "lipu2022": "M. S. H. Lipu <i>et al.</i>, &ldquo;Real-time state of charge estimation of lithium-ion batteries using optimized random forest regression algorithm,&rdquo; <i>IEEE Trans. Intell. Veh.</i>, vol. 8, no. 1, pp. 639&ndash;648, 2023.",
+    "severson": "K. A. Severson <i>et al.</i>, &ldquo;Data-driven prediction of battery cycle life before capacity degradation,&rdquo; <i>Nat. Energy</i>, vol. 4, pp. 383&ndash;391, 2019.",
+    "wang2023": "J. Wang <i>et al.</i>, &ldquo;A novel aging characteristics-based feature engineering for battery state of health estimation,&rdquo; <i>Energy</i>, 2023.",
+    "li2024": "X.-J. Li <i>et al.</i>, &ldquo;Accuracy comparison and improvement for state of health estimation of lithium-ion battery based on random partial recharges and feature engineering,&rdquo; <i>J. Energy Chem.</i>, 2024.",
+    "dubarry2012": "M. Dubarry, C. Truchot, and B. Y. Liaw, &ldquo;Synthesize battery degradation modes via a diagnostic and prognostic model,&rdquo; <i>J. Power Sources</i>, vol. 219, pp. 204&ndash;216, 2012.",
+    "lij2023": "J. Li <i>et al.</i>, &ldquo;SOC estimation and fault diagnosis framework of battery based on multi-model fusion modeling,&rdquo; <i>J. Energy Storage</i>, vol. 65, Art. no. 107296, 2023.",
+    "xiong2019": "R. Xiong <i>et al.</i>, &ldquo;A sensor fault diagnosis method for a lithium-ion battery pack in electric vehicles,&rdquo; <i>IEEE Trans. Power Electron.</i>, vol. 34, no. 10, pp. 9709&ndash;9718, 2019.",
+    "xu2022": "Y. Xu <i>et al.</i>, &ldquo;A soft short-circuit diagnosis method for lithium-ion battery packs in electric vehicles,&rdquo; <i>IEEE Trans. Power Electron.</i>, vol. 37, no. 7, pp. 8572&ndash;8581, 2022.",
+    "qiao2024": "D. Qiao <i>et al.</i>, &ldquo;Data-driven fault diagnosis of internal short circuit for series-connected battery packs using partial voltage curves,&rdquo; <i>IEEE Trans. Ind. Informat.</i>, vol. 20, no. 4, pp. 6751&ndash;6761, 2024.",
+    "gan2021": "N. Gan <i>et al.</i>, &ldquo;Data-driven fault diagnosis of lithium-ion battery overdischarge in electric vehicles,&rdquo; <i>IEEE Trans. Power Electron.</i>, vol. 37, no. 4, pp. 4575&ndash;4588, 2022.",
+    "shang2020": "Y. Shang <i>et al.</i>, &ldquo;A multi-fault diagnosis method based on modified sample entropy for lithium-ion battery strings,&rdquo; <i>J. Power Sources</i>, vol. 446, Art. no. 227275, 2020.",
+    "iso26262": "<i>Road Vehicles&mdash;Functional Safety</i>, ISO 26262:2018, 2018.",
+    "iso21434": "<i>Road Vehicles&mdash;Cybersecurity Engineering</i>, ISO/SAE 21434:2021, 2021.",
+    "botin": "D. M. Bot&iacute;n-Sanabria <i>et al.</i>, &ldquo;Digital twin technology challenges and applications: A comprehensive review,&rdquo; <i>Remote Sens.</i>, vol. 14, no. 6, Art. no. 1335, 2022.",
+    "lundberg2017": "S. M. Lundberg and S.-I. Lee, &ldquo;A unified approach to interpreting model predictions,&rdquo; in <i>Proc. Adv. Neural Inf. Process. Syst.</i>, vol. 30, 2017.",
+    "page1954": "E. S. Page, &ldquo;Continuous inspection schemes,&rdquo; <i>Biometrika</i>, vol. 41, no. 1/2, pp. 100&ndash;115, 1954.",
+    "friedman2001": "J. H. Friedman, &ldquo;Greedy function approximation: A gradient boosting machine,&rdquo; <i>Ann. Statist.</i>, vol. 29, no. 5, pp. 1189&ndash;1232, 2001.",
+    "eureg": "&ldquo;Regulation (EU) 2023/1542 of the European Parliament and of the Council concerning batteries and waste batteries,&rdquo; <i>Off. J. Eur. Union</i>, 2023. [Online]. Available: https://eur-lex.europa.eu/eli/reg/2023/1542/oj",
+    "batterylife": "R. Tan <i>et al.</i>, &ldquo;BatteryLife: A comprehensive dataset and benchmark for battery life prediction,&rdquo; 2025. [Online]. Available: https://github.com/Ruifeng-Tan/BatteryLife",
+    "hustdata": "Y. Yuan, G. Ma, and S. Xu, &ldquo;Dataset for: Real-time personalized health status prediction of lithium-ion batteries using deep transfer learning,&rdquo; Mendeley Data, 2022, doi: 10.17632/nsc7hnsg4s.2.",
+    "xjtudata": "F. Wang, Z. Zhai, Z. Zhao, Y. Di, and X. Chen, &ldquo;Physics-informed neural network for lithium-ion battery degradation stable modeling and prognosis,&rdquo; <i>Nat. Commun.</i>, vol. 15, 2024. Data: doi: 10.5281/zenodo.10963339.",
+    "rwth": "D. U. Sauer, &ldquo;Time-series cyclic aging data on 48 commercial NMC/graphite Sanyo/Panasonic UR18650E cylindrical cells,&rdquo; RWTH Publications, 2021, doi: 10.18154/RWTH-2021-04545.",
+    "archive": "Battery Archive. [Online]. Available: https://www.batteryarchive.org",
+    "calce": "M. Pecht, &ldquo;CALCE battery research data,&rdquo; Univ. of Maryland. [Online]. Available: https://calce.umd.edu/data",
+    "oxford": "C. Birkl and D. Howey, &ldquo;Oxford battery degradation dataset 1,&rdquo; Univ. of Oxford, 2017, doi: 10.5287/bodleian:KO2kdmYGg.",
+    "nasa": "B. Saha and K. Goebel, &ldquo;Battery data set,&rdquo; NASA Ames Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA, USA, 2007.",
+    "isu": "A. Thelen, T. Li, J. Liu, C. Tischer, and C. Hu, &ldquo;ISU-ILCC battery aging dataset,&rdquo; Iowa State Univ. DataShare, 2023, doi: 10.25380/IASTATE.22582234.V2.",
 }
 
 TITLE = "A Secure and Explainable AI Framework for Intelligent Battery Diagnostics and Predictive Analytics in Electric Vehicles"
 
+ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV",
+         "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII", "XXIV", "XXV"]
+MINOR = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "vs.", "with", "over"}
+
+
+def title_case(text):
+    def word(w, first):
+        parts = w.split("-")
+        return "-".join(p if (p.lower() in MINOR and not (first and i == 0)) or p[:1].isupper() else p[:1].upper() + p[1:]
+                        for i, p in enumerate(parts))
+    return " ".join(word(w, k == 0) for k, w in enumerate(text.split(" ")))
+
+
 FIGS = []
 
 
-def fig(key, path, caption):
-    """Full-width figure from an original image; numbered in order of appearance."""
+def fig(key, src, caption):
+    """Full-width figure (image file or inline SVG); numbered in order of appearance."""
     FIGS.append(key)
-    return (f'<div class="fig wide"><img src="{(ROOT / path).as_uri()}">'
-            f'<div class="figcap"><b>Fig. {{{{fignum:{key}}}}}.</b> {caption}</div></div>')
+    body = src if src.startswith("<svg") else f'<img src="{(ROOT / src).as_uri()}">'
+    return f'<div class="fig wide">{body}<div class="figcap">Fig. {{{{fignum:{key}}}}}. {caption}</div></div>'
 
 
 def table(num, title, head, rows, wide=False, cls="", ours_last=False, split=False):
     h = "".join(f"<th>{c}</th>" for c in head)
-    body = []
-    for k, r in enumerate(rows):
-        tr = ' class="ours"' if (ours_last and k == len(rows) - 1) else ""
-        body.append(f"<tr{tr}>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>")
-    return (f'<div class="tbl{" wide" if wide else ""}{" split" if split else ""}"><div class="cap"><b>Table {num}</b><br>{title}</div>'
+    body = ["<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows]
+    return (f'<div class="tbl{" wide" if wide else ""}{" split" if split else ""}"><div class="cap">TABLE {ROMAN[num]}<br>'
+            f'<span class="ttl">{title.rstrip(".")}</span></div>'
             f'<table class="{cls}"><thead><tr>{h}</tr></thead><tbody>{"".join(body)}</tbody></table></div>')
 
 
 def sec(num, title):
-    return f"<h2>{num}. {title}</h2>"
+    return f"<h2>{ROMAN[num]}. {title_case(title)}</h2>"
 
 
 def sub(num, title):
-    return f"<h3>{num}. {title}</h3>"
+    return f"<h3>{chr(64 + int(num.split('.')[1]))}. {title_case(title)}</h3>"
 
 
 def eq(body, n):
     return f'<div class="eq"><span>{body}</span><span>({n})</span></div>'
 
 
+def ieee_crossrefs(html):
+    """Table 4 -> Table IV, Section 6.8 -> Section VI-H, Section 2 -> Section II."""
+    html = re.sub(r"\bTable (\d+)\b", lambda m: f"Table {ROMAN[int(m.group(1))]}", html)
+    html = re.sub(r"\bSection (\d)\.(\d)\b", lambda m: f"Section {ROMAN[int(m.group(1))]}-{chr(64 + int(m.group(2)))}", html)
+    return re.sub(r"\bSection (\d)\b", lambda m: f"Section {ROMAN[int(m.group(1))]}", html)
+
+
+SVG_STYLE = 'font-family="Times New Roman, Times, serif"'
+ARROW = ('<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+         '<path d="M0,0 L10,5 L0,10 z" fill="#3a3a3a"/></marker></defs>')
+
+
+def box(x, y, w, h, fill, lines, size=10.5, text_fill="#111"):
+    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="{fill}" stroke="#3a3a3a" stroke-width="1"/>']
+    y0 = y + h / 2 - (len(lines) - 1) * size * 0.62
+    for k, ln in enumerate(lines):
+        wt = ' font-weight="bold"' if k == 0 else ""
+        out.append(f'<text x="{x + w / 2}" y="{y0 + k * size * 1.24 + size * 0.35:.1f}" font-size="{size}" '
+                   f'text-anchor="middle" fill="{text_fill}"{wt}>{ln}</text>')
+    return "".join(out)
+
+
+def svg_evolution():
+    fills = ["#f1f1f1", "#e9eef6", "#dfe8f5", "#d3e1f3", "#1f4e9c"]
+    stages = [["1st generation", "No management", "terminal voltage only"],
+              ["2nd generation", "Simple management", "per-cell V, I, T,", "limits and cut-off"],
+              ["3rd generation", "Advanced BMS", "SoX estimation,", "balancing, diagnosis"],
+              ["Connected BMS", "cloud, digital twin,", "V2X, battery passport"],
+              ["Secure and explainable", "verified telemetry,", "attributed alarms,", "repaired signals"]]
+    p = [f'<svg viewBox="0 0 720 118" xmlns="http://www.w3.org/2000/svg" {SVG_STYLE}>{ARROW}']
+    for k, st in enumerate(stages):
+        x = 6 + k * 143
+        p.append(box(x, 10, 126, 78, fills[k], st, size=10.5, text_fill="#fff" if k == 4 else "#111"))
+        if k < 4:
+            p.append(f'<path d="M{x + 127},49 H{x + 141}" fill="none" stroke="#3a3a3a" stroke-width="1.1" marker-end="url(#ah)"/>')
+    p.append('<path d="M6,98 H570" stroke="#999" stroke-width="0.8"/><path d="M578,98 H704" stroke="#1f4e9c" stroke-width="2"/>')
+    p.append('<text x="288" y="112" font-size="10" text-anchor="middle" fill="#555">BMS generations and requirements described in {{svgcite:rahmani}}</text>')
+    p.append('<text x="641" y="112" font-size="10" text-anchor="middle" fill="#1f4e9c" font-weight="bold">this work</text></svg>')
+    return "".join(p)
+
+
 FRONT = f"""
 <div class="front">
 <h1>{TITLE}</h1>
-<div class="authors">Vaishnavi Dwivedi<sup>a</sup>, Vibha Nehra<sup>a</sup>, Ishaan Rastogi<sup>a</sup></div>
-<div class="affil"><sup>a</sup> Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh, Noida, India</div>
-<div class="frontgrid">
-  <div><div class="fhead">Highlights</div>
-  <ul class="hl">
-  <li>A per-cell open-loop twin checks a data-driven SoH estimator against tampered telemetry.</li>
-  <li>SoH from partial voltage-aligned curves reaches 1.60% RMSE on 43 held-out cells.</li>
-  <li>The twin detects current and coordinated attacks that an EKF on the same model misses.</li>
-  <li>False alarms stay at 0&ndash;1.4% on genuinely aged cells from four laboratories.</li>
-  <li>Attacks are attributed with 97% accuracy; long voltage gaps are rebuilt with 4&ndash;5&times; less error.</li>
-  </ul></div>
-  <div><div class="fhead">Graphical abstract</div><div class="ga"><img src="{(ROOT / "diagrams/Paper/system_architecture.png").as_uri()}"></div></div>
-</div>
-<div class="frontgrid frontgrid2">
-  <div><div class="fhead">Article info</div><div class="kw"><i>Keywords:</i><br>Battery management system<br>State of health<br>False data injection<br>Digital twin<br>Explainable artificial intelligence<br>Change detection<br>Electric vehicles</div></div>
-  <div><div class="fhead">Abstract</div><p class="abs">Battery management systems (BMSs) in electric vehicles infer state of health (SoH) and take protective decisions from voltage, current and temperature measurements that are usually transmitted without sender authentication, yet SoH estimators and fault detectors are normally validated separately, on laboratory data or on simulated faults. This paper proposes a framework that pairs a data-driven SoH estimator with a per-cell equivalent-circuit digital twin. The twin is identified from the cell&rsquo;s own earlier trusted cycles and run open loop from the measured current, so its voltage residual cannot be corrected by the signal under test. The residual drives a change detector, an attack-family and subsystem classifier that is cross-checked against an interpretable rule model, and a physics-based reconstruction of lost or quarantined voltage. The framework is evaluated on 353 cells (524,504 cycles) from public laboratory datasets, with cell-level splits and genuinely aged cells as a negative control. SoH estimated from partial voltage-aligned curves reached a root-mean-square error of 1.60% (R&sup2; = 0.958) on 43 held-out cells, 35&ndash;67% below incremental-capacity analysis. On HUST cells the twin detected 25 mV voltage biases, 5% current gain errors and 5% coordinated voltage&ndash;current attacks with an area under the ROC curve above 0.95, whereas an extended Kalman filter built on the same model stayed near chance (0.52&ndash;0.54) for the current and coordinated attacks; false alarms on aged cells were 0&ndash;1.4%. Accumulating evidence over five cycles raised detection of small persistent attacks from 31&ndash;44% to 76&ndash;86%. Flagged attacks were assigned to the correct family with 97.1% accuracy, and twin-based reconstruction reduced the error over 15&ndash;30 min gaps by a factor of four to five relative to interpolation.</p></div>
+<div class="authors">
+<div><span class="name">Vaishnavi Dwivedi</span><br><i>Dept. of Computer Science and Engineering</i><br><i>Amity School of Engineering and Technology</i><br>Amity University Uttar Pradesh<br>Noida, India</div>
+<div><span class="name">Vibha Nehra</span><br><i>Dept. of Computer Science and Engineering</i><br><i>Amity School of Engineering and Technology</i><br>Amity University Uttar Pradesh<br>Noida, India</div>
+<div><span class="name">Ishaan Rastogi</span><br><i>Dept. of Computer Science and Engineering</i><br><i>Amity School of Engineering and Technology</i><br>Amity University Uttar Pradesh<br>Noida, India</div>
 </div>
 </div>
+"""
+
+ABSTRACT = """
+<p class="abs"><i>Abstract</i>&mdash;Battery management systems (BMSs) in electric vehicles infer state of health (SoH) and take protective decisions from voltage, current and temperature measurements that are usually transmitted without sender authentication, yet SoH estimators and fault detectors are normally validated separately, on laboratory data or on simulated faults. This paper proposes a framework that pairs a data-driven SoH estimator with a per-cell equivalent-circuit digital twin. The twin is identified from the cell&rsquo;s own earlier trusted cycles and run open loop from the measured current, so its voltage residual cannot be corrected by the signal under test. The residual drives a change detector, an attack-family and subsystem classifier that is cross-checked against an interpretable rule model, and a physics-based reconstruction of lost or quarantined voltage. The framework is evaluated on 353 cells (524,504 cycles) from public laboratory datasets, with cell-level splits and genuinely aged cells as a negative control. SoH estimated from partial voltage-aligned curves reached a root-mean-square error of 1.60% (R&sup2; = 0.958) on 43 held-out cells, 35&ndash;67% below incremental-capacity analysis. On HUST cells the twin detected 25 mV voltage biases, 5% current gain errors and 5% coordinated voltage&ndash;current attacks with an area under the ROC curve above 0.95, whereas an extended Kalman filter built on the same model stayed near chance (0.52&ndash;0.54) for the current and coordinated attacks; false alarms on aged cells were 0&ndash;1.4%. Accumulating evidence over five cycles raised detection of small persistent attacks from 31&ndash;44% to 76&ndash;86%. Flagged attacks were assigned to the correct family with 97.1% accuracy, and twin-based reconstruction reduced the error over 15&ndash;30 min gaps by a factor of four to five relative to interpolation.</p>
+<p class="abs"><i>Index Terms</i>&mdash;battery management system, state of health, false data injection, digital twin, explainable artificial intelligence, change detection, electric vehicles</p>
 """
 
 BODY = []
@@ -138,7 +184,8 @@ A = BODY.append
 
 # 1. Introduction
 A(sec(1, "Introduction"))
-A("""<p>Lithium-ion batteries have become the dominant energy store of electric vehicles (EVs), and the battery management system (BMS) that supervises them is the component that keeps each cell inside its safe operating window. Rahmani <i>et al.</i> trace the BMS through three generations, from systems that only watched the terminal voltage, through simple management of per-cell voltage, current and temperature, to advanced systems with state-of-X (SoX) estimation, balancing and fault diagnosis, and they describe the next step as a connected BMS that exchanges data with cloud services and digital twins and reports to the battery passport [[rahmani]].</p>""")
+A("""<p>Lithium-ion batteries have become the dominant energy store of electric vehicles (EVs), and the battery management system (BMS) that supervises them is the component that keeps each cell inside its safe operating window. Rahmani <i>et al.</i> trace the BMS through three generations, from systems that only watched the terminal voltage, through simple management of per-cell voltage, current and temperature, to advanced systems with state-of-X (SoX) estimation, balancing and fault diagnosis, and they describe the next step as a connected BMS that exchanges data with cloud services and digital twins and reports to the battery passport [[rahmani]]. Fig. {{fig:evolution}} summarises this progression and the step that the present paper addresses.</p>""")
+A(fig("evolution", svg_evolution(), "Evolution of the BMS. The first four stages follow the generations and future-proof requirements described by Rahmani <i>et al.</i> [[rahmani]]; the last stage, in which the telemetry behind every estimate is verified, attributed and repaired, is the subject of this paper."))
 A("""<p>Every BMS function rests on a small set of measured signals: cell voltage, pack current and temperature. State of health (SoH), the ratio of present to initial capacity, cannot be read from a sensor and must be inferred from these signals, and protective actions such as power limiting or contactor opening are decided from the same measurements. As the BMS becomes connected, these measurements become an attack surface. Threat-modelling studies of wired and wireless BMSs [[murlidharan]], security reviews of cloud BMSs [[naseri,kim]] and simulations of attacks on battery energy storage systems [[oscarsson]] show that the sensing chain, in-vehicle buses such as the Controller Area Network (CAN) and cloud links can all be used to falsify data. A persistent voltage bias, a current gain error, a frozen signal or a coordinated change of voltage and current can distort SoH, conceal degradation from a warranty assessment or delay a protective shutdown. Rahmani <i>et al.</i> list cyber-secured BMS and secure data acquisition among the emerging needs on which little research has been published [[rahmani,basic]].</p>
 <p>Detecting such manipulation is difficult because a genuine change in the battery moves the signals in the same directions as an attack. Sensors drift, converters drop samples, and an ageing cell loses capacity and gains resistance. A detector that treats every deviation as an attack is unusable on a healthy fleet, while one that attributes every deviation to ageing lets attacks through. Model-based observers such as the extended Kalman filter (EKF) are attractive because they already run in most BMSs [[plett2004]], but they correct their state with every new voltage sample, so a slowly growing error is partly absorbed into the estimate rather than exposed by it. Purely data-driven SoH models, in turn, answer confidently for a biased input because they have no knowledge of what a physical cell can do.</p>
 <p>This paper addresses the problem of estimating battery health while detecting, attributing, explaining and repairing tampered telemetry, on real recordings and with genuine ageing as a control. Its contributions are:</p>
@@ -251,10 +298,10 @@ A(sub("3.5", "Research gaps"))
 A("""<p>Table 9 lists the gaps identified in the review and the response of this work to each.</p>""")
 A(table(9, "Research gaps and the response in this work.",
         ["Gap", "Response", "Section"],
-        [["G1. SoH estimation, attack detection and explanation are studied separately, on different data", "One pipeline evaluated on the same held-out cells", "4, 6"],
-         ["G2. Detection relies on simulated faults and seldom measures false alarms on genuine ageing", "Real recordings from four laboratories; Tier C aged cells as a negative control", "4.2, 6.2"],
-         ["G3. Adaptive observers can absorb slow or current-channel manipulation", "Open-loop per-cell twin, compared with an EKF that uses the same model", "4.4, 6.2"],
-         ["G4. Explanations come from the deciding model; repair of quarantined signals is rare", "Independent rule view with an agreement measure; physics-based reconstruction", "4.6, 4.7, 6.3, 6.4"]]))
+        [["G1. SoH estimation, attack detection and explanation are studied separately, on different data", "One pipeline evaluated on the same held-out cells", "IV, VI"],
+         ["G2. Detection relies on simulated faults and seldom measures false alarms on genuine ageing", "Real recordings from four laboratories; Tier C aged cells as a negative control", "IV-B, VI-B"],
+         ["G3. Adaptive observers can absorb slow or current-channel manipulation", "Open-loop per-cell twin, compared with an EKF that uses the same model", "IV-D, VI-B"],
+         ["G4. Explanations come from the deciding model; repair of quarantined signals is rare", "Independent rule view with an agreement measure; physics-based reconstruction", "IV-F, IV-G, VI-C, VI-D"]]))
 
 # 4. Methodology
 A(sec(4, "Proposed framework"))
@@ -497,70 +544,50 @@ A("""<p>This paper proposed and evaluated a framework that estimates battery sta
 <p>The results also show where further work is needed. A twin with a non-linear open-circuit term near the cut-off voltages should close the gap on cells with a sharp end-of-discharge knee; domain adaptation or few-shot fine-tuning on a handful of target cells is needed before the SoH estimator can move between protocols; and adaptive attackers, slow poisoning of the twin history, temperature-sensor attacks and pack-level recordings remain to be tested. Extending the outputs to the resistance, power and lifetime parameters of the battery passport, and evaluating the framework on live vehicle-bus data, would bring it closer to the connected, secure BMS that Rahmani <i>et al.</i> anticipate [[rahmani]].</p>""")
 
 END = """
-<h2 class="nonum">CRediT authorship contribution statement</h2>
-<p class="noind"><b>Vaishnavi Dwivedi:</b> Conceptualization, Investigation, Software, Validation, Writing &ndash; original draft. <b>Vibha Nehra:</b> Supervision, Writing &ndash; review &amp; editing. <b>Ishaan Rastogi:</b> Conceptualization, Methodology, Software, Data curation, Formal analysis, Visualization, Writing &ndash; original draft.</p>
-<h2 class="nonum">Declaration of competing interest</h2>
-<p class="noind">The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.</p>
-<h2 class="nonum">Acknowledgements</h2>
-<p class="noind">The authors thank the Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh, for its support, and the research groups that published the battery datasets used in this work.</p>
-<h2 class="nonum">Data availability</h2>
-<p class="noind">All battery data used are publicly available from the sources cited. The processed data bundle and the code are available from the authors on reasonable request.</p>
+<h2 class="nonum">Acknowledgment</h2>
+<p>The authors thank the Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh, for its support, and the research groups that published the battery datasets used in this work.</p>
 <h2 class="nonum">References</h2>
 {REFERENCES}
 """
 
 CSS = """
-@page { size: A4; margin: 17mm 15mm 17mm 15mm;
-  @bottom-center { content: counter(page); font: 8pt Charter, Georgia, serif; } }
-html { font-family: Charter, 'Bitstream Charter', Georgia, serif; font-size: 9.2pt; color: #111; }
+@page { size: Letter; margin: 0.75in 0.625in 1in 0.625in; }
+html { font-family: 'Times New Roman', Times, serif; font-size: 10pt; color: #000; }
 body { margin: 0; background: #fff; }
-.cite { color: #2a6ebb; }
-.front { margin-bottom: 8pt; }
-h1 { font-size: 17pt; font-weight: normal; line-height: 1.22; margin: 0 0 9pt; }
-.authors { font-size: 11pt; margin-bottom: 5pt; }
-.authors sup, .affil sup { color: #2a6ebb; font-size: 7pt; }
-.affil { font-size: 7.6pt; font-style: italic; padding-bottom: 8pt; border-bottom: 0.6pt solid #888; }
-.fhead { text-transform: uppercase; letter-spacing: 2.6pt; font-size: 8pt; padding: 10pt 0 4pt; border-bottom: 0.6pt solid #888; margin-bottom: 6pt; }
-.frontgrid { display: grid; grid-template-columns: 30% 1fr; column-gap: 5%; }
-.frontgrid2 { border-top: 0.6pt solid #888; margin-top: 10pt; }
-.hl { padding-left: 1em; margin: 0; font-size: 8.5pt; line-height: 1.34; text-align: justify; }
-.hl li { margin-bottom: 3pt; }
-.ga img { width: 100%; height: auto; }
-.kw { font-size: 8.2pt; line-height: 1.45; }
-p.abs { font-size: 8.7pt; text-indent: 0; line-height: 1.38; margin: 0; text-align: justify; }
-.cols { column-count: 2; column-gap: 6.5mm; text-align: justify; hyphens: auto; }
-p { margin: 0; text-indent: 1.2em; line-height: 1.36; orphans: 2; widows: 2; }
-h2 + p, h3 + p, p.noind { text-indent: 0; }
-h2 { font-size: 9.6pt; font-weight: bold; margin: 13pt 0 6pt; break-after: avoid; }
-h3 { font-size: 9.2pt; font-weight: normal; font-style: italic; margin: 9pt 0 4pt; break-after: avoid; }
-ol { margin: 3pt 0 4pt; padding-left: 1.5em; line-height: 1.36; }
-li { margin-bottom: 2pt; }
+.front { text-align: center; margin-bottom: 16pt; }
+h1 { font-size: 24pt; font-weight: normal; line-height: 1.15; margin: 0 0 14pt; }
+.authors { display: flex; justify-content: space-around; font-size: 9pt; line-height: 1.3; }
+.authors .name { font-size: 11pt; }
+.cols { column-count: 2; column-gap: 0.25in; text-align: justify; hyphens: auto; }
+p { margin: 0; text-indent: 1em; line-height: 1.2; orphans: 2; widows: 2; }
+p.noind { text-indent: 0; }
+p.abs { font-size: 9pt; font-weight: bold; text-indent: 0; line-height: 1.2; margin-bottom: 8pt; }
+h2 { font-size: 10pt; font-weight: normal; font-variant: small-caps; text-align: center; margin: 12pt 0 6pt; break-after: avoid; }
+h3 { font-size: 10pt; font-weight: normal; font-style: italic; margin: 8pt 0 4pt; break-after: avoid; }
+ol { margin: 3pt 0 4pt; padding-left: 1.6em; line-height: 1.2; }
+li { margin-bottom: 1.5pt; }
 .tbl { break-inside: avoid; margin: 9pt 0 10pt; }
-.cap { break-after: avoid; }
 .tbl:not(.split) table { break-inside: avoid; }
 .tbl.split { break-inside: auto; }
-.tbl.split .cap { break-after: avoid; }
+.cap { break-after: avoid; text-align: center; font-size: 8pt; margin-bottom: 4pt; line-height: 1.25; }
+.cap .ttl { font-variant: small-caps; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
 .wide { column-span: all; }
-.cap { font-size: 8pt; margin-bottom: 3pt; line-height: 1.3; text-align: left; }
-table { width: 100%; border-collapse: collapse; font-size: 7.6pt; line-height: 1.3; text-align: left; }
-thead th { font-weight: normal; border-top: 0.8pt solid #111; border-bottom: 0.6pt solid #111; padding: 3pt 4pt; vertical-align: bottom; }
-td { padding: 2.2pt 4pt; vertical-align: top; }
-tbody tr:last-child td { border-bottom: 0.8pt solid #111; }
-table.num td:not(:first-child), table.num th:not(:first-child) { text-align: center; }
-table.compact td { padding: 1.2pt 4pt; }
-tr.ours td { background: #eef3fa; }
-table.sum td { border-bottom: 0.4pt solid #ccc; }
+table { width: 100%; border-collapse: collapse; font-size: 8pt; line-height: 1.2; text-align: left; }
+th, td { border: 0.5pt solid #000; padding: 1.6pt 3.5pt; vertical-align: top; }
+th { font-weight: bold; text-align: center; vertical-align: middle; }
+table.num td:not(:first-child) { text-align: center; }
+table.compact td { padding: 0.8pt 3.5pt; }
 .fig { break-inside: avoid; margin: 9pt 0 11pt; text-align: center; }
 .fig img, .fig svg { width: 100%; height: auto; }
-.figcap { font-size: 8pt; text-align: left; margin-top: 4pt; line-height: 1.3; }
-.eq { display: flex; justify-content: space-between; align-items: center; margin: 5pt 0 5pt 1.2em; font-size: 9pt; break-inside: avoid; }
+.figcap { font-size: 8pt; text-align: justify; margin-top: 4pt; line-height: 1.25; }
+.eq { display: flex; justify-content: space-between; align-items: center; margin: 5pt 0 5pt 1em; break-inside: avoid; }
 .eq span:first-child { white-space: nowrap; }
 h2.nonum { margin-top: 12pt; }
-.refs { font-size: 7.4pt; line-height: 1.32; }
-.refs div { display: flex; margin-bottom: 2pt; text-align: left; }
-.refs b { font-weight: normal; min-width: 2.4em; color: #2a6ebb; }
+.refs { font-size: 8pt; line-height: 1.2; }
+.refs div { display: flex; margin-bottom: 2pt; text-align: justify; }
+.refs b { font-weight: normal; min-width: 2.6em; }
 """
 
 
@@ -600,15 +627,15 @@ def number_citations(html):
 
 
 def main():
-    body = FRONT + '<div class="cols">' + "\n".join(BODY) + END + "</div>"
+    body = FRONT + '<div class="cols">' + ABSTRACT + "\n".join(BODY) + END + "</div>"
+    body = ieee_crossrefs(body)
     body, refs = number_citations(body)
     for n, key in enumerate(FIGS, 1):
         body = body.replace(f"{{{{fig:{key}}}}}", str(n)).replace(f"{{{{fignum:{key}}}}}", str(n))
     assert "{{fig" not in body, "unresolved figure reference"
     body = body.replace("{REFERENCES}", refs)
-    css = CSS
     html = (f"<!doctype html><html><head><meta charset='utf-8'><title>{TITLE}</title>"
-            f"<style>{css}</style></head><body>{body}</body></html>")
+            f"<style>{CSS}</style></head><body>{body}</body></html>")
     ASSETS.mkdir(parents=True, exist_ok=True)
     src = ASSETS / "paper.html"
     src.write_text(html, encoding="utf-8")
