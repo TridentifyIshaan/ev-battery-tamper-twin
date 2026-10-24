@@ -103,6 +103,49 @@ Median RMSE over the gap (mV):
 
 For long gaps the twin beats interpolation on 97–100 % of gaps (about 5× lower error); for short gaps, or gaps without load changes, interpolation is as good or better. The causal twin (no data after the gap, usable live) stays at 35–39 mV for 15–30 min gaps.
 
+### 0.6 Robustness checks and runtime (added 24 October 2026, after the minor-project submission)
+
+[`notebooks/17_robustness_and_runtime.ipynb`](notebooks/17_robustness_and_runtime.ipynb) re-scores every timed Tier V cell with the Notebook 14/15 settings and reproduces the saved fixed-split results exactly (detection AUCs to 1e-16, M4 AUC 0.9220, HUST SOH RMSE 1.2028 %). No model, design choice or number in Sections 0.2–0.5 changes. Intervals are 95 %, from 2,000 resamples of whole cells. Full tables: [`outputs/robustness/robustness_report.md`](outputs/robustness/robustness_report.md).
+
+**Confidence intervals, fixed split (HUST, 13 test cells).** The twin beats the EKF on every attack: the paired interval for the AUC difference is above zero in all 13 cases.
+
+| Attack | Twin AUC | EKF AUC | Twin − EKF |
+| :--- | :---: | :---: | :---: |
+| Voltage bias 15 mV | 0.84 (0.77–0.90) | 0.57 (0.53–0.63) | +0.27 (+0.17 to +0.35) |
+| Voltage bias 25 mV | 0.96 (0.92–0.98) | 0.68 (0.62–0.74) | +0.28 (+0.20 to +0.34) |
+| Current gain 5 % | 0.97 (0.95–0.99) | 0.54 (0.51–0.58) | +0.43 (+0.39 to +0.47) |
+| Current offset 2 % | 0.96 (0.94–0.98) | 0.52 (0.50–0.55) | +0.44 (+0.40 to +0.47) |
+| Coordinated 5 % | 0.96 (0.94–0.98) | 0.52 (0.50–0.54) | +0.44 (+0.41 to +0.46) |
+
+Other intervals: twin false alarms on clean HUST test cycles 1.0 % (0–3.1 %); five-cycle detection of a 25 mV bias 79 % (64–93 %) and of a 5 % gain error 84 % (70–96 %); M4 AUC 0.92 (0.89–0.95), false alarms 2.3 % (0–4.7 %); M5 subsystem on alarms 96.3 % (95.0–97.7 %). On the four XJTU test cells the twin's small-attack AUCs are 0.43–0.64 and several intervals lie *below* 0.5 (5 % coordinated 0.43, 0.33–0.44; 5 % gain 0.44, 0.38–0.45): the linear twin's errors at the XJTU voltage extremes make attacked cycles score lower than clean ones, which is stronger than "near chance".
+
+**Five-fold cross-validation over all cells (3 repeats).** SOH, same pipeline and model as Section 0.2, choices re-made on the training folds:
+
+| Dataset | Cells | CV RMSE (mean ± sd over repeats) | Fixed split |
+| :--- | :---: | :---: | :---: |
+| Stanford | 139 | 1.18 ± 0.10 % | 1.44 % (20 cells) |
+| HUST | 77 | 0.79 ± 0.02 % | 1.20 % (13 cells) |
+| XJTU | 39 | 1.07 ± 0.06 % | 0.71 % (4 cells) |
+| Farasis | 30 | 2.88 ± 0.43 % | 3.42 % (6 cells) |
+
+The four-cell XJTU test set was easier than the dataset as a whole; the other datasets do slightly better under CV because more cells train each model. XJTU's eight `Sim_satellite` cells never discharge fully, so they carry no SOH labels (also in Section 0.2). Detection AUC over all 77 HUST cells agrees with the 13-cell results within a few hundredths, with much tighter intervals (15 mV bias 0.83, 0.82–0.86; 5 % gain 0.96, 0.95–0.97; 5 % coordinated 0.94, 0.93–0.96). With the alarm threshold set on the training folds, the twin flags 52 % of 25 mV biases and 61 % of 5 % gain errors in a single HUST cycle at 1.1 % false alarms.
+
+**Leave one protocol group out.** HUST cells fall into 10 groups and XJTU cells into 5, by name; each group was held out in turn.
+* **HUST generalises to unseen discharge protocols:** SOH RMSE 0.61–0.89 % for every held-out group, and twin AUC 0.90–0.99 for 25 mV biases, 0.93–1.00 for 5 % gain errors and 0.91–0.99 for 5 % coordinated attacks (EKF 0.48–0.75), with 0–3.3 % false alarms.
+* **XJTU does not:** SOH RMSE 3.6–8.4 % on a held-out protocol (against 1.07 % in CV), because its groups differ in both charge (2.4–3.7 A) and discharge (1.3–4 A) rate. The within-dataset XJTU result therefore relies on the test protocol also appearing in training, the same limitation as cross-dataset transfer (`future_scope.md`, item 2).
+
+**Runtime per cycle** (Apple M5 laptop CPU, single process; median, with p95 in brackets; a HUST cycle has about 670 samples and lasts 56 min):
+
+| Stage | HUST | XJTU |
+| :--- | :---: | :---: |
+| M1 twin fit on two history cycles | 2.1 ms (2.7) | 3.1 ms (3.9) |
+| M3 twin score | 4.1 ms (5.2) | 5.2 ms (6.7) |
+| M2 SOH (features + prediction, one cycle) | 18.9 ms (58.4) | 28.0 ms (59.6) |
+| M6 bridged repair, 15-min gap | 4.1 ms (4.9) | 5.2 ms (6.6) |
+| EKF χ² baseline | 20.0 ms (30.1) | 34.3 ms (61.0) |
+
+All stages together take well under 0.1 s per cycle, against cycles that last about an hour. The twin is about five times faster than the EKF baseline. Because each cycle is scored when it ends, an attack that starts 30 % into a cycle is flagged about 39 min later on HUST (75 min on XJTU), or about 4.4 h for five-cycle accumulation over consecutive HUST cycles. These delays are derived from cycle length, not measured on a live stream.
+
 ---
 
 ## Table of Contents
@@ -180,6 +223,7 @@ EV-Battery-Framework/
 │   ├── 14_m3_twin_detection.ipynb           # Real data: M1 per-cell twin + M3 detection
 │   ├── 15_m4_m5_real_diagnosis.ipynb        # Real data: M4/M5 explanation & diagnosis
 │   ├── 16_m6_real_repair.ipynb              # Real data: M6 voltage reconstruction
+│   ├── 17_robustness_and_runtime.ipynb      # Real data: CIs, cross-validation, leave-one-group-out, runtime
 │   └── redundant/                           # Superseded: 04 local, 06-11 synthetic study
 ├── tests/                                   # Step 10: Automated Verification (182 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
@@ -209,6 +253,7 @@ EV-Battery-Framework/
 │   ├── m3_v2/                               # Notebook 14: twin config, detection scores, multi-cycle, figures
 │   ├── m4_m5_v2/                            # Notebook 15: diagnosis report, test predictions, figure
 │   ├── m6_v2/                               # Notebook 16: gap-repair errors, report, figure
+│   ├── robustness/                          # Notebook 17: intervals, CV, leave-one-group-out, runtime
 │   ├── m2_phase2/                           # Notebook 05: deep-model checkpoints & evaluation report
 │   └── m3_advanced_fusion/, m4_explainable_ai/, m5_diagnosis/, m6_repair/, p1_pack_lfp/   # Redundant synthetic study
 ├── Ref Docs/                                # Research Foundation & Academic Defense
@@ -597,6 +642,7 @@ The framework is partitioned into two execution domains to maximize reproducibil
 | **`14_m3_twin_detection.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | tens of minutes |
 | **`15_m4_m5_real_diagnosis.ipynb`** | **Local / Workstation** | `outputs/m3_v2/` from Notebook 14 | minutes |
 | **`16_m6_real_repair.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | minutes |
+| **`17_robustness_and_runtime.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_v2/`, `outputs/m2_v2/` | about 35 min |
 
 ##### Running Local Notebooks:
 After downloading the Notebook 12 output into `outputs/real_bundle/`:
@@ -604,7 +650,8 @@ After downloading the Notebook 12 output into `outputs/real_bundle/`:
 export PYTHONPATH=src
 export MPLCONFIGDIR=/tmp/matplotlib
 pytest tests/
-for nb in 13_m2_soh_from_aligned_curves 14_m3_twin_detection 15_m4_m5_real_diagnosis 16_m6_real_repair; do
+for nb in 13_m2_soh_from_aligned_curves 14_m3_twin_detection 15_m4_m5_real_diagnosis 16_m6_real_repair \
+          17_robustness_and_runtime; do
   jupyter nbconvert --to notebook --execute --output /tmp/$nb.ipynb notebooks/$nb.ipynb
 done
 python3 scratch/build_notebook_guide.py   # rebuilds the PDF guide
@@ -613,6 +660,11 @@ python3 scratch/build_notebook_guide.py   # rebuilds the PDF guide
 ---
 
 ## 14. Project Chronology & Milestone Log
+
+### Week 15 · 24 October 2026: Robustness and Runtime (Notebook 17)
+* Confidence intervals for detection, multi-cycle detection and M4/M5; the twin's AUC exceeds the EKF's on every HUST attack with the paired 95 % interval above zero.
+* Five-fold cross-validation over all Tier V cells and leave-one-protocol-group-out: HUST generalises to unseen protocols, XJTU does not (SOH 3.6–8.4 % on a held-out protocol).
+* Runtime per cycle: all stages under 0.1 s on a laptop CPU; the twin is about five times faster than the EKF baseline. Results in Section 0.6.
 
 ### Week 15 · 22–23 October 2026: Quality Pass
 * Software quality checklist (`Software_Quality_Checklist.pdf`): AI-generated draft, evaluated against measured evidence, then fixed (10 → 20 of 22 items pass).

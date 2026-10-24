@@ -8,7 +8,7 @@ This document lists the open items that can be carried out with the data already
 
 ## 1. Physics twin on XJTU
 
-**Measured gap.** On XJTU test cells the per-cell twin is near chance for small attacks (AUC 0.44–0.64 for voltage biases up to 25 mV and current errors up to 10 %). Only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96). On HUST the same twin reaches AUC 0.84–1.00.
+**Measured gap.** On XJTU test cells the per-cell twin is near or below chance for small attacks (AUC 0.43–0.64; several 95 % intervals lie below 0.5, README Section 0.6). Over all 47 XJTU cells, small-attack AUCs are 0.43–0.73. Only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96). On HUST the same twin reaches AUC 0.84–1.00.
 
 **Why.** XJTU cycles charge to 4.2 V, hold at constant voltage, then discharge to a sharp end-of-discharge collapse. The linear twin (voltage-vs-charge curve plus ohmic and RC terms) misses the collapse and the constant-voltage phase by up to 600 mV, which masks small attacks. Excluding the voltage extremes from the test was tried on validation and raised mean AUC only from 0.58 to 0.61, so it was not adopted.
 
@@ -20,7 +20,7 @@ This document lists the open items that can be carried out with the data already
 
 **Measured gap.** SOH models trained on one dataset and tested on another of the same chemistry give RMSE 10–29 % (Stanford → HUST 10.0 %, HUST → Stanford 14.7 %, XJTU → Farasis 15.6 %, Farasis → XJTU 28.8 %), against 0.7–1.4 % within a dataset.
 
-**Why.** Different laboratories use different charge protocols and rates, which change the shape of the charge/discharge curves the model reads.
+**Why.** Different laboratories use different charge protocols and rates, which change the shape of the charge/discharge curves the model reads. The same happens inside XJTU: holding out one protocol group raises SOH RMSE from 1.07 % (cross-validation) to 3.6–8.4 % (README Section 0.6), whereas HUST protocol groups transfer (0.61–0.89 %).
 
 **How.** First, few-shot fine-tuning: retrain with a small number of labelled cells from the target dataset's training split and report the error against the number of target cells used. Then, as a harder extension, protocol-normalised features (curves at matched C-rate or relaxed-voltage segments) or unsupervised domain adaptation.
 
@@ -61,10 +61,6 @@ This document lists the open items that can be carried out with the data already
 
 **Effort.** 3–5 days, laptop only.
 
-## 7. Test-set size
+## 7. Test-set size (done for SOH and detection, 24 October 2026)
 
-**Measured gap.** XJTU has 4 test cells and Farasis 6, so their confidence intervals are wide (reported in README Section 0).
-
-**How.** No further cells are available, so add repeated cell-level cross-validation over all Tier V cells and report it alongside the fixed test split (not as a replacement for it).
-
-**Effort.** 1 day, laptop only.
+Five-fold cell-grouped cross-validation over all Tier V cells, and leave-one-protocol-group-out for HUST and XJTU, are reported in README Section 0.6 next to the fixed split (`notebooks/17_robustness_and_runtime.ipynb`). M4/M5 still have only the fixed split with cell-bootstrap intervals; a grouped cross-validation over all cells for them is about half a day, laptop only.
