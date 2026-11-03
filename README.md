@@ -6,7 +6,7 @@
 
 > **Detecting, explaining and repairing tampered battery sensor data with per-cell physics twins and data-driven health estimation, measured on real recordings from 353 cells.**
 
-> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–26) holds the final method and every reported result, measured on held-out real cells; Section 0.7 adds the November 2026 revision for the research paper (detection without a known onset, persistent attacks, stronger baselines, trust-aware SOH). The paper itself is a LaTeX source in [`paper/`](paper/README.md), and [`Ref Docs/Faculty_Comments_Work_Plan.md`](Ref%20Docs/Faculty_Comments_Work_Plan.md) lists the faculty comments still open. Sections 1–8 and 13 cover the repository, data, attack simulator, features and how to run everything. Sections 9–12 are short summaries of superseded work (Notebooks 04–11); their full account, the long file-by-file guide and the weekly log up to 15 October are in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md). [`EV_Battery_Framework_Notebook_Guide.pdf`](EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language walkthrough of Notebooks 01–05 and 12–16 (it predates Notebooks 17–26), and [`future_scope.md`](future_scope.md) lists the open items.
+> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–26) holds the final method and every reported result, measured on held-out real cells; Section 0.7 adds the November 2026 revision for the research paper (detection without a known onset, persistent attacks, stronger baselines, trust-aware SOH). The paper itself is a LaTeX source in [`paper/`](paper/README.md), and [`Ref Docs/Faculty_Comments_Work_Plan.md`](Ref%20Docs/Faculty_Comments_Work_Plan.md) lists the faculty comments still open. Sections 1–8 and 13 cover the repository, data, attack simulator, features and how to run everything. Sections 9–12 are short summaries of superseded work (Notebooks 04–11); their full account, the long file-by-file guide and the weekly log up to 15 October are in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md). [`EV_Battery_Framework_Notebook_Guide.pdf`](Needs%20to%20be%20updated/EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language walkthrough of Notebooks 01–05 and 12–16 (it predates Notebooks 17–26 and is in `Needs to be updated/`), and [`future_scope.md`](future_scope.md) lists the open items.
 
 ---
 
@@ -309,7 +309,9 @@ EV-Battery-Framework/
 │   ├── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
 │   ├── Faculty_Comments_Work_Plan.md        # Open faculty comments on Draft 6, with steps
 │   └── Research Paper Drafts/               # Drafts 5 and 6 (PDF)
-├── EV_Battery_Framework_Notebook_Guide.pdf  # Plain-language walkthrough of Notebooks 01–05 and 12–16
+├── Needs to be updated/                     # Documents that predate the November 2026 work
+│   ├── EV_Battery_Framework_Notebook_Guide.pdf  # Plain-language walkthrough of Notebooks 01–05 and 12–16
+│   └── Project Architecture Overview.pdf
 ├── Software_Quality_Checklist.pdf           # Quality checklist, evaluated against measured evidence
 ├── future_scope.md                          # Open items doable with the available data (gap, cause, next step, effort)
 ├── DEVELOPMENT_HISTORY.md                   # Superseded work (Notebooks 04–11), long file guide, weekly log to 15 Oct
