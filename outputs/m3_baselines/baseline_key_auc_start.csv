@@ -1,0 +1,25 @@
+dataset,attack,magnitude,EKF (original),EKF (tuned),SoC check,Twin (proposed),bias EKF (tuned),isolation forest
+HUST,coordinated_pct,5.0,0.52,0.74,0.97,0.68,0.62,0.86
+HUST,coordinated_pct,10.0,0.59,0.92,1.0,0.97,0.96,0.91
+HUST,current_gain_pct,2.0,0.51,0.5,0.74,0.32,0.33,0.63
+HUST,current_gain_pct,5.0,0.55,0.74,0.95,0.7,0.71,0.71
+HUST,current_gain_pct,10.0,0.64,0.93,0.99,0.98,0.96,0.79
+HUST,current_offset_pct,1.0,0.5,0.95,0.92,0.88,0.6,0.64
+HUST,current_offset_pct,2.0,0.52,0.98,0.98,0.98,0.89,0.72
+HUST,voltage_bias_mV,15.0,0.63,0.57,0.97,0.89,0.89,0.7
+HUST,voltage_bias_mV,25.0,0.78,0.63,0.98,0.97,0.96,0.77
+HUST,voltage_bias_mV,50.0,0.92,0.76,1.0,1.0,0.98,0.82
+HUST,voltage_drift_mV,50.0,0.77,0.58,0.99,0.99,0.94,0.88
+HUST,voltage_freeze,1.0,0.98,1.0,1.0,1.0,1.0,1.0
+XJTU,coordinated_pct,5.0,0.5,0.47,0.66,0.58,0.52,0.83
+XJTU,coordinated_pct,10.0,0.49,0.48,0.76,0.69,0.6,0.87
+XJTU,current_gain_pct,2.0,0.5,0.48,0.6,0.53,0.51,0.55
+XJTU,current_gain_pct,5.0,0.5,0.48,0.65,0.59,0.52,0.6
+XJTU,current_gain_pct,10.0,0.5,0.48,0.76,0.7,0.6,0.65
+XJTU,current_offset_pct,1.0,0.51,0.56,0.66,0.64,0.54,0.57
+XJTU,current_offset_pct,2.0,0.53,0.64,0.74,0.76,0.58,0.61
+XJTU,voltage_bias_mV,15.0,0.46,0.51,0.6,0.49,0.56,0.69
+XJTU,voltage_bias_mV,25.0,0.46,0.52,0.63,0.57,0.6,0.7
+XJTU,voltage_bias_mV,50.0,0.45,0.55,0.7,0.74,0.72,0.73
+XJTU,voltage_drift_mV,50.0,0.44,0.49,0.6,0.55,0.61,0.8
+XJTU,voltage_freeze,1.0,0.47,0.78,0.99,1.0,0.9,1.0

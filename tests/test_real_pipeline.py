@@ -269,3 +269,65 @@ def test_cnn_input_and_training(bundle):
     predict, best_rmse = train_cnn(Xtr, tr["soh"].to_numpy(np.float32), Xva, va["soh"].to_numpy(np.float32),
                                    epochs=3, device="cpu")
     assert predict(Xva).shape == (len(va),) and np.isfinite(best_rmse)
+
+
+# ---------------------------------------------------------------- additional baselines (comment 12)
+def test_baselines_share_cases_with_the_twin(bundle, hust_cycles):
+    from battery_loader.baselines import FEATURES, evaluate_cell_baselines
+    cell, _ = hust_cycles
+    kw = dict(attacks={"voltage_bias_mV": (50,), "current_offset_pct": (5,)}, modes=("start", "random"),
+              max_eval_cycles=4)
+    twin = pd.DataFrame(evaluate_cell_blind(bundle.streams, cell, ekf=True, **kw))
+    base = pd.DataFrame(evaluate_cell_baselines(bundle.streams, cell, ekf_grid={"d": (1e-3, 1.0)},
+                                                bias_grid={"d": (1e-3, 1.0)}, **kw))
+    keys = ["cycle", "mode", "attack", "magnitude", "onset_frac"]
+    m = twin.merge(base, on=keys, how="outer", indicator=True)
+    assert (m["_merge"] == "both").all()                               # same cycles, attacks and onsets
+    np.testing.assert_allclose(m["ekf"], m["ekf_d"])                   # default grid point = original EKF
+    assert set(FEATURES) <= set(base.columns)
+    assert np.isfinite(base[["ekf_bias_d", "soc_check"]]).all().all()
+
+
+def test_soc_check_flags_a_current_offset(hust_cycles):
+    from battery_loader.baselines import ChargeLookup, soc_reference
+    _, cyc = hust_cycles
+    ks = sorted(cyc)
+    hist = [cyc[ks[0]][:3], cyc[ks[1]][:3]]
+    sign = fit_twin(hist).dis_sign
+    look, (med, mad) = ChargeLookup(hist, sign), soc_reference(hist, sign)
+    t, v, i, _ = cyc[ks[2]]
+    _, ia = apply_attack(v, i, "current_offset_pct", 5, 0, r0=0.02)
+    clean = np.median(np.abs(look.disagreement(t, v, i) - med)) / mad
+    attacked = np.median(np.abs(look.disagreement(t, v, ia) - med)) / mad
+    assert attacked > clean
+
+
+def test_isolation_forest_scores_by_dataset():
+    from battery_loader.baselines import FEATURES, fit_isolation_forest, isolation_scores
+    rng = np.random.default_rng(0)
+    clean = pd.DataFrame(rng.normal(size=(200, len(FEATURES))), columns=FEATURES).assign(dataset="HUST")
+    models = fit_isolation_forest(clean)
+    odd = clean.iloc[:5].copy()
+    odd[FEATURES] = 8.0
+    s_clean, s_odd = isolation_scores(models, clean), isolation_scores(models, odd)
+    assert s_odd.min() > np.median(s_clean)
+    assert np.isnan(isolation_scores(models, odd.assign(dataset="XJTU"))).all()
+
+
+def test_stream_curves_follow_the_current(hust_cycles):
+    from battery_loader.bundle import V_GRID
+    from battery_loader.soh_curves import CurveBand, features_from_curves, stream_curves
+    _, cyc = hust_cycles
+    ks = sorted(cyc)
+    t, v, i, _ = cyc[ks[2]]
+    sign = fit_twin([cyc[ks[0]][:3], cyc[ks[1]][:3]]).dis_sign
+    grid = V_GRID["LFP"]
+    chg, dis, i_chg, i_dis = stream_curves(t, v, i, sign, grid)
+    assert np.isfinite(chg).sum() > 3 and np.isfinite(dis).sum() > 3 and i_chg > 0 and i_dis > 0
+    chg2, dis2, i_chg2, _ = stream_curves(t, v, 1.1 * i, sign, grid)     # 10 % current gain
+    both = np.isfinite(chg) & np.isfinite(chg2)
+    np.testing.assert_allclose(chg2[both], 1.1 * chg[both], rtol=1e-4, atol=1e-6)
+    assert i_chg2 == pytest.approx(1.1 * i_chg)
+    band = CurveBand(np.isfinite(chg), np.isfinite(dis))
+    X = features_from_curves(chg[None], dis[None], np.array([[25.0, i_chg, i_dis]]), band)
+    assert X.shape == (1, 2 * (band.chg.sum() - 1) + 2 * (band.dis.sum() - 1) + 3)

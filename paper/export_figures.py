@@ -27,7 +27,8 @@ PLOTS = {"qv_curves.png": "outputs/paper_figures/qv_curves.png",
          "residual_example.png": "outputs/m3_v2/m3_v2_residual_example.png",
          "robustness.png": "outputs/robustness/robustness.png",
          "diagnosis.png": "outputs/m4_m5_v2/m4_m5_v2_results.png",
-         "ekf_vs_twin.png": "outputs/m3_theory/ekf_vs_twin.png"}
+         "ekf_vs_twin.png": "outputs/m3_theory/ekf_vs_twin.png",
+         "soh_gate.png": "outputs/m2_gate/soh_gate.png"}
 
 
 def auc_table():
@@ -76,6 +77,30 @@ def onset_table():
     (ROOT / "paper" / "onset_table.tex").write_text("\n".join(lines) + "\n")
 
 
+def baseline_table():
+    """Mean onset-free AUC and clean false alarms of every detector, from outputs/m3_baselines."""
+    auc = list(csv.DictReader(open(ROOT / "outputs/m3_baselines/baseline_mean_auc.csv")))
+    fa = {}
+    for r in csv.DictReader(open(ROOT / "outputs/m3_baselines/baseline_test_detection.csv")):
+        if r["mode"] == "clean":
+            fa[(r["dataset"], r["detector"])] = float(r["rate"])
+    order = ["Twin (proposed)", "SoC check", "EKF (original)", "EKF (tuned)", "bias EKF (tuned)", "isolation forest"]
+    label = {"Twin (proposed)": "Twin (proposed)", "SoC check": "SoC check", "EKF (original)": "EKF, default",
+             "EKF (tuned)": "EKF, tuned", "bias EKF (tuned)": "Bias EKF, tuned", "isolation forest": "Isolation forest"}
+    get = {(r["dataset"], r["detector"]): r for r in auc}
+    lines = ["\\begin{tabular}{lrrrrrrr}", "\\hline",
+             " & \\multicolumn{5}{c}{HUST} & \\multicolumn{2}{c}{XJTU}\\\\",
+             "Detector & 30\\% & Start & Random & Earlier & FA & Start & FA\\\\", "\\hline"]
+    for d in order:
+        h, x = get[("HUST", d)], get[("XJTU", d)]
+        vals = [h["fixed30"], h["start"], h["random"], h["earlier"]]
+        cells = [f"{float(v):.2f}" for v in vals] + [f"{100 * fa[('HUST', d)]:.1f}\\%", f"{float(x['start']):.2f}",
+                                                   f"{100 * fa[('XJTU', d)]:.1f}\\%"]
+        lines.append(" & ".join([label[d]] + cells) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "baseline_table.tex").write_text("\n".join(lines) + "\n")
+
+
 def persistent_table():
     """HUST persistent-attack detection by refit strategy, from outputs/m3_persistent/persistent_summary.csv."""
     names = {"clean": "Clean (false alarms)", "voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift",
@@ -111,6 +136,7 @@ def main():
         shutil.copyfile(ROOT / path, OUT / name)
     auc_table()
     onset_table()
+    baseline_table()
     persistent_table()
     print("figures and auc_table.tex written")
 

@@ -110,14 +110,38 @@ def curve_features(b: Bundle, frame: pd.DataFrame, band: CurveBand) -> np.ndarra
     moved since the window's first voltage (Q(V) - Q(V_start)) and its increments
     (incremental capacity dQ/dV), plus temperature and mean currents."""
     rows = frame["row"].to_numpy()
+    return features_from_curves(b.chg[rows], b.dis[rows], frame[SCALAR_FEATURES].to_numpy(np.float64), band)
+
+
+def features_from_curves(chg: np.ndarray, dis: np.ndarray, scalars: np.ndarray, band: CurveBand) -> np.ndarray:
+    """``curve_features`` for curves given directly: (N, grid) charge and discharge
+    Q(V) arrays and the (N, 3) scalars in ``SCALAR_FEATURES`` order."""
     parts = []
-    for curves, mask in ((b.chg, band.chg), (b.dis, band.dis)):
+    for curves, mask in ((chg, band.chg), (dis, band.dis)):
         if mask.sum() >= 2:
-            q = curves[rows][:, mask].astype(np.float64)
+            q = curves[:, mask].astype(np.float64)
             q = q - q[:, :1]                       # relative to the window start: no absolute capacity
             parts += [q[:, 1:], np.diff(q, axis=1)]
-    parts.append(frame[SCALAR_FEATURES].to_numpy(np.float64))
+    parts.append(np.asarray(scalars, np.float64))
     return np.hstack(parts)
+
+
+def stream_curves(t: np.ndarray, v: np.ndarray, i: np.ndarray, dis_sign: float, grid: np.ndarray,
+                  rest_frac: float = 0.02) -> Tuple[np.ndarray, np.ndarray, float, float]:
+    """Charge and discharge Q(V) of one recorded cycle rebuilt from its samples, with the
+    mean charge and discharge current. Charge moved is the current integrated over time,
+    so a manipulated current or voltage reaches the SOH input the way it would on a BMS.
+    Samples with |I| below ``rest_frac`` of the cycle's peak are treated as rest."""
+    from .bundle import qv_curve
+    ic = -dis_sign * np.asarray(i, np.float64)
+    dt = np.diff(t, prepend=t[0])
+    dt = np.where((dt > 0) & (dt < 3600), dt, 0.0)
+    q = np.cumsum(np.abs(ic) * dt) / 3600.0
+    floor = rest_frac * float(np.max(np.abs(ic))) if len(ic) else 0.0
+    chg, dis = ic > floor, ic < -floor
+    return (qv_curve(v[chg], q[chg], grid, rising=True), qv_curve(v[dis], q[dis], grid, rising=False),
+            float(np.mean(np.abs(ic[chg]))) if chg.any() else np.nan,
+            float(np.mean(np.abs(ic[dis]))) if dis.any() else np.nan)
 
 
 def regression_metrics(y: np.ndarray, p: np.ndarray) -> Dict[str, float]:
@@ -167,7 +191,8 @@ def drop_constant(X_train: np.ndarray, *others: np.ndarray) -> List[np.ndarray]:
 
 
 __all__ = ["SCALAR_FEATURES", "reference_capacity", "label_cycles", "discharge_depth_index", "ica_features",
-           "CurveBand", "choose_band", "curve_features", "regression_metrics", "bootstrap_ci", "make_models",
+           "CurveBand", "choose_band", "curve_features", "features_from_curves", "stream_curves",
+           "regression_metrics", "bootstrap_ci", "make_models",
            "drop_constant", "curve_tensor", "train_cnn"]
 
 
