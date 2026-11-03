@@ -12,7 +12,10 @@ pipeline (Notebooks 13-16) reads locally:
   outside the voltage range the cycle covered). This is M2's aligned input.
 * ``streams.parquet`` - full-resolution samples (time, V, I, T) of selected
   complete cycles per cell: the first few (to identify each cell's own physics
-  model) and some spread across its life (for detection and repair).
+  model) and some spread across its life (for detection and repair). With
+  ``n_runs`` > 0 the selection is instead ``n_runs`` blocks of ``run_len``
+  consecutive complete cycles spread across the cell's life, and a ``run``
+  column numbers the blocks (for persistent-attack and refit experiments).
 * ``manifest.json`` - the cell split (identical to Notebook 05's), settings and a
   per-cell audit (rows, cycles, sampling, current range, reason for any skip).
 """
@@ -41,6 +44,9 @@ V_GRID = {
 DATASET_CHEMISTRY = {
     "Stanford": "LFP", "HUST": "LFP", "XJTU": "NMC", "Farasis": "NMC",
     "SDU": "LFP", "SNL_LFP": "LFP", "UL_Purdue": "LFP", "RWTH": "NMC",
+    # Tier F attack substrate: CALCE INR18650-20R (NMC); NASA random walk 18650 (LCO, 3.2 to 4.2 V,
+    # inside the NMC grid)
+    "CALCE_DYNAMIC": "NMC", "NASA_RANDOM": "NMC",
 }
 
 
@@ -115,6 +121,27 @@ class CellExtract:
     audit: Dict
 
 
+def pick_runs(complete: np.ndarray, n_runs: int, run_len: int) -> List[List[int]]:
+    """``n_runs`` non-overlapping blocks of ``run_len`` consecutive complete cycles,
+    spread evenly over the cell's life. Blocks of strictly consecutive cycle numbers
+    are preferred; if a cell has none, consecutive complete cycles are used."""
+    c = np.asarray(complete, dtype=int)
+    if len(c) == 0:
+        return []
+    if len(c) < run_len:
+        return [c.tolist()]
+    starts = [s for s in range(len(c) - run_len + 1) if c[s + run_len - 1] - c[s] == run_len - 1]
+    if not starts:
+        starts = list(range(len(c) - run_len + 1))
+    chosen: List[int] = []
+    for target in np.linspace(0, len(c) - run_len, n_runs):
+        free = [s for s in starts if all(abs(s - o) >= run_len for o in chosen)]
+        if not free:
+            break
+        chosen.append(min(free, key=lambda s: abs(s - target)))
+    return [c[s:s + run_len].tolist() for s in sorted(chosen)]
+
+
 def _empty(name: str, audit: Dict) -> CellExtract:
     z = np.empty((0, 64), dtype=np.float32)
     return CellExtract(name, pd.DataFrame(), z, z, pd.DataFrame(), audit)
@@ -122,7 +149,7 @@ def _empty(name: str, audit: Dict) -> CellExtract:
 
 def extract_frame(df: pd.DataFrame, name: str, dataset: str, split: str, tier: str = "",
                   n_first: int = 5, n_spread: int = 25, max_rows_per_cycle: int = 1500,
-                  min_charge_frac: Optional[float] = 0.3) -> CellExtract:
+                  min_charge_frac: Optional[float] = 0.3, n_runs: int = 0, run_len: int = 10) -> CellExtract:
     """Per-cycle table, aligned Q(V) curves and selected full-resolution cycles for one cell frame."""
     chem = DATASET_CHEMISTRY.get(dataset, "NMC")
     t, t_source = reconstruct_time(df)
@@ -170,11 +197,19 @@ def extract_frame(df: pd.DataFrame, name: str, dataset: str, split: str, tier: s
     cycles = pd.DataFrame(recs)
 
     complete = np.flatnonzero(seg.valid)
-    pick = list(complete[:n_first])
-    rest = complete[n_first:]
-    if len(rest):
-        spread = np.unique(np.linspace(0, len(rest) - 1, min(n_spread, len(rest))).round().astype(int))
-        pick += list(rest[spread])
+    run_of: Dict[int, int] = {}
+    if n_runs > 0:
+        runs = pick_runs(complete, n_runs, run_len)
+        pick = [k for r in runs for k in r]
+        run_of = {int(k): j for j, r in enumerate(runs) for k in r}
+        audit.update(runs=len(runs), run_len=run_len,
+                     runs_strictly_consecutive=all(r[-1] - r[0] == len(r) - 1 for r in runs))
+    else:
+        pick = list(complete[:n_first])
+        rest = complete[n_first:]
+        if len(rest):
+            spread = np.unique(np.linspace(0, len(rest) - 1, min(n_spread, len(rest))).round().astype(int))
+            pick += list(rest[spread])
     parts = []
     for k in pick:
         rows = by_k[int(k)]
@@ -184,6 +219,7 @@ def extract_frame(df: pd.DataFrame, name: str, dataset: str, split: str, tier: s
             "cell": name, "cycle": np.int32(k), "time_s": t[rows],
             "voltage_V": v[rows].astype(np.float32), "current_A": i[rows].astype(np.float32),
             "temperature_C": temp[rows].astype(np.float32),
+            **({"run": np.int16(run_of[int(k)])} if n_runs > 0 else {}),
         }))
     streams = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
     audit.update(cycles=int(len(cycles)), complete_cycles=int(seg.valid.sum()),
@@ -277,5 +313,5 @@ def load_bundle(path: str | Path) -> Bundle:
                   pd.read_parquet(p / "streams.parquet"), json.loads((p / "manifest.json").read_text()))
 
 
-__all__ = ["V_GRID", "DATASET_CHEMISTRY", "reconstruct_time", "qv_curve", "CellExtract", "extract_frame",
+__all__ = ["V_GRID", "DATASET_CHEMISTRY", "pick_runs", "reconstruct_time", "qv_curve", "CellExtract", "extract_frame",
            "extract_cell", "write_bundle", "export_bundle", "Bundle", "load_bundle"]

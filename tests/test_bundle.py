@@ -1,7 +1,7 @@
 """Real-data bundle export / load round trip on stand-in cells (no corpus needed)."""
 import numpy as np
 
-from battery_loader.bundle import extract_frame, load_bundle, write_bundle
+from battery_loader.bundle import extract_frame, load_bundle, pick_runs, write_bundle
 from battery_loader.standin import FORMATS, standin_corpus
 
 
@@ -65,3 +65,28 @@ def test_pulse_charges_do_not_split_cycles():
     strict, _ = segment_cycles(df, min_charge_frac=0.3)
     assert len(np.unique(loose.cycle_id)) > 6
     assert len(np.unique(strict.cycle_id)) == 6
+
+
+def test_pick_runs_prefers_consecutive_blocks():
+    complete = np.array([0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33])
+    runs = pick_runs(complete, n_runs=3, run_len=4)
+    assert len(runs) == 3
+    assert all(r[-1] - r[0] == 3 for r in runs)                     # strictly consecutive cycle numbers
+    flat = [k for r in runs for k in r]
+    assert len(flat) == len(set(flat))                                # no overlap
+    assert runs[0][0] < 10 and runs[-1][-1] >= 30                     # spread over the life
+    assert pick_runs(np.array([3, 7, 9]), 2, 5) == [[3, 7, 9]]       # short cell: everything
+    assert pick_runs(np.array([], dtype=int), 2, 5) == []
+
+
+def test_runs_export_numbers_consecutive_blocks():
+    frames, _ = standin_corpus(cells_per_dataset=1, n_cycles=30)
+    name = "HUST/standin_00"
+    r = extract_frame(frames[name], name, "HUST", "test", n_runs=2, run_len=5)
+    assert r.audit["runs"] == 2 and r.audit["runs_strictly_consecutive"]
+    per_run = r.streams.groupby("run").cycle.unique()
+    assert len(per_run) == 2
+    for cyc in per_run:
+        assert len(cyc) == 5 and np.all(np.diff(np.sort(cyc)) == 1)
+    plain = extract_frame(frames[name], name, "HUST", "test")
+    assert "run" not in plain.streams.columns                          # default export unchanged
