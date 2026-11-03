@@ -1,0 +1,74 @@
+"""Write the figure files used by paper/main.tex.
+
+    python3 paper/export_figures.py
+
+Diagrams are drawn by the SVG functions in scratch/build_research_paper.py and
+converted to vector PDF with rsvg-convert (brew install librsvg); plots are copied
+from the saved pipeline outputs. Each figure file holds only that figure.
+"""
+import csv
+import importlib.util
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "paper" / "figures"
+
+spec = importlib.util.spec_from_file_location("builder", ROOT / "scratch" / "build_research_paper.py")
+builder = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(builder)
+
+CITES = {"murlidharan,naseri": "[2, 3]"}
+DIAGRAMS = {"threat_model": builder.svg_threat, "framework": builder.svg_framework}
+PLOTS = {"qv_curves.png": "outputs/paper_figures/qv_curves.png",
+         "soh_results.png": "outputs/m2_v2/m2_v2_test_results.png",
+         "residual_example.png": "outputs/m3_v2/m3_v2_residual_example.png",
+         "robustness.png": "outputs/robustness/robustness.png",
+         "diagnosis.png": "outputs/m4_m5_v2/m4_m5_v2_results.png"}
+
+
+def auc_table():
+    """Table of detection AUC, written from outputs/m3_v2/m3_v2_test_detection.csv."""
+    rows = {(r["dataset"], r["attack"], float(r["magnitude"])): r
+            for r in csv.DictReader(open(ROOT / "outputs/m3_v2/m3_v2_test_detection.csv")) if r["twin_auc"]}
+    fams = [("voltage_bias_mV", "V bias (mV)"), ("voltage_drift_mV", "V drift (mV)"),
+            ("current_gain_pct", "I gain (\\%)"), ("current_offset_pct", "I offset (\\%)"),
+            ("coordinated_pct", "Coordinated (\\%)"), ("voltage_freeze", "V freeze")]
+    cols = ("twin_auc", "ekf_auc", "arx_auc", "limits_auc")
+    lines = ["\\begin{tabular}{llrrrrrrrr}", "\\hline",
+             "Attack & Mag. & \\multicolumn{4}{c}{HUST} & \\multicolumn{4}{c}{XJTU}\\\\",
+             " & & Twin & EKF & ARX & Limits & Twin & EKF & ARX & Limits\\\\", "\\hline"]
+    for fam, label in fams:
+        mags = sorted({m for (_, a, m) in rows if a == fam})
+        for m in mags:
+            cells = []
+            for ds in ("HUST", "XJTU"):
+                r = rows[(ds, fam, m)]
+                best = max(float(r[c]) for c in cols)
+                cells += [f"\\textbf{{{float(r[c]):.2f}}}" if float(r[c]) == best else f"{float(r[c]):.2f}"
+                          for c in cols]
+            mag = "-" if fam == "voltage_freeze" else f"{m:g}"
+            lines.append(" & ".join([label if m == mags[0] else "", mag] + cells) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "auc_table.tex").write_text("\n".join(lines) + "\n")
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, draw in DIAGRAMS.items():
+        svg = re.sub(r"\{\{svgcite:([a-z0-9_,]+)\}\}", lambda m: CITES[m.group(1)], draw())
+        svg = svg.replace("<svg ", '<svg width="720pt" ', 1) if 'width="' not in svg.split(">")[0] else svg
+        src = OUT / f"{name}.svg"
+        src.write_text(svg, encoding="utf-8")
+        subprocess.run(["rsvg-convert", "-f", "pdf", "-o", str(OUT / f"{name}.pdf"), str(src)], check=True)
+        src.unlink()
+    for name, path in PLOTS.items():
+        shutil.copyfile(ROOT / path, OUT / name)
+    auc_table()
+    print("figures and auc_table.tex written")
+
+
+if __name__ == "__main__":
+    main()

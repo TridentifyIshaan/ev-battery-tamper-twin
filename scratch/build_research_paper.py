@@ -181,7 +181,7 @@ def svg_threat():
         p.append(box(x, 42, 110, 66, "#eef2f8" if x != 586 else "#f3f3f3", lines, size=9.8))
     for x, _ in nodes[:-1]:
         p.append(arrow(f"M{x + 111},75 H{x + 120}"))
-    attacks = [(177, ["Bias, drift, gain or", "offset at the sensor"]), (409, ["Freeze or replay of bus", "messages; coordinated V&#8211;I"]),
+    attacks = [(177, ["Bias, drift, gain or", "offset at the sensor"]), (409, ["Freeze or replay of bus", "messages; coordinated V-I"]),
                (641, ["Record manipulation,", "data poisoning"])]
     for x, lines in attacks:
         p.append(f'<path d="M{x - 7},4 l9,0 l-4,8 l7,0 l-12,14 l3,-10 l-6,0 z" fill="#b23a3a"/>')
