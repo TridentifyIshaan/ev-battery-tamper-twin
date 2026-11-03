@@ -101,26 +101,26 @@ def baseline_table():
     (ROOT / "paper" / "baseline_table.tex").write_text("\n".join(lines) + "\n")
 
 
-def persistent_table():
-    """HUST persistent-attack detection by refit strategy, from outputs/m3_persistent/persistent_summary.csv."""
+def persistent_table(src="outputs/m3_persistent", out="persistent_table.tex", cusum=("oracle", "naive")):
+    """HUST persistent-attack detection by refit strategy, from <src>/persistent_summary.csv."""
     names = {"clean": "Clean (false alarms)", "voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift",
              "current_gain_pct": "I gain", "current_offset_pct": "I offset", "coordinated_pct": "Coordinated",
              "voltage_freeze": "V freeze"}
     units = {"voltage_bias_mV": " mV", "voltage_drift_mV": " mV", "current_gain_pct": "\\%",
              "current_offset_pct": "\\%", "coordinated_pct": "\\%"}
-    cols = ["oracle any-of-5", "naive any-of-5", "gated any-of-5", "anchor any-of-5", "oracle CUSUM-5",
-            "naive CUSUM-5"]
-    rows = [r for r in csv.DictReader(open(ROOT / "outputs/m3_persistent/persistent_summary.csv"))
+    cols = ["oracle any-of-5", "naive any-of-5", "gated any-of-5", "anchor any-of-5"] + [f"{c} CUSUM-5" for c in cusum]
+    rows = [r for r in csv.DictReader(open(ROOT / src / "persistent_summary.csv"))
             if r["dataset"] == "HUST"]
     lines = ["\\begin{tabular}{lrrrrrr}", "\\hline",
              " & \\multicolumn{4}{c}{Any alarm in 5 cycles} & \\multicolumn{2}{c}{5-cycle CUSUM}\\\\",
-             "Attack & Oracle & Naive & Gated & Anchor & Oracle & Naive\\\\", "\\hline"]
+             "Attack & Oracle & Naive & Gated & Anchor & " + " & ".join(c.capitalize() for c in cusum) + "\\\\",
+             "\\hline"]
     for r in rows:
         a = r["attack"]
         label = names[a] + ("" if a in ("clean", "voltage_freeze") else f" {float(r['magnitude']):g}{units[a]}")
         lines.append(" & ".join([label] + [f"{100 * float(r[c]):.0f}\\%" for c in cols]) + "\\\\")
     lines += ["\\hline", "\\end{tabular}"]
-    (ROOT / "paper" / "persistent_table.tex").write_text("\n".join(lines) + "\n")
+    (ROOT / "paper" / out).write_text("\n".join(lines) + "\n")
 
 
 def main():
@@ -138,6 +138,7 @@ def main():
     onset_table()
     baseline_table()
     persistent_table()
+    persistent_table("outputs/m3_persistent_runs", "persistent_runs_table.tex", cusum=("naive", "gated"))
     print("figures and auc_table.tex written")
 
 
