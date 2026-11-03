@@ -193,7 +193,36 @@ Seventeen public dataset views, from the original repositories or the BatteryLif
 A provenance classifier (M4) decides tampered or clean from the detector scores and the physical signature of the post-onset residual: signed shift in millivolts and in standard deviations, slope, correlation with current and with accumulated charge, change in voltage variability and twin fit error. Its threshold is fixed by cell-grouped cross-validation on training cells at 5\% false alarms. A gradient-boosting classifier (M5) on the same features names the attack family and the subsystem (voltage sensor, current sensor, coordinated attack, or frozen bus signal). As a second view, a depth-3 decision tree is trained only on the residual signature; its rules read physically, for example ``no voltage variability after onset'' for a bus freeze or ``constant shift without slope'' for a voltage-sensor bias, and disagreements between the two views are referred to an operator. Quarantined voltage is rebuilt from the surviving current with the twin rather than with a learned imputer, which would inherit any poisoning of live data.
 
 \section{Mathematical Formulation}
-This section collects every equation of the framework in processing order; Algorithm~\ref{alg:cycle} shows how they are intended to be combined for one evaluated cycle.
+This section collects every equation of the framework in processing order; Algorithm~\ref{alg:cycle} shows how they are intended to be combined for one evaluated cycle, and Table~\ref{tab:nomen} lists the symbols.
+
+\begin{table}[!t]
+\caption{Nomenclature}
+\label{tab:nomen}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{ll}
+\hline
+Symbol & Meaning\\
+\hline
+$V$, $V_{\mathrm{meas}}$, $\hat V$ & Terminal voltage: measured, predicted by the twin (V)\\
+$I$, $I_{f,j}$ & Current (A, positive on charge); current low-pass filtered with time constant $\tau_j$\\
+$k$, $\Delta t_k$ & Sample index; sampling interval (s)\\
+$q$ & Coulomb-counted charge since the start of the cycle (Ah)\\
+$\mathrm{OCV}(q)$ & Fitted voltage-against-charge curve (piecewise linear, 20 knots)\\
+$R_0$, $R_j$, $\tau_j$ & Ohmic resistance; RC-branch resistances; time constants 10, 60, 300 s\\
+$\boldsymbol\theta$, $\lambda$ & Twin parameters; ridge penalty ($10^{-4}$)\\
+$r$, $z$ & Twin residual (mV); residual standardised by median $m$ and MAD\\
+$\bar z_b$, $B$ & Median of residual block $b$ (about 20 samples); number of blocks\\
+$s$, $h$ & Single-cycle score; its alarm threshold (1\% false alarms on clean validation cycles)\\
+$S_b^{\pm}$, $\kappa$ & Two-sided CUSUM statistics; CUSUM slack (0.5)\\
+$u_n$, $C_n$, $h_N$ & Standardised score of stored cycle $n$; multi-cycle CUSUM; its threshold\\
+$Q_{\mathrm{dis},c}$, $Q_{\mathrm{ref}}$ & Discharge capacity of cycle $c$; reference capacity of the cell (Ah)\\
+$\SoH_c$, $\mathbf{x}_c$ & State of health of cycle $c$ (\%); partial-curve input of the SoH estimator\\
+$e_0$, $e_1$, $w_k$ & Twin errors at the edges of a quarantined gap; bridging weight\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
 
 \subsection{SoH Label and Estimator Input (M2)}
 The SoH label of cycle $c$ is its discharge capacity relative to the cell's reference capacity $Q_{\mathrm{ref}}$, the median of complete early cycles 2 to 11:
@@ -204,16 +233,35 @@ Only cycles that reach the deep-discharge voltage are labelled. The input is the
 \begin{equation}
 \mathbf{x}_c = \big[\,Q_c(v_j) - Q_c(v_{\mathrm{lo}})\,\big], \quad v_{\mathrm{lo}} \le v_j \le v_{\mathrm{hi}},
 \end{equation}
-so that the capacity of the cycle, which defines the label, is never an input. The estimate is $\widehat{\SoH}_c = f(\mathbf{x}_c)$, where $f$ is ridge regression, gradient boosting or a one-dimensional convolutional network (1D CNN), selected per dataset on validation cells.
+so that the capacity of the cycle, which defines the label, is never an input. The feature vector holds $\mathbf{x}_c$ for the charge and the discharge window, its increments (the incremental capacity $dQ/dV$ on the grid), and three scalars of the cycle: mean temperature and mean charge and discharge currents. The estimate is $\widehat{\SoH}_c = f(\cdot)$, where $f$ is ridge regression, gradient boosting or a one-dimensional convolutional network (1D CNN), selected per dataset on validation cells (settings in Table~\ref{tab:hyper}).
+
+The voltage grid has 64 points from 2.0 to 3.65 V for LFP and from 2.5 to 4.25 V for NMC cells. For each dataset, the window keeps the grid points covered by at least 90\% of its training cycles and then removes the outer 20\% at each end, so that it never reaches the charge-start or discharge cut-off voltage. This gave 17 discharge points and no charge points for Stanford, 19 charge and 31 discharge points for HUST, 14 and 31 for XJTU, and 25 discharge points for Farasis; under this rule Stanford and Farasis have no charge window.
+
+\begin{table}[!t]
+\caption{Settings of the SoH models, fixed before model selection.}
+\label{tab:hyper}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lp{0.72\columnwidth}}
+\hline
+Model & Settings\\
+\hline
+Ridge & Median imputation, standardisation, ridge penalty chosen by internal cross-validation over 13 values from $10^{-3}$ to $10^{3}$\\
+Gradient boosting & Histogram gradient boosting, 600 iterations, learning rate 0.05, 31 leaves, L2 penalty 1.0, median imputation\\
+1D CNN & Input: relative charge curve, its increments and a mask per window, resampled to 32 points; convolutions 32 (kernel 5), 64 (kernel 5), max pooling, 64 (kernel 3), global average pooling, dense 64, output 1; ReLU; AdamW, learning rate $2\times10^{-3}$, weight decay $10^{-4}$, batch 512, up to 40 epochs, early stopping after 6 epochs without validation improvement\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
 
 \subsection{Per-Cell Open-Loop Twin (M1)}
 The twin is an ECM that is linear in its parameters:
 \begin{align}
-\hat V[k] &= \mathrm{OCV}(q[k]) + R_0(q[k])\, I[k] + \textstyle\sum_{j=1}^{3} R_j\, I_{f,j}[k], \label{eq:twin}\\
+\hat V[k] &= \mathrm{OCV}(q[k]) + R_0\, I[k] + \textstyle\sum_{j=1}^{3} R_j\, I_{f,j}[k], \label{eq:twin}\\
 q[k] &= \textstyle\sum_{i\le k} I[i]\,\Delta t_i, \label{eq:q}\\
 I_{f,j}[k] &= I_{f,j}[k-1] + (\Delta t_k/\tau_j)\big(I[k] - I_{f,j}[k-1]\big), \label{eq:lp}
 \end{align}
-where $q$ is the Coulomb-counted charge since the start of the cycle, $\mathrm{OCV}(q)$ is the cell's own voltage-against-charge curve on a piecewise-linear basis with 20 knots, $R_0(q)$ is a charge-dependent ohmic term, and $I_{f,j}$ is the current low-pass filtered with time constants $\tau_j$ of 10, 60 and 300 s, whose resistances form the RC branches of a Thevenin model~\cite{plett2015}. Stacking the basis functions of \eqref{eq:twin} for the two most recent regular-duration stored cycles of the cell into $\mathbf{X}$ and their voltages into $\mathbf{v}$, the parameters are identified by ridge least squares,
+where $q$ is the Coulomb-counted charge since the start of the cycle, $\mathrm{OCV}(q)$ is the cell's own voltage-against-charge curve on a piecewise-linear basis with 20 knots, $R_0$ is an ohmic resistance (the code also allows a charge-dependent $R_0(q)$ and separate charge and discharge OCV branches, but the setting chosen on validation uses neither), and $I_{f,j}$ is the current low-pass filtered with time constants $\tau_j$ of 10, 60 and 300 s, whose resistances form the RC branches of a Thevenin model~\cite{plett2015}. Stacking the basis functions of \eqref{eq:twin} for the two most recent regular-duration stored cycles of the cell into $\mathbf{X}$ and their voltages into $\mathbf{v}$, the parameters are identified by ridge least squares,
 \begin{equation}
 \hat{\boldsymbol\theta} = (\mathbf{X}^{\mathsf T}\mathbf{X} + \lambda n\mathbf{I})^{-1}\mathbf{X}^{\mathsf T}\mathbf{v}, \quad \lambda = 10^{-4}, \label{eq:ridge}
 \end{equation}
@@ -221,7 +269,7 @@ and the twin is run open loop over the evaluated cycle, with only the starting c
 \begin{equation}
 r[k] = V_{\mathrm{meas}}[k] - \hat V[k]. \label{eq:res}
 \end{equation}
-Because $q$ is integrated from the measured current, a falsified current changes the predicted voltage, so the residual responds to current attacks as well as to voltage attacks. Refitting on each cell's recent history lets the twin follow genuine ageing; the refit assumes that the history cycles are clean.
+The twin is fitted on loaded cycles. Where the current is nearly constant, the OCV basis and the ohmic term are almost collinear, so the fitted $\mathrm{OCV}(q)$ is the cell's voltage-against-charge curve under its usual load rather than its true open-circuit voltage, and $R_0$ should not be read as the cell's resistance; the detector needs only the prediction $\hat V$, which this does not affect. Because $q$ is integrated from the measured current, a falsified current changes the predicted voltage, so the residual responds to current attacks as well as to voltage attacks. Refitting on each cell's recent history lets the twin follow genuine ageing; the refit assumes that the history cycles are clean.
 
 \subsection{Single-Cycle Residual Detection (M3)}
 The residual after onset is standardised with the median $m$ and the median absolute deviation (MAD) of the residual over the part of the cycle before onset,
@@ -286,7 +334,7 @@ The 293 Tier V cells were split by physical cell into 206 training, 44 validatio
 
 Three robustness checks were added without changing any model or fixed-split number: 95\% confidence intervals by bootstrapping whole test cells (2,000 resamples); five-fold cell-grouped cross-validation, repeated three times, over all labelled Tier V cells, with detection rescored on all timed cells (HUST 77, XJTU 47); and leave-one-protocol-group-out over the ten HUST and five XJTU protocol groups. Of the 47 XJTU cells, the 8 satellite-profile cells have no cycle that reaches the deep-discharge voltage, so SoH cross-validation uses 39 XJTU cells. Runtime was measured on a laptop CPU (Apple M5, single process).
 
-The SoH baselines are ridge regression on ICA features (height and position of the $dQ/dV$ peak and the charge moved in each window) and a 1D CNN on the same partial curves. The detection baselines are (i) an EKF whose single state is the charge offset, with the same twin as its measurement model, which re-estimates this state from every voltage sample~\cite{plett2004} and whose score is the largest post-onset window mean of the normalised innovation $\nu^2/S$ relative to its pre-onset median; (ii) a one-step autoregressive (ARX) voltage predictor with a CUSUM on its errors; and (iii) a voltage range check against the limits seen in the history cycles. Reconstruction is compared with linear interpolation and with holding the last valid value.
+The SoH baselines are ridge regression on ICA features (height and position of the $dQ/dV$ peak and the charge moved in each window, plus the mean temperature) and a 1D CNN on the same partial curves. The detection baselines are (i) an EKF whose single state is the charge offset, with the same twin as its measurement model, which re-estimates this state from every voltage sample~\cite{plett2004} and whose score is the largest post-onset window mean of the normalised innovation $\nu^2/S$ relative to its pre-onset median (random-walk process noise $(10^{-3} \Delta q)^2$ per sample, where $\Delta q$ is the charge range of the twin's knots; measurement noise equal to the twin's fit variance; initial variance $(0.1\,\Delta q)^2$; 20-sample windows with half overlap; the alarm threshold, like every other threshold, is set for 1\% false alarms on clean validation cycles rather than taken from a $\chi^2$ table); (ii) a one-step autoregressive (ARX) voltage predictor with a CUSUM on its errors; and (iii) a voltage range check against the limits seen in the history cycles. Reconstruction is compared with linear interpolation and with holding the last valid value.
 
 \section{Results and Discussion}
 
@@ -344,12 +392,12 @@ The twin follows a clean cycle with a residual of tens of millivolts (median fit
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.85\textwidth]{residual_example.png}
+\includegraphics[width=0.72\textwidth]{residual_example.png}
 \caption{Detection principle on an XJTU test cycle. Left: measured voltage over the cycle. Right: open-loop twin residual for the clean cycle and with a +15 mV voltage bias from 30\% of the cycle (dashed line); the bias lifts the residual by a constant amount, but the model error near the start of charge and at the end-of-discharge knee reaches several hundred millivolts.}
 \label{fig:residual}
 \end{figure*}
 
-On HUST the open-loop twin is the best detector for every family (Table~\ref{tab:auc}). Because the EKF uses the identical twin as its measurement model, the contrast isolates the effect of closed-loop correction: for a 5\% current gain error the twin reaches 0.97 and the EKF 0.54, and for a 5\% coordinated attack 0.96 against 0.52. The filter re-estimates the charge offset from each voltage sample and absorbs current-channel errors into this state, and it raised more false alarms on clean HUST cycles (4.6\% against 1.0\%). The ARX predictor follows any persistent change and stays near chance, and the range check works only for biases of 25 mV or more.
+On HUST the open-loop twin is the best detector for every family (Table~\ref{tab:auc}). Because the EKF uses the identical twin as its measurement model, the contrast isolates the effect of closed-loop correction: for a 5\% current gain error the twin reaches 0.97 and the EKF 0.54, and for a 5\% coordinated attack 0.96 against 0.52. The filter re-estimates the charge offset from each voltage sample and absorbs current-channel errors into this state, and it raised more false alarms on clean HUST cycles (4.6\% against 1.0\%). The ARX predictor follows any persistent change and stays near chance,\footnote{Its AUC of 0.00 for the voltage freeze means that every frozen cycle scored below every clean one: a frozen voltage is easier to predict one step ahead than a live one, so the prediction errors shrink (ARX scores 4 to 16 on frozen HUST cycles against 23 to 40 on clean ones). A test for unusually small errors would catch it.} and the range check works only for biases of 25 mV or more.
 
 \begin{table*}[!t]
 \caption{Detection AUC per attack magnitude on held-out test cells for the open-loop twin, the EKF on the same model, the ARX predictor and the voltage range check (0.5 = chance; bold marks the best detector per dataset and attack). The twin is best on HUST for every family, whereas the closed-loop EKF stays near chance for current-channel and coordinated attacks.}
