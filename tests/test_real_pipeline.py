@@ -5,7 +5,8 @@ import pytest
 
 from battery_loader.bundle import extract_frame, load_bundle, write_bundle
 from battery_loader.detect import (
-    ATTACKS, ONSET, apply_attack, evaluate_cell, multicycle_scores, roc_auc, threshold_at_fpr,
+    ARX, ATTACKS, ONSET, ONSET_MODES, apply_attack, evaluate_cell, evaluate_cell_blind, history_reference,
+    multicycle_scores, onset_for, roc_auc, threshold_at_fpr, twin_score_blind,
 )
 from battery_loader.soh_curves import (
     bootstrap_ci, choose_band, curve_features, drop_constant, label_cycles, regression_metrics,
@@ -100,6 +101,52 @@ def test_multicycle_scores_shape(bundle, hust_cycles):
     assert mc.groupby("attack")["score"].mean()["voltage_bias_mV"] > mc.groupby("attack")["score"].mean()["clean"]
     empty = multicycle_scores(rows.iloc[:0], rows[rows.attack == "clean"])
     assert list(empty.columns) == list(mc.columns)
+
+
+# ---------------------------------------------------------------- onset-free scoring (M3)
+def test_onset_modes():
+    rng = np.random.default_rng(0)
+    assert onset_for("fixed30", 100, rng) == (30, False)
+    assert onset_for("start", 100, rng) == (0, False)
+    assert onset_for("earlier", 100, rng) == (0, True)
+    starts = [onset_for("random", 100, rng)[0] for _ in range(200)]
+    assert 0 <= min(starts) and max(starts) < 90 and len(set(starts)) > 20
+    with pytest.raises(ValueError):
+        onset_for("late", 100, rng)
+
+
+def test_developed_drift_is_constant():
+    v, i = np.linspace(4.1, 3.3, 200), np.full(200, -2.0)
+    ramp, _ = apply_attack(v, i, "voltage_drift_mV", 100, 0, r0=0.02)
+    done, _ = apply_attack(v, i, "voltage_drift_mV", 100, 0, r0=0.02, developed=True)
+    assert (ramp - v)[0] == pytest.approx(0.0) and (ramp - v)[-1] == pytest.approx(0.1)
+    np.testing.assert_allclose(done - v, 0.1)
+
+
+def test_blind_twin_score_needs_no_clean_stretch(hust_cycles):
+    _, cyc = hust_cycles
+    ks = sorted(cyc)
+    hist = [cyc[ks[0]][:3], cyc[ks[1]][:3]]
+    tw, arx = fit_twin(hist), ARX.fit(hist)
+    ref = history_reference(tw, arx, hist, ekf=False)
+    t, v, i, _ = cyc[ks[2]]
+    va, ia = apply_attack(v, i, "voltage_bias_mV", 50, 0, r0=0.02)    # attacked from the first sample
+    assert twin_score_blind(tw, ref, t, va, ia) > twin_score_blind(tw, ref, t, v, i)
+
+
+def test_blind_evaluation_rows(bundle, hust_cycles):
+    cell, _ = hust_cycles
+    rows = pd.DataFrame(evaluate_cell_blind(bundle.streams, cell,
+                                            attacks={"voltage_bias_mV": (50,), "current_gain_pct": (25,)},
+                                            max_eval_cycles=6, aligns=("none", "cycle")))
+    assert {"twin_none", "twin_cycle", "ekf", "arx", "limits", "mode", "onset_frac"} <= set(rows.columns)
+    n_eval = rows.loc[rows["mode"] == "clean", "cycle"].nunique()
+    assert len(rows) == n_eval * (1 + len(ONSET_MODES) * 2)
+    assert rows.loc[rows["mode"] == "start", "onset_frac"].eq(0).all()
+    clean = rows.loc[rows["mode"] == "clean", "twin_none"]
+    for mode in ONSET_MODES:
+        att = rows.loc[(rows["mode"] == mode) & (rows.attack == "voltage_bias_mV"), "twin_none"]
+        assert roc_auc(clean, att) >= 0.9, mode
 
 
 # ---------------------------------------------------------------- SOH from curves (M2)

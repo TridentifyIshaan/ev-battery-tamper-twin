@@ -55,6 +55,26 @@ def auc_table():
     (ROOT / "paper" / "auc_table.tex").write_text("\n".join(lines) + "\n")
 
 
+def onset_table():
+    """HUST detection AUC with and without a known onset, from outputs/m3_onset/onset_vs_known_onset.csv."""
+    names = {"voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift", "current_gain_pct": "I gain",
+             "current_offset_pct": "I offset", "coordinated_pct": "Coordinated", "voltage_freeze": "V freeze"}
+    units = {"voltage_bias_mV": " mV", "voltage_drift_mV": " mV", "current_gain_pct": "\\%",
+             "current_offset_pct": "\\%", "coordinated_pct": "\\%", "voltage_freeze": ""}
+    src = ROOT / "outputs/m3_onset/onset_vs_known_onset.csv"
+    rows = [r for r in csv.DictReader(open(src)) if r["dataset"] == "HUST"]
+    cols = ["twin known onset", "twin fixed30", "twin start", "twin random", "twin earlier", "EKF known onset",
+            "EKF start"]
+    lines = ["\\begin{tabular}{lrrrrrrr}", "\\hline",
+             " & \\multicolumn{5}{c}{Twin} & \\multicolumn{2}{c}{EKF}\\\\",
+             "Attack & Known & 30\\% & Start & Random & Earlier & Known & Start\\\\", "\\hline"]
+    for r in rows:
+        mag = "" if r["attack"] == "voltage_freeze" else f" {float(r['magnitude']):g}{units[r['attack']]}"
+        lines.append(" & ".join([names[r["attack"]] + mag] + [f"{float(r[c]):.2f}" for c in cols]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "onset_table.tex").write_text("\n".join(lines) + "\n")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, draw in DIAGRAMS.items():
@@ -67,6 +87,7 @@ def main():
     for name, path in PLOTS.items():
         shutil.copyfile(ROOT / path, OUT / name)
     auc_table()
+    onset_table()
     print("figures and auc_table.tex written")
 
 

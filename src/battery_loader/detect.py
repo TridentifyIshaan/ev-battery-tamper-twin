@@ -40,14 +40,18 @@ ATTACKS: Dict[str, Tuple[float, ...]] = {
 
 
 def apply_attack(v: np.ndarray, i: np.ndarray, family: str, mag: float, onset: int,
-                 r0: float) -> Tuple[np.ndarray, np.ndarray]:
+                 r0: float, developed: bool = False) -> Tuple[np.ndarray, np.ndarray]:
+    """Copy of (v, i) with the attack applied from sample ``onset`` to the end.
+
+    ``developed`` marks an attack that began in an earlier cycle: a drift is then
+    already at its final value from ``onset`` instead of ramping up to it."""
     v, i = v.copy(), i.copy()
     seg = slice(onset, len(v))
     n = len(v) - onset
     if family == "voltage_bias_mV":
         v[seg] += mag / 1000.0
     elif family == "voltage_drift_mV":
-        v[seg] += np.linspace(0, mag / 1000.0, n)
+        v[seg] += mag / 1000.0 if developed else np.linspace(0, mag / 1000.0, n)
     elif family == "current_gain_pct":
         i[seg] *= 1 + mag / 100.0
     elif family == "current_offset_pct":
@@ -134,13 +138,10 @@ def twin_features(tw: CellTwin, t, v, i, onset: int) -> Dict[str, float]:
     }
 
 
-def ekf_chi2_score(tw: CellTwin, t, v, i, onset: int, q_noise_frac: float = 1e-3, window: int = 20) -> float:
-    """Baseline: extended Kalman filter with the twin as measurement model.
-
-    State: the charge offset (state-of-charge error), a random walk. The filter
-    re-estimates it from every voltage sample, as a BMS SOC observer would, and the
-    detector is a windowed chi-square test on the normalized innovations. Score: the
-    largest post-onset window mean of nu^2/S relative to the pre-onset median."""
+def _ekf_blocks(tw: CellTwin, t, v, i, q_noise_frac: float = 1e-3,
+                window: int = 20) -> Tuple[np.ndarray, np.ndarray]:
+    """Run the charge-offset EKF over one cycle; return the window means of the
+    normalized innovations nu^2/S (half-overlapping windows) and their start rows."""
     ic = -tw.dis_sign * np.asarray(i, float)
     q, on_charge, lp = _current_terms(t, ic, tw.taus, tw.hysteresis, tw.soc_resistance, tw.anchor_full)
     span = float(tw.knots[-1] - tw.knots[0])
@@ -163,8 +164,19 @@ def ekf_chi2_score(tw: CellTwin, t, v, i, onset: int, q_noise_frac: float = 1e-3
         K = P * H / S
         x += K * nu
         P = (1.0 - K * H) * P
-    blocks = [chi[s0:s0 + window].mean() for s0 in range(0, len(chi) - window + 1, window // 2)]
     starts = np.arange(0, len(chi) - window + 1, window // 2)
+    blocks = np.array([chi[s0:s0 + window].mean() for s0 in starts])
+    return blocks, starts
+
+
+def ekf_chi2_score(tw: CellTwin, t, v, i, onset: int, q_noise_frac: float = 1e-3, window: int = 20) -> float:
+    """Baseline: extended Kalman filter with the twin as measurement model.
+
+    State: the charge offset (state-of-charge error), a random walk. The filter
+    re-estimates it from every voltage sample, as a BMS SOC observer would, and the
+    detector is a windowed chi-square test on the normalized innovations. Score: the
+    largest post-onset window mean of nu^2/S relative to the pre-onset median."""
+    blocks, starts = _ekf_blocks(tw, t, v, i, q_noise_frac, window)
     pre = [bl for bl, s0 in zip(blocks, starts) if s0 + window <= onset]
     post = [bl for bl, s0 in zip(blocks, starts) if s0 >= onset]
     if not post:
@@ -187,9 +199,13 @@ class ARX:
         coef, *_ = np.linalg.lstsq(X, y, rcond=None)
         return ARX(coef, float(np.std(y - X @ coef)))
 
-    def score(self, v, i, onset: int) -> float:
+    def errors(self, v, i) -> np.ndarray:
+        """One-step prediction errors, in units of the fit's residual standard deviation."""
         X = np.column_stack([v[:-1], i[1:], i[:-1], np.ones(len(v) - 1)])
-        e = (v[1:] - X @ self.coef) / max(self.sigma, 1e-6)
+        return (v[1:] - X @ self.coef) / max(self.sigma, 1e-6)
+
+    def score(self, v, i, onset: int) -> float:
+        e = self.errors(v, i)
         return _cusum_max(e[onset - 1:] - np.mean(e[: onset - 1]))
 
 
@@ -249,6 +265,137 @@ def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[flo
     return rows
 
 
+# ---------------------------------------------------------------- onset-free scoring
+# The scores above standardise and align on the part of the evaluated cycle before a
+# known onset. The scores below use no information about when an attack starts: every
+# reference comes from the cell's earlier (history) cycles, and the whole evaluated
+# cycle is scored.
+
+#: where the attack starts in the evaluated cycle
+ONSET_MODES = ("fixed30", "start", "random", "earlier")
+
+
+def onset_for(mode: str, n: int, rng: np.random.Generator) -> Tuple[int, bool]:
+    """(onset row, developed) for an onset mode: ``fixed30`` = 30 % of the cycle (the
+    original protocol), ``start`` = first sample, ``random`` = uniform in [0, 90 %) of
+    the cycle, ``earlier`` = began in a previous cycle (active from the first sample,
+    drift already at its final value)."""
+    if mode == "fixed30":
+        return int(ONSET * n), False
+    if mode == "start":
+        return 0, False
+    if mode == "random":
+        return int(rng.uniform(0.0, 0.9) * n), False
+    if mode == "earlier":
+        return 0, True
+    raise ValueError(mode)
+
+
+def _blocks_score(z: np.ndarray) -> float:
+    """Robust shift of block medians combined with a two-sided CUSUM (as twin_score)."""
+    blocks = np.array_split(z, max(1, len(z) // 20))
+    zb = np.array([float(np.median(blk)) for blk in blocks if len(blk)])
+    shift = abs(float(np.median(z))) * np.sqrt(len(zb))
+    return max(shift, _cusum_max(zb))
+
+
+@dataclass
+class HistoryReference:
+    """Clean-behaviour statistics of each detector on the cell's history cycles."""
+    twin_med: float
+    twin_mad: float
+    ekf_med: float
+    arx_mean: float
+
+
+def _align(align: str, n: int) -> Optional[slice]:
+    if align == "cycle":
+        return slice(0, n)
+    if align == "none":
+        return None
+    raise ValueError(align)
+
+
+def history_reference(tw: CellTwin, arx: "ARX", hist, align: str = "none", ekf: bool = True) -> HistoryReference:
+    """Statistics of the twin residual, the EKF innovation windows and the ARX error
+    on the history cycles (the cycles the twin and ARX were fitted on)."""
+    r = np.concatenate([tw.residual_mV(t, v, i, align_rows=_align(align, len(t))) for t, v, i in hist])
+    med = float(np.median(r))
+    mad = max(1.4826 * float(np.median(np.abs(r - med))), 1e-3)
+    ekf_med = float(np.median(np.concatenate([_ekf_blocks(tw, t, v, i)[0] for t, v, i in hist]))) if ekf else 1.0
+    e = np.concatenate([arx.errors(v, i) for _, v, i in hist])
+    return HistoryReference(med, mad, max(ekf_med, 1e-6), float(np.mean(e)))
+
+
+def twin_score_blind(tw: CellTwin, ref: HistoryReference, t, v, i, align: str = "none") -> float:
+    """Twin residual over the whole cycle, standardised with the history statistics."""
+    r = tw.residual_mV(t, v, i, align_rows=_align(align, len(t)))
+    return _blocks_score((r - ref.twin_med) / ref.twin_mad)
+
+
+def ekf_score_blind(tw: CellTwin, ref: HistoryReference, t, v, i) -> float:
+    """Largest EKF innovation window over the whole cycle relative to the history median."""
+    blocks, _ = _ekf_blocks(tw, t, v, i)
+    return float(np.max(blocks) / ref.ekf_med) if len(blocks) else 0.0
+
+
+def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
+                        modes: Tuple[str, ...] = ONSET_MODES, history: int = 2, twin_kw: Optional[dict] = None,
+                        max_eval_cycles: Optional[int] = None, aligns: Tuple[str, ...] = ("none",),
+                        ekf: bool = True, seed: int = 0) -> List[dict]:
+    """Onset-free scores of every detector on every evaluation cycle of one cell.
+
+    Same cycle selection and history as ``evaluate_cell``. Each cycle is scored clean
+    (``mode`` = "clean") and under every attack in every onset mode. Twin scores are
+    reported per alignment as ``twin_<align>``."""
+    import zlib
+    cyc = cell_cycles(streams, cell)
+    ks = sorted(cyc)
+    rows: List[dict] = []
+    evals = list(range(history, len(ks)))
+    if max_eval_cycles is not None and len(evals) > max_eval_cycles:
+        evals = [evals[j] for j in np.unique(np.linspace(0, len(evals) - 1, max_eval_cycles).round().astype(int))]
+    dur = np.array([cyc[k][0][-1] - cyc[k][0][0] for k in ks])
+    typical = float(np.median(dur)) if len(dur) else 0.0
+    regular = [k for k, d in zip(ks, dur) if typical > 0 and 0.5 * typical <= d <= 1.5 * typical]
+    for j in evals:
+        prev = [k for k in regular if k < ks[j]][-history:]
+        if len(prev) < history:
+            continue
+        hist = [cyc[k][:3] for k in prev]
+        if any(len(h[0]) < 20 for h in hist):
+            continue
+        try:
+            tw = fit_twin(hist, **(twin_kw or {}))
+            arx = ARX.fit(hist)
+        except np.linalg.LinAlgError:
+            continue
+        hist_v = np.concatenate([h[1] for h in hist])
+        r0 = float(abs(tw.coef[-1 - len(tw.taus)])) if len(tw.coef) > len(tw.taus) else 0.0
+        t, v, i, _ = cyc[ks[j]]
+        if len(t) < 40 or not np.isfinite(v).all() or not np.isfinite(i).all():
+            continue
+        refs = {a: history_reference(tw, arx, hist, a, ekf=ekf and a == aligns[0]) for a in aligns}
+        ekf_med = refs[aligns[0]].ekf_med
+        rng = np.random.default_rng([seed, int(ks[j]), zlib.crc32(cell.encode())])
+        cases = [("clean", "clean", 0.0, None, v, i)]
+        for mode in modes:
+            for f, ms in attacks.items():
+                for m in ms:
+                    onset, developed = onset_for(mode, len(t), rng)
+                    cases.append((mode, f, m, onset / len(t), *apply_attack(v, i, f, m, onset, r0, developed)))
+        base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV}
+        for mode, fam, mag, frac, vv, ii in cases:
+            row = {**base, "mode": mode, "attack": fam, "magnitude": mag, "onset_frac": frac,
+                   "arx": _cusum_max(arx.errors(vv, ii) - refs[aligns[0]].arx_mean),
+                   "limits": limits_score(hist_v, vv, 0),
+                   "ekf": float(np.max(_ekf_blocks(tw, t, vv, ii)[0]) / ekf_med) if ekf else np.nan}
+            for a in aligns:
+                row[f"twin_{a}"] = twin_score_blind(tw, refs[a], t, vv, ii, a)
+            rows.append(row)
+    return rows
+
+
 def threshold_at_fpr(clean_scores: np.ndarray, fpr: float = 0.01) -> float:
     return float(np.quantile(np.asarray(clean_scores, float), 1 - fpr))
 
@@ -268,7 +415,9 @@ ORIGIN = {"clean": "NORMAL", "voltage_bias_mV": "SENSOR_VOLTAGE", "voltage_drift
           "voltage_freeze": "CAN_BUS_COMM", "current_gain_pct": "SENSOR_CURRENT",
           "current_offset_pct": "SENSOR_CURRENT", "coordinated_pct": "COORDINATED"}
 
-__all__ = ["ONSET", "ATTACKS", "ORIGIN", "apply_attack", "twin_score", "twin_features", "ekf_chi2_score", "ARX",
+__all__ = ["ONSET", "ONSET_MODES", "onset_for", "HistoryReference", "history_reference", "twin_score_blind",
+           "ekf_score_blind", "evaluate_cell_blind", "ATTACKS", "ORIGIN", "apply_attack",
+           "twin_score", "twin_features", "ekf_chi2_score", "ARX",
            "limits_score", "evaluate_cell", "threshold_at_fpr", "roc_auc", "multicycle_scores"]
 
 
