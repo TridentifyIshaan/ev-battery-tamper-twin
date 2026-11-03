@@ -1,12 +1,12 @@
 # EV-Battery-Framework: Secure & Explainable Predictive Intelligence for Electric Vehicles
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 182 Passed](https://img.shields.io/badge/tests-182%20passed-brightgreen.svg)]()
+[![Tests: 199 Passed](https://img.shields.io/badge/tests-199%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
 
 > **Detecting, explaining and repairing tampered battery sensor data with per-cell physics twins and data-driven health estimation, measured on real recordings from 353 cells.**
 
-> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–16) holds the final method and every reported result, measured on held-out real cells. Sections 1–8 and 13 cover the repository, data, attack simulator, features and how to run everything. Sections 9–12 are short summaries of superseded work (Notebooks 04–11); their full account, the long file-by-file guide and the weekly log up to 15 October are in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md). [`EV_Battery_Framework_Notebook_Guide.pdf`](EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language walkthrough of every active notebook (01–05 and 12–16), and [`future_scope.md`](future_scope.md) lists the open items.
+> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–26) holds the final method and every reported result, measured on held-out real cells; Section 0.7 adds the November 2026 revision for the research paper (detection without a known onset, persistent attacks, stronger baselines, trust-aware SOH). The paper itself is a LaTeX source in [`paper/`](paper/README.md), and [`Ref Docs/Faculty_Comments_Work_Plan.md`](Ref%20Docs/Faculty_Comments_Work_Plan.md) lists the faculty comments still open. Sections 1–8 and 13 cover the repository, data, attack simulator, features and how to run everything. Sections 9–12 are short summaries of superseded work (Notebooks 04–11); their full account, the long file-by-file guide and the weekly log up to 15 October are in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md). [`EV_Battery_Framework_Notebook_Guide.pdf`](EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language walkthrough of Notebooks 01–05 and 12–16 (it predates Notebooks 17–26), and [`future_scope.md`](future_scope.md) lists the open items.
 
 ---
 
@@ -61,7 +61,7 @@ AUC on HUST test cells (0.5 = chance):
 
 The EKF baseline uses the same per-cell twin as its measurement model but re-estimates the state of charge from every voltage sample, as a BMS SOC observer does; it therefore absorbs current-sensor and slowly growing voltage errors into its SOC estimate. It also raises more false alarms on clean HUST test cycles (4.6 % vs 1.0 % for the twin at validation thresholds).
 
-At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) catches 88 % of 10 % current-gain attacks and 82 % of 50 mV biases on HUST within a single cycle, but 22–26 % of 25 mV biases and 5 % gain errors.
+At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) catches 88 % of 10 % current-gain attacks and 82 % of 50 mV biases on HUST within a single cycle, but 22–26 % of 25 mV biases and 5 % gain errors; the twin alone, at its own threshold, catches 33 % and 38 % of these (the 1-cycle column below).
 
 **Multi-cycle detection.** A persistent attack affects every cycle, so per-cycle twin scores are accumulated with a CUSUM over runs of N successive evaluation cycles (threshold: 1 % false alarms over clean validation runs). Share of runs flagged on HUST test cells:
 
@@ -75,7 +75,7 @@ At the 1 %-false-alarm threshold the combined detector (twin OR voltage limits) 
 | Coordinated 5 % | 31 % | 70 % | **76 %** |
 | Current gain / bias ≥ 10 % / 50 mV | 94 % | 100 % | **100 %** |
 
-Clean test false alarms (combined detector): HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–1.4 %. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
+Clean test false alarms (combined detector): HUST 1.0 %, XJTU 5.4 %. **False alarms on genuine ageing** (Tier C: SDU, SNL_LFP, UL_Purdue, RWTH): 0–2.4 % for the twin and 0–1.4 % for the combined detector. On **XJTU** the twin is near chance for small attacks (its end-of-discharge knee and constant-voltage phase are not captured by the linear twin); only the voltage-limit check detects biases of 25 mV and more (AUC 0.89–0.96).
 
 ### 0.4 M4 + M5: explanation and diagnosis (test cells)
 
@@ -146,6 +146,33 @@ The four-cell XJTU test set was easier than the dataset as a whole; the other da
 
 All stages together take well under 0.1 s per cycle, against cycles that last about an hour. The twin is about five times faster than the EKF baseline. Because each cycle is scored when it ends, an attack that starts 30 % into a cycle is flagged about 39 min later on HUST (75 min on XJTU), or about 4.4 h for five-cycle accumulation over consecutive HUST cycles. These delays are derived from cycle length, not measured on a live stream.
 
+### 0.7 Paper revision: onset, persistent attacks, stronger baselines, trust-aware SOH (November 2026)
+
+Added in response to the faculty review of Research Paper Draft 6. Same split, thresholds at 1 % false alarms on clean validation cycles, test cells scored once. Library code: `detect.py` (onset-free scoring, refit strategies, `ekf_trace`), `baselines.py`, `soh_curves.stream_curves`; the consecutive-cycle data comes from a second Kaggle export (Notebook 21: 390 cells, six runs of ten consecutive cycles per cell, in `outputs/real_bundle_runs/`).
+
+**Detection without a known onset** ([Notebook 19](notebooks/19_detection_without_known_onset.ipynb), `outputs/m3_onset/`). Sections 0.3 and 0.6 standardise the residual on the clean part of the cycle before an onset at 30 %. The onset-free score takes its reference only from the two history cycles and scores the whole cycle. With the attack still at 30 % the mean HUST AUC over the main settings is 0.935 (0.932 with a known onset); with the attack from the first sample, at a random point or in an earlier cycle it is 0.86–0.87, against 0.61–0.67 for the default EKF. Current gain errors present from the first sample are hard to detect (AUC 0.32 for 2 %, 0.70 for 5 %, 0.68 for 5 % coordinated). Clean false alarms: twin 1.5 %, EKF 6.2 % (HUST); Tier C 0–2.4 % (twin), 0–1.9 % (combined).
+
+**Why the EKF misses current attacks** ([Notebook 24](notebooks/24_ekf_absorbs_current_error.ipynb), `outputs/m3_theory/`). Under a constant current gain error the EKF's charge-offset state follows the Coulomb-count drift and its innovation settles at a constant a/K, while the open-loop residual grows with accumulated charge (proposition and proof in the paper's appendix). On 195 HUST test cycles with a 5 % gain from the first sample the EKF absorbed the drift almost exactly (median absorbed share 1.000, IQR 0.996–1.003), and the twin residual departed 5.5–6.9 times more than the EKF innovation (95th-percentile departure 102 mV vs 16.5 mV).
+
+**Stronger baselines** ([Notebook 23](notebooks/23_stronger_baselines.ipynb), `outputs/m3_baselines/`). Mean onset-free AUC over the same settings:
+
+| Detector | HUST, onset 30 % | HUST, from start | HUST clean FA | XJTU, from start |
+| :--- | :---: | :---: | :---: | :---: |
+| Twin (this work) | **0.94** | 0.86 | 1.5 % | 0.65 |
+| SoC check (Coulomb count vs voltage-read charge) | 0.89 | **0.96** | 2.1 % | 0.69 |
+| EKF, default | 0.63 | 0.66 | 6.2 % | 0.48 |
+| EKF, tuned on validation | 0.82 | 0.78 | 5.1 % | 0.54 |
+| Bias-state EKF, tuned | 0.81 | 0.82 | 0.5 % | 0.60 |
+| Isolation forest (raw-cycle statistics) | 0.72 | 0.79 | 1.5 % | 0.72 |
+
+The tuned EKF (process noise 10× lower, measurement noise 10× higher) detects a 5 % gain or coordinated attack at 30 % with AUC 0.95, so "the EKF stays near chance" holds only for the default setting. The SoC check, which like the twin is built from the history cycles and is not corrected by measured voltage, beats the twin when the attack covers the whole cycle (2 % gain from the start: 0.74 vs 0.32), while the twin is stronger with the attack at 30 % and for small current attacks starting mid-cycle. The two open-loop checks are complementary.
+
+**Persistent attacks and the refit** ([Notebook 20](notebooks/20_persistent_attack_and_refit.ipynb) on stored cycles, [Notebook 26](notebooks/26_persistent_attack_consecutive_cycles.ipynb) on consecutive cycles). The twin is refitted on the two previous cycles, so a persistent attack enters its history. A *naive* refit learns it after one cycle (5 % gain on consecutive HUST cycles: 100 % of first attacked cycles flagged, 33 % of second, 1 % after). On the stored cycles, which lie far apart in each cell's life, a *gated* refit (history only from cycles that passed detection) locked out in 3 of 13 clean HUST cells and an early *anchor* twin drifted with ageing. On runs of ten consecutive cycles (13 HUST and 4 XJTU test cells, 102 runs) the gated refit did not lock out (2 of 102 clean runs rejected any cycle) and kept flagging every attacked cycle of a 5 % gain or coordinated attack and 91–92 % of a 25 mV bias, with no clean false alarm in five-cycle windows; the anchor twin did almost as well. On XJTU the gated refit caught at most 38 % of runs apart from the voltage freeze. Behaviour over hundreds of cycles of ageing is untested.
+
+**Trust-aware SOH** ([Notebook 25](notebooks/25_trust_aware_soh.ipynb), `outputs/m2_gate/`). Each HUST and XJTU test cycle (299 and 85) was scored clean and under attack with Q(V) curves rebuilt from the cycle's samples (charge integrated from the possibly falsified current). The SOH gate withholds the estimate when the onset-free twin flags the cycle. On HUST a 50 mV bias moved SOH by a median 8.8 points and a voltage freeze by 4.5 points, and all of these estimates were withheld; small current attacks pass the gate (2 % gain: median shift 0.45 points, harmful shift above 1 point on 28 % of cycles, all released). On XJTU the gate withholds only the voltage freeze.
+
+**Twin near the cut-off voltages** ([Notebook 22](notebooks/22_twin_near_cutoff.ipynb), `outputs/m1_cutoff/`). Extra knots in the outer 20 % of the charge range plus a 10 % voltage-edge mask raise onset-free AUC (HUST 0.86–0.94 → 0.89–0.99; XJTU 0.56–0.67 → 0.61–0.69) but raise clean false alarms to about 5 % (Tier C up to 8.6 %); XJTU stays near chance. Kept as an option, not the reported twin.
+
 ---
 
 ## Table of Contents
@@ -185,7 +212,14 @@ EV-Battery-Framework/
 │   ├── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
 │   ├── export_m2_int8.py                    # INT8 export of the Notebook 05 models
 │   └── build_notebook_12.py … _26.py        # Generate Notebooks 12–26 (nbformat)
-├── scratch/build_notebook_guide.py          # Builds EV_Battery_Framework_Notebook_Guide.pdf (Chrome + pypdf)
+├── scratch/                                 # Document builders
+│   ├── build_notebook_guide.py              # Builds EV_Battery_Framework_Notebook_Guide.pdf (Chrome + pypdf)
+│   ├── build_quality_checklist.py           # Builds Software_Quality_Checklist.pdf
+│   └── build_research_paper.py              # Diagram SVGs used by paper/export_figures.py
+├── paper/                                   # Research paper (IEEE, LaTeX; build with Tectonic)
+│   ├── main.tex, main.pdf                   # Source and current build
+│   ├── export_figures.py                    # Copies plots, draws diagrams, writes tables from outputs/
+│   └── figures/, *_table.tex                # Generated; never edited by hand
 ├── src/battery_loader/                      # Core Package: Telemetry ingestion & model engine
 │   ├── schema.py                            # Step 1: CellRef, TrustTier, Canonical columns
 │   ├── registry.py                          # Step 1: Dataset specifications & unit scaling
@@ -208,7 +242,8 @@ EV-Battery-Framework/
 │   ├── bundle.py                            # Real data: bundle export (Kaggle) and loading
 │   ├── soh_curves.py                        # Real data: M2 SOH from partial aligned curves, baselines
 │   ├── twin.py                              # Real data: per-cell physics twin (M1)
-│   ├── detect.py                            # Real data: M3 detection, baselines, multi-cycle CUSUM
+│   ├── detect.py                            # Real data: M3 detection, EKF/ARX baselines, onset-free scoring, refit strategies
+│   ├── baselines.py                         # Real data: tuned/bias EKF, SoC check, isolation forest
 │   ├── real_m3.py                           # Real-data window loader & calibration (first real-data check)
 │   └── standin.py                           # Format-faithful stand-in cells for tests and dry runs
 ├── notebooks/                               # Notebook pipelines (run in numeric order)
@@ -232,7 +267,7 @@ EV-Battery-Framework/
 │   ├── 24_ekf_absorbs_current_error.ipynb   # Check of the EKF absorption proposition
 │   ├── 25_trust_aware_soh.ipynb             # SoH shift under attack and the SoH gate
 │   └── 26_persistent_attack_consecutive_cycles.ipynb  # Refit strategies on consecutive cycles
-├── tests/                                   # Step 10: Automated Verification (182 passing tests)
+├── tests/                                   # Step 10: Automated Verification (199 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
 │   ├── test_attacks.py                      # 11 attack families & Tier T quarantine assertions
@@ -261,10 +296,21 @@ EV-Battery-Framework/
 │   ├── m4_m5_v2/                            # Notebook 15: diagnosis report, test predictions, figure
 │   ├── m6_v2/                               # Notebook 16: gap-repair errors, report, figure
 │   ├── robustness/                          # Notebook 17: intervals, CV, leave-one-group-out, runtime
+│   ├── paper_figures/                       # Notebook 18: figures used by the paper
+│   ├── m3_onset/                            # Notebook 19: onset-free detection
+│   ├── m3_persistent/, m3_persistent_runs/  # Notebooks 20, 26: persistent attacks and refit strategies
+│   ├── real_bundle_runs/                    # Notebook 21 consecutive-cycle bundle (manifest tracked)
+│   ├── m1_cutoff/                           # Notebook 22: twin options near the cut-off voltages
+│   ├── m3_baselines/                        # Notebook 23: stronger detection baselines
+│   ├── m3_theory/                           # Notebook 24: EKF absorption check
+│   ├── m2_gate/                             # Notebook 25: trust-aware SOH
 │   └── m2_phase2/                           # Notebook 05: deep-model checkpoints & evaluation report
 ├── Ref Docs/                                # Research Foundation & Academic Defense
-│   └── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
+│   ├── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
+│   ├── Faculty_Comments_Work_Plan.md        # Open faculty comments on Draft 6, with steps
+│   └── Research Paper Drafts/               # Drafts 5 and 6 (PDF)
 ├── EV_Battery_Framework_Notebook_Guide.pdf  # Plain-language walkthrough of Notebooks 01–05 and 12–16
+├── Software_Quality_Checklist.pdf           # Quality checklist, evaluated against measured evidence
 ├── future_scope.md                          # Open items doable with the available data (gap, cause, next step, effort)
 ├── DEVELOPMENT_HISTORY.md                   # Superseded work (Notebooks 04–11), long file guide, weekly log to 15 Oct
 └── README.md                                # Complete unified project master documentation
@@ -272,7 +318,7 @@ EV-Battery-Framework/
 
 ### Files in Order of Use
 
-The tree above gives each file's role. The final pipeline is `bundle.py` → `soh_curves.py` (M2) → `twin.py` + `detect.py` (M1, M3) → Notebooks 15–16 (M4/M5, M6), with the shared loader, schema and attack code underneath. A longer file-by-file explanation, written during development, is in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#complete-file-by-file-explanation-in-sequence-of-usage).
+The tree above gives each file's role. The final pipeline is `bundle.py` → `soh_curves.py` (M2) → `twin.py` + `detect.py` (M1, M3) → Notebooks 15–16 (M4/M5, M6), with the shared loader, schema and attack code underneath. Notebooks 17–26 re-check and extend it (Sections 0.6–0.7), and `paper/export_figures.py` turns their outputs into the paper's figures and tables. A longer file-by-file explanation, written during development, is in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#complete-file-by-file-explanation-in-sequence-of-usage).
 
 ---
 
@@ -612,7 +658,7 @@ print(df.columns.tolist())
 # ['time_s', 'voltage_V', 'current_A', 'temperature_C', 'capacity_Ah', 'cycle_index']
 ```
 
-#### 2. Running Tests and Code Checks (182 tests; 108 more need the 44 GB corpus)
+#### 2. Running Tests and Code Checks (199 tests; 108 more need the 44 GB corpus)
 ```bash
 PYTHONPATH=src pytest tests/ -v
 ruff check src tests tools scratch                                   # settings in ruff.toml
@@ -649,6 +695,15 @@ The framework is partitioned into two execution domains to maximize reproducibil
 | **`15_m4_m5_real_diagnosis.ipynb`** | **Local / Workstation** | `outputs/m3_v2/` from Notebook 14 | minutes |
 | **`16_m6_real_repair.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | minutes |
 | **`17_robustness_and_runtime.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_v2/`, `outputs/m2_v2/` | about 35 min |
+| **`18_paper_figures.ipynb`** | **Local / Workstation** | outputs of Notebooks 13–17 | minutes |
+| **`19_detection_without_known_onset.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_v2/` | about 5 min |
+| **`20_persistent_attack_and_refit.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_onset/` | minutes |
+| **`21_consecutive_cycle_bundle_export.ipynb`** | Cloud (Kaggle CPU) | 44 GB corpus; writes `real_bundle_runs` | about 30 min |
+| **`22_twin_near_cutoff.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_onset/` | about 10 min |
+| **`23_stronger_baselines.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_onset/` | about 1 h |
+| **`24_ekf_absorbs_current_error.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | minutes |
+| **`25_trust_aware_soh.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_onset/` | about 10 min |
+| **`26_persistent_attack_consecutive_cycles.ipynb`** | **Local / Workstation** | `outputs/real_bundle_runs/`, `outputs/m3_onset/` | about 1 min |
 
 ##### Running Local Notebooks:
 After downloading the Notebook 12 output into `outputs/real_bundle/`:
@@ -662,10 +717,25 @@ for nb in 13_m2_soh_from_aligned_curves 14_m3_twin_detection 15_m4_m5_real_diagn
 done
 python3 scratch/build_notebook_guide.py   # rebuilds the PDF guide
 ```
+Notebooks 18–26 are generated by `tools/build_notebook_NN.py` and executed in place (Notebook 26 also needs `outputs/real_bundle_runs/` from the Notebook 21 Kaggle run):
+```bash
+python3 tools/build_notebook_25.py
+(cd notebooks && jupyter-execute --inplace --timeout=-1 25_trust_aware_soh.ipynb)
+```
+The paper is rebuilt from the outputs with:
+```bash
+python3 paper/export_figures.py && (cd paper && tectonic main.tex)
+```
 
 ---
 
 ## 14. Project Chronology & Milestone Log
+
+### Weeks 16–17 · 25 October – 4 November 2026: Research Paper and Faculty Review
+* Research paper drafts 1–6 (Drafts 5 and 6 kept in `Ref Docs/Research Paper Drafts/`), then a LaTeX (IEEEtran) rebuild in `paper/` after the faculty review of Draft 6 (27 comments; hidden text in the old figure files removed).
+* Notebooks 19–26 for the review: detection without a known onset, persistent attacks and refit strategies on stored and on consecutive cycles (consecutive-cycle bundle from Kaggle, Notebook 21), twin options near the cut-off voltages, stronger baselines (tuned EKF, bias EKF, SoC check, isolation forest), a proposition and check of why the EKF absorbs current errors, and trust-aware SOH. Results in Section 0.7. The SoC check and a tuned EKF turned out stronger than the default EKF baseline, and the paper now says so.
+* Removed the superseded synthetic study (old Notebooks 04 local and 06–11; still in git history). Open faculty comments are in `Ref Docs/Faculty_Comments_Work_Plan.md`.
+* **Tests:** 199 passed, 108 skipped.
 
 ### Week 15 · 24 October 2026: Robustness and Runtime (Notebook 17)
 * Confidence intervals for detection, multi-cycle detection and M4/M5; the twin's AUC exceeds the EKF's on every HUST attack with the paired 95 % interval above zero.
@@ -697,8 +767,10 @@ Dataset acquisition and conversion, the loader and trust tiers, the attack simul
 
 ## 15. Future Scope
 
-The open items that can be carried out with the available data — the XJTU twin, cross-dataset generalisation, Farasis, detection-protocol assumptions, single-cycle detection of small attacks, a wider literature comparison and test-set size — are listed with their measured gap, cause, next step and effort in:
+The open items that can be carried out with the available data (the XJTU twin, cross-dataset generalisation, Farasis, adaptive attackers, cross-cell consistency, detection delay, a wider literature comparison) are listed with their measured gap, cause, next step and effort in:
 
 👉 **[`future_scope.md`](future_scope.md)**
+
+The faculty comments on the research paper that are still open, with step-by-step instructions, are in [`Ref Docs/Faculty_Comments_Work_Plan.md`](Ref%20Docs/Faculty_Comments_Work_Plan.md).
 
 Two limitations need data that is not available and are stated as boundaries of this work: Stanford and Farasis have no usable clock (so detection, diagnosis and repair are measured on HUST and XJTU only), and every dataset records single cells, so pack-level checks are validated only in simulation.
