@@ -138,32 +138,41 @@ def twin_features(tw: CellTwin, t, v, i, onset: int) -> Dict[str, float]:
     }
 
 
-def _ekf_blocks(tw: CellTwin, t, v, i, q_noise_frac: float = 1e-3,
-                window: int = 20) -> Tuple[np.ndarray, np.ndarray]:
-    """Run the charge-offset EKF over one cycle; return the window means of the
-    normalized innovations nu^2/S (half-overlapping windows) and their start rows."""
+def ekf_trace(tw: CellTwin, t, v, i, q_noise_frac: float = 1e-3, r_scale: float = 1.0) -> Dict[str, np.ndarray]:
+    """Per-sample internals of the charge-offset EKF: innovation ``nu`` (V), its
+    variance ``S``, the state estimate ``x`` (Ah), the gain ``K`` and the measurement
+    slope ``H`` (V/Ah)."""
     ic = -tw.dis_sign * np.asarray(i, float)
     q, on_charge, lp = _current_terms(t, ic, tw.taus, tw.hysteresis, tw.soc_resistance, tw.anchor_full)
     span = float(tw.knots[-1] - tw.knots[0])
     Qn = (q_noise_frac * span) ** 2
-    Rn = max(tw.sigma_v, 1e-4) ** 2
+    Rn = r_scale * max(tw.sigma_v, 1e-4) ** 2
     def h(k: int, x: float) -> float:
         X = _assemble(np.array([q[k] + x]), None if on_charge is None else on_charge[k:k + 1],
                       [c[k:k + 1] for c in lp], ic[k:k + 1], tw.knots, tw.soc_resistance)
         return float((X @ tw.coef)[0])
     x, P = 0.0, (0.1 * span) ** 2
     d = 1e-3 * span
-    chi = np.empty(len(t))
+    out = {name: np.empty(len(t)) for name in ("nu", "S", "x", "K", "H")}
     for k in range(len(t)):
         P += Qn
         hk = h(k, x)
         H = (h(k, x + d) - hk) / d
         S = H * P * H + Rn
         nu = v[k] - hk
-        chi[k] = nu * nu / S
         K = P * H / S
         x += K * nu
         P = (1.0 - K * H) * P
+        out["nu"][k], out["S"][k], out["x"][k], out["K"][k], out["H"][k] = nu, S, x, K, H
+    return out
+
+
+def _ekf_blocks(tw: CellTwin, t, v, i, q_noise_frac: float = 1e-3,
+                window: int = 20, r_scale: float = 1.0) -> Tuple[np.ndarray, np.ndarray]:
+    """Window means of the normalized innovations nu^2/S of the charge-offset EKF
+    (half-overlapping windows) and their start rows."""
+    tr = ekf_trace(tw, t, v, i, q_noise_frac, r_scale)
+    chi = tr["nu"] * tr["nu"] / tr["S"]
     starts = np.arange(0, len(chi) - window + 1, window // 2)
     blocks = np.array([chi[s0:s0 + window].mean() for s0 in starts])
     return blocks, starts
@@ -347,21 +356,18 @@ def ekf_score_blind(tw: CellTwin, ref: HistoryReference, t, v, i) -> float:
     return float(np.max(blocks) / ref.ekf_med) if len(blocks) else 0.0
 
 
-def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
-                        modes: Tuple[str, ...] = ONSET_MODES, history: int = 2, twin_kw: Optional[dict] = None,
-                        max_eval_cycles: Optional[int] = None, aligns: Tuple[str, ...] = ("none",),
-                        ekf: bool = True, seed: int = 0, edge_frac: float = 0.0) -> List[dict]:
-    """Onset-free scores of every detector on every evaluation cycle of one cell.
+def blind_cases(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
+                modes: Tuple[str, ...] = ONSET_MODES, history: int = 2, twin_kw: Optional[dict] = None,
+                max_eval_cycles: Optional[int] = None, seed: int = 0):
+    """Evaluation cycles of one cell with their history, fitted twin and attack cases.
 
-    Same cycle selection and history as ``evaluate_cell``. Each cycle is scored clean
-    (``mode`` = "clean") and under every attack in every onset mode. Twin scores are
-    reported per alignment as ``twin_<align>``. With ``edge_frac`` > 0 the twin score
-    leaves out rows whose clean measured voltage lies near the history voltage extremes
-    (the mask is taken from the clean cycle, so an attack cannot move it)."""
+    Yields ``(base, hist, tw, (t, v, i), cases)`` per evaluation cycle, where ``cases``
+    lists ``(mode, family, magnitude, onset_frac, v, i)`` starting with the clean cycle.
+    Every onset-free detector is scored on these cases, so all of them see the same
+    cycles, histories, attacks and onsets."""
     import zlib
     cyc = cell_cycles(streams, cell)
     ks = sorted(cyc)
-    rows: List[dict] = []
     evals = list(range(history, len(ks)))
     if max_eval_cycles is not None and len(evals) > max_eval_cycles:
         evals = [evals[j] for j in np.unique(np.linspace(0, len(evals) - 1, max_eval_cycles).round().astype(int))]
@@ -377,18 +383,12 @@ def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tup
             continue
         try:
             tw = fit_twin(hist, **(twin_kw or {}))
-            arx = ARX.fit(hist)
         except np.linalg.LinAlgError:
             continue
-        hist_v = np.concatenate([h[1] for h in hist])
         r0 = float(abs(tw.coef[-1 - len(tw.taus)])) if len(tw.coef) > len(tw.taus) else 0.0
         t, v, i, _ = cyc[ks[j]]
         if len(t) < 40 or not np.isfinite(v).all() or not np.isfinite(i).all():
             continue
-        refs = {a: history_reference(tw, arx, hist, a, ekf=ekf and a == aligns[0], edge_frac=edge_frac)
-                for a in aligns}
-        keep = operating_mask(hist_v, v, edge_frac) if edge_frac > 0 else None
-        ekf_med = refs[aligns[0]].ekf_med
         rng = np.random.default_rng([seed, int(ks[j]), zlib.crc32(cell.encode())])
         cases = [("clean", "clean", 0.0, None, v, i)]
         for mode in modes:
@@ -397,6 +397,32 @@ def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tup
                     onset, developed = onset_for(mode, len(t), rng)
                     cases.append((mode, f, m, onset / len(t), *apply_attack(v, i, f, m, onset, r0, developed)))
         base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV}
+        yield base, hist, tw, (t, v, i), cases
+
+
+def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
+                        modes: Tuple[str, ...] = ONSET_MODES, history: int = 2, twin_kw: Optional[dict] = None,
+                        max_eval_cycles: Optional[int] = None, aligns: Tuple[str, ...] = ("none",),
+                        ekf: bool = True, seed: int = 0, edge_frac: float = 0.0) -> List[dict]:
+    """Onset-free scores of every detector on every evaluation cycle of one cell.
+
+    Same cycle selection and history as ``evaluate_cell``. Each cycle is scored clean
+    (``mode`` = "clean") and under every attack in every onset mode. Twin scores are
+    reported per alignment as ``twin_<align>``. With ``edge_frac`` > 0 the twin score
+    leaves out rows whose clean measured voltage lies near the history voltage extremes
+    (the mask is taken from the clean cycle, so an attack cannot move it)."""
+    rows: List[dict] = []
+    for base, hist, tw, (t, v, i), cases in blind_cases(streams, cell, attacks, modes, history, twin_kw,
+                                                        max_eval_cycles, seed):
+        try:
+            arx = ARX.fit(hist)
+        except np.linalg.LinAlgError:
+            continue
+        hist_v = np.concatenate([h[1] for h in hist])
+        refs = {a: history_reference(tw, arx, hist, a, ekf=ekf and a == aligns[0], edge_frac=edge_frac)
+                for a in aligns}
+        keep = operating_mask(hist_v, v, edge_frac) if edge_frac > 0 else None
+        ekf_med = refs[aligns[0]].ekf_med
         for mode, fam, mag, frac, vv, ii in cases:
             row = {**base, "mode": mode, "attack": fam, "magnitude": mag, "onset_frac": frac,
                    "arx": _cusum_max(arx.errors(vv, ii) - refs[aligns[0]].arx_mean),
@@ -501,7 +527,7 @@ ORIGIN = {"clean": "NORMAL", "voltage_bias_mV": "SENSOR_VOLTAGE", "voltage_drift
           "current_offset_pct": "SENSOR_CURRENT", "coordinated_pct": "COORDINATED"}
 
 __all__ = ["ONSET", "ONSET_MODES", "onset_for", "HistoryReference", "history_reference", "twin_score_blind",
-           "ekf_score_blind", "evaluate_cell_blind", "REFIT_STRATEGIES", "sequence_scores",
+           "ekf_score_blind", "ekf_trace", "blind_cases", "evaluate_cell_blind", "REFIT_STRATEGIES", "sequence_scores",
            "ATTACKS", "ORIGIN", "apply_attack",
            "twin_score", "twin_features", "ekf_chi2_score", "ARX",
            "limits_score", "evaluate_cell", "threshold_at_fpr", "roc_auc", "multicycle_scores"]

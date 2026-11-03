@@ -42,11 +42,12 @@ N_JOBS = int(os.environ.get("N_JOBS", max(1, (os.cpu_count() or 2) - 1)))
 TWIN_KW = json.loads((OUTPUTS / "m3_v2" / "twin_config.json").read_text())["twin_kw"]   # chosen in Notebook 14
 b = load_bundle(BUNDLE)
 audit = pd.DataFrame(b.manifest["audit"])
+STREAM_CELLS = set(b.streams.cell.unique())
 timed = set(audit.loc[audit.time_source.isin(["recorded", "recorded_stitched"]), "cell"])
 TIER_V = ["HUST", "XJTU", "Farasis"]
 def cells(split, datasets=None):
     return [c for c in b.manifest["splits"].get(split, []) if c in timed and (datasets is None or c.split("/")[0] in datasets)
-            and c in set(b.streams.cell)]
+            and c in STREAM_CELLS]
 ALIGNS = ("none", "cycle")
 print(f"✓ twin settings {TWIN_KW}; timed cells: val {len(cells('val', TIER_V))}, test {len(cells('test', TIER_V))}, "
       f"control {len(cells('control'))}; {N_JOBS} workers")"""),

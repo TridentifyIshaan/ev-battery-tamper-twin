@@ -1,0 +1,1165 @@
+dataset,detector,mode,attack,magnitude,auc,rate
+HUST,Twin (proposed),clean,clean,0.0,,0.015384615384615385
+HUST,Twin (proposed),earlier,coordinated_pct,2.0,0.3227087442472058,0.015384615384615385
+HUST,Twin (proposed),earlier,coordinated_pct,5.0,0.6785272846811309,0.37948717948717947
+HUST,Twin (proposed),earlier,coordinated_pct,10.0,0.9701512163050625,0.7948717948717948
+HUST,Twin (proposed),earlier,current_gain_pct,1.0,0.29499013806706115,0.005128205128205128
+HUST,Twin (proposed),earlier,current_gain_pct,2.0,0.32365548980933595,0.02564102564102564
+HUST,Twin (proposed),earlier,current_gain_pct,5.0,0.7020907297830374,0.4153846153846154
+HUST,Twin (proposed),earlier,current_gain_pct,10.0,0.9834582511505588,0.8564102564102564
+HUST,Twin (proposed),earlier,current_gain_pct,25.0,1.0,1.0
+HUST,Twin (proposed),earlier,current_offset_pct,0.5,0.6091255752794215,0.11794871794871795
+HUST,Twin (proposed),earlier,current_offset_pct,1.0,0.8812623274161736,0.5230769230769231
+HUST,Twin (proposed),earlier,current_offset_pct,2.0,0.9826692965154503,0.8666666666666667
+HUST,Twin (proposed),earlier,current_offset_pct,5.0,1.0,1.0
+HUST,Twin (proposed),earlier,voltage_bias_mV,5.0,0.6652202498356344,0.19487179487179487
+HUST,Twin (proposed),earlier,voltage_bias_mV,10.0,0.7940565417488494,0.4358974358974359
+HUST,Twin (proposed),earlier,voltage_bias_mV,15.0,0.8854174884944116,0.6256410256410256
+HUST,Twin (proposed),earlier,voltage_bias_mV,25.0,0.9740959894806048,0.8717948717948718
+HUST,Twin (proposed),earlier,voltage_bias_mV,50.0,0.999973701512163,1.0
+HUST,Twin (proposed),earlier,voltage_bias_mV,100.0,1.0,1.0
+HUST,Twin (proposed),earlier,voltage_bias_mV,250.0,1.0,1.0
+HUST,Twin (proposed),earlier,voltage_drift_mV,10.0,0.7940565417488494,0.4358974358974359
+HUST,Twin (proposed),earlier,voltage_drift_mV,25.0,0.9740959894806048,0.8717948717948718
+HUST,Twin (proposed),earlier,voltage_drift_mV,50.0,0.999973701512163,1.0
+HUST,Twin (proposed),earlier,voltage_drift_mV,100.0,1.0,1.0
+HUST,Twin (proposed),earlier,voltage_freeze,1.0,1.0,1.0
+HUST,Twin (proposed),fixed30,coordinated_pct,2.0,0.757896120973044,0.28717948717948716
+HUST,Twin (proposed),fixed30,coordinated_pct,5.0,0.9772518080210388,0.8205128205128205
+HUST,Twin (proposed),fixed30,coordinated_pct,10.0,0.9994477317554241,0.9948717948717949
+HUST,Twin (proposed),fixed30,current_gain_pct,1.0,0.6362393162393163,0.10256410256410256
+HUST,Twin (proposed),fixed30,current_gain_pct,2.0,0.788560157790927,0.3435897435897436
+HUST,Twin (proposed),fixed30,current_gain_pct,5.0,0.9866666666666667,0.882051282051282
+HUST,Twin (proposed),fixed30,current_gain_pct,10.0,0.9997633136094675,1.0
+HUST,Twin (proposed),fixed30,current_gain_pct,25.0,1.0,1.0
+HUST,Twin (proposed),fixed30,current_offset_pct,0.5,0.5058514135437212,0.005128205128205128
+HUST,Twin (proposed),fixed30,current_offset_pct,1.0,0.7696515450361604,0.2564102564102564
+HUST,Twin (proposed),fixed30,current_offset_pct,2.0,0.9327810650887574,0.6615384615384615
+HUST,Twin (proposed),fixed30,current_offset_pct,5.0,0.9987113740959895,0.9897435897435898
+HUST,Twin (proposed),fixed30,voltage_bias_mV,5.0,0.6246942800788955,0.09230769230769231
+HUST,Twin (proposed),fixed30,voltage_bias_mV,10.0,0.7578435239973702,0.3230769230769231
+HUST,Twin (proposed),fixed30,voltage_bias_mV,15.0,0.8502827087442472,0.49230769230769234
+HUST,Twin (proposed),fixed30,voltage_bias_mV,25.0,0.9519526627218935,0.8051282051282052
+HUST,Twin (proposed),fixed30,voltage_bias_mV,50.0,0.9997633136094675,1.0
+HUST,Twin (proposed),fixed30,voltage_bias_mV,100.0,1.0,1.0
+HUST,Twin (proposed),fixed30,voltage_bias_mV,250.0,1.0,1.0
+HUST,Twin (proposed),fixed30,voltage_drift_mV,10.0,0.6190927021696252,0.08717948717948718
+HUST,Twin (proposed),fixed30,voltage_drift_mV,25.0,0.821328073635766,0.4153846153846154
+HUST,Twin (proposed),fixed30,voltage_drift_mV,50.0,0.9666009204470742,0.8102564102564103
+HUST,Twin (proposed),fixed30,voltage_drift_mV,100.0,0.9998159105851414,1.0
+HUST,Twin (proposed),fixed30,voltage_freeze,1.0,1.0,1.0
+HUST,Twin (proposed),random,coordinated_pct,2.0,0.6672189349112426,0.18974358974358974
+HUST,Twin (proposed),random,coordinated_pct,5.0,0.8614858645627876,0.558974358974359
+HUST,Twin (proposed),random,coordinated_pct,10.0,0.9770019723865878,0.8769230769230769
+HUST,Twin (proposed),random,current_gain_pct,1.0,0.5757001972386587,0.06153846153846154
+HUST,Twin (proposed),random,current_gain_pct,2.0,0.6758711374095989,0.1794871794871795
+HUST,Twin (proposed),random,current_gain_pct,5.0,0.8644444444444445,0.6410256410256411
+HUST,Twin (proposed),random,current_gain_pct,10.0,0.9726890203813281,0.8564102564102564
+HUST,Twin (proposed),random,current_gain_pct,25.0,0.9989217619986851,0.9948717948717949
+HUST,Twin (proposed),random,current_offset_pct,0.5,0.5105325443786982,0.03076923076923077
+HUST,Twin (proposed),random,current_offset_pct,1.0,0.6603418803418803,0.13846153846153847
+HUST,Twin (proposed),random,current_offset_pct,2.0,0.8292570677186062,0.4358974358974359
+HUST,Twin (proposed),random,current_offset_pct,5.0,0.9572123602892834,0.8153846153846154
+HUST,Twin (proposed),random,voltage_bias_mV,5.0,0.589362261669954,0.07179487179487179
+HUST,Twin (proposed),random,voltage_bias_mV,10.0,0.707284681130835,0.2205128205128205
+HUST,Twin (proposed),random,voltage_bias_mV,15.0,0.7608284023668639,0.3641025641025641
+HUST,Twin (proposed),random,voltage_bias_mV,25.0,0.8738856015779093,0.6
+HUST,Twin (proposed),random,voltage_bias_mV,50.0,0.9637738330046023,0.8769230769230769
+HUST,Twin (proposed),random,voltage_bias_mV,100.0,0.9943984220907298,0.9487179487179487
+HUST,Twin (proposed),random,voltage_bias_mV,250.0,0.999973701512163,1.0
+HUST,Twin (proposed),random,voltage_drift_mV,10.0,0.5842340565417489,0.07179487179487179
+HUST,Twin (proposed),random,voltage_drift_mV,25.0,0.7502695595003287,0.28205128205128205
+HUST,Twin (proposed),random,voltage_drift_mV,50.0,0.8959631821170283,0.6256410256410256
+HUST,Twin (proposed),random,voltage_drift_mV,100.0,0.9473372781065089,0.7897435897435897
+HUST,Twin (proposed),random,voltage_freeze,1.0,0.9996844181459567,0.9948717948717949
+HUST,Twin (proposed),start,coordinated_pct,2.0,0.3227087442472058,0.015384615384615385
+HUST,Twin (proposed),start,coordinated_pct,5.0,0.6785272846811309,0.37948717948717947
+HUST,Twin (proposed),start,coordinated_pct,10.0,0.9701512163050625,0.7948717948717948
+HUST,Twin (proposed),start,current_gain_pct,1.0,0.29499013806706115,0.005128205128205128
+HUST,Twin (proposed),start,current_gain_pct,2.0,0.32365548980933595,0.02564102564102564
+HUST,Twin (proposed),start,current_gain_pct,5.0,0.7020907297830374,0.4153846153846154
+HUST,Twin (proposed),start,current_gain_pct,10.0,0.9834582511505588,0.8564102564102564
+HUST,Twin (proposed),start,current_gain_pct,25.0,1.0,1.0
+HUST,Twin (proposed),start,current_offset_pct,0.5,0.6091255752794215,0.11794871794871795
+HUST,Twin (proposed),start,current_offset_pct,1.0,0.8812623274161736,0.5230769230769231
+HUST,Twin (proposed),start,current_offset_pct,2.0,0.9826692965154503,0.8666666666666667
+HUST,Twin (proposed),start,current_offset_pct,5.0,1.0,1.0
+HUST,Twin (proposed),start,voltage_bias_mV,5.0,0.6652202498356344,0.19487179487179487
+HUST,Twin (proposed),start,voltage_bias_mV,10.0,0.7940565417488494,0.4358974358974359
+HUST,Twin (proposed),start,voltage_bias_mV,15.0,0.8854174884944116,0.6256410256410256
+HUST,Twin (proposed),start,voltage_bias_mV,25.0,0.9740959894806048,0.8717948717948718
+HUST,Twin (proposed),start,voltage_bias_mV,50.0,0.999973701512163,1.0
+HUST,Twin (proposed),start,voltage_bias_mV,100.0,1.0,1.0
+HUST,Twin (proposed),start,voltage_bias_mV,250.0,1.0,1.0
+HUST,Twin (proposed),start,voltage_drift_mV,10.0,0.6754766600920447,0.18461538461538463
+HUST,Twin (proposed),start,voltage_drift_mV,25.0,0.884155161078238,0.5948717948717949
+HUST,Twin (proposed),start,voltage_drift_mV,50.0,0.9892176199868508,0.9128205128205128
+HUST,Twin (proposed),start,voltage_drift_mV,100.0,1.0,1.0
+HUST,Twin (proposed),start,voltage_freeze,1.0,1.0,1.0
+HUST,EKF (original),clean,clean,0.0,,0.06153846153846154
+HUST,EKF (original),earlier,coordinated_pct,2.0,0.5060618014464169,0.06153846153846154
+HUST,EKF (original),earlier,coordinated_pct,5.0,0.5221827744904668,0.05641025641025641
+HUST,EKF (original),earlier,coordinated_pct,10.0,0.5850098619329388,0.05641025641025641
+HUST,EKF (original),earlier,current_gain_pct,1.0,0.506508875739645,0.06153846153846154
+HUST,EKF (original),earlier,current_gain_pct,2.0,0.511689677843524,0.05641025641025641
+HUST,EKF (original),earlier,current_gain_pct,5.0,0.548586456278764,0.05641025641025641
+HUST,EKF (original),earlier,current_gain_pct,10.0,0.6374753451676528,0.05641025641025641
+HUST,EKF (original),earlier,current_gain_pct,25.0,0.8629322813938198,0.12307692307692308
+HUST,EKF (original),earlier,current_offset_pct,0.5,0.5000657462195923,0.05641025641025641
+HUST,EKF (original),earlier,current_offset_pct,1.0,0.5039842209072978,0.05641025641025641
+HUST,EKF (original),earlier,current_offset_pct,2.0,0.5228665351742274,0.06666666666666667
+HUST,EKF (original),earlier,current_offset_pct,5.0,0.6314003944773176,0.17435897435897435
+HUST,EKF (original),earlier,voltage_bias_mV,5.0,0.515818540433925,0.08205128205128205
+HUST,EKF (original),earlier,voltage_bias_mV,10.0,0.5540565417488494,0.12307692307692308
+HUST,EKF (original),earlier,voltage_bias_mV,15.0,0.6293491124260355,0.20512820512820512
+HUST,EKF (original),earlier,voltage_bias_mV,25.0,0.7760420775805391,0.38974358974358975
+HUST,EKF (original),earlier,voltage_bias_mV,50.0,0.9188691650230112,0.6564102564102564
+HUST,EKF (original),earlier,voltage_bias_mV,100.0,0.9788034188034188,0.882051282051282
+HUST,EKF (original),earlier,voltage_bias_mV,250.0,0.9902432610124918,0.9948717948717949
+HUST,EKF (original),earlier,voltage_drift_mV,10.0,0.5540565417488494,0.12307692307692308
+HUST,EKF (original),earlier,voltage_drift_mV,25.0,0.7760420775805391,0.38974358974358975
+HUST,EKF (original),earlier,voltage_drift_mV,50.0,0.9188691650230112,0.6564102564102564
+HUST,EKF (original),earlier,voltage_drift_mV,100.0,0.9788034188034188,0.882051282051282
+HUST,EKF (original),earlier,voltage_freeze,1.0,0.9754898093359632,0.9846153846153847
+HUST,EKF (original),fixed30,coordinated_pct,2.0,0.505706771860618,0.06153846153846154
+HUST,EKF (original),fixed30,coordinated_pct,5.0,0.5204470742932281,0.06153846153846154
+HUST,EKF (original),fixed30,coordinated_pct,10.0,0.5594345825115056,0.05641025641025641
+HUST,EKF (original),fixed30,current_gain_pct,1.0,0.5045759368836292,0.06153846153846154
+HUST,EKF (original),fixed30,current_gain_pct,2.0,0.5120315581854044,0.06153846153846154
+HUST,EKF (original),fixed30,current_gain_pct,5.0,0.5366995397764629,0.05641025641025641
+HUST,EKF (original),fixed30,current_gain_pct,10.0,0.6211439842209073,0.05641025641025641
+HUST,EKF (original),fixed30,current_gain_pct,25.0,0.838974358974359,0.1076923076923077
+HUST,EKF (original),fixed30,current_offset_pct,0.5,0.5050624589086128,0.06153846153846154
+HUST,EKF (original),fixed30,current_offset_pct,1.0,0.5037343852728469,0.05641025641025641
+HUST,EKF (original),fixed30,current_offset_pct,2.0,0.5234319526627219,0.06666666666666667
+HUST,EKF (original),fixed30,current_offset_pct,5.0,0.6266140696909928,0.17435897435897435
+HUST,EKF (original),fixed30,voltage_bias_mV,5.0,0.5019592373438527,0.07179487179487179
+HUST,EKF (original),fixed30,voltage_bias_mV,10.0,0.5247600262984878,0.09230769230769231
+HUST,EKF (original),fixed30,voltage_bias_mV,15.0,0.558422090729783,0.09743589743589744
+HUST,EKF (original),fixed30,voltage_bias_mV,25.0,0.6600131492439185,0.1641025641025641
+HUST,EKF (original),fixed30,voltage_bias_mV,50.0,0.8648257725180802,0.4717948717948718
+HUST,EKF (original),fixed30,voltage_bias_mV,100.0,0.9750953320184089,0.8564102564102564
+HUST,EKF (original),fixed30,voltage_bias_mV,250.0,0.9842472057856674,0.9948717948717949
+HUST,EKF (original),fixed30,voltage_drift_mV,10.0,0.5010519395134779,0.05641025641025641
+HUST,EKF (original),fixed30,voltage_drift_mV,25.0,0.5210913872452334,0.07179487179487179
+HUST,EKF (original),fixed30,voltage_drift_mV,50.0,0.6811439842209073,0.18974358974358974
+HUST,EKF (original),fixed30,voltage_drift_mV,100.0,0.9274687705456937,0.5743589743589743
+HUST,EKF (original),fixed30,voltage_freeze,1.0,0.9732807363576594,0.882051282051282
+HUST,EKF (original),random,coordinated_pct,2.0,0.4995923734385273,0.05641025641025641
+HUST,EKF (original),random,coordinated_pct,5.0,0.5161735700197239,0.05641025641025641
+HUST,EKF (original),random,coordinated_pct,10.0,0.5484944115713346,0.06153846153846154
+HUST,EKF (original),random,current_gain_pct,1.0,0.5036160420775806,0.06153846153846154
+HUST,EKF (original),random,current_gain_pct,2.0,0.5107429322813938,0.06153846153846154
+HUST,EKF (original),random,current_gain_pct,5.0,0.5294411571334648,0.05641025641025641
+HUST,EKF (original),random,current_gain_pct,10.0,0.6043523997370152,0.06153846153846154
+HUST,EKF (original),random,current_gain_pct,25.0,0.7965680473372782,0.08717948717948718
+HUST,EKF (original),random,current_offset_pct,0.5,0.5035371466140697,0.06153846153846154
+HUST,EKF (original),random,current_offset_pct,1.0,0.5003944773175543,0.05641025641025641
+HUST,EKF (original),random,current_offset_pct,2.0,0.5209730440499671,0.07179487179487179
+HUST,EKF (original),random,current_offset_pct,5.0,0.5871400394477317,0.14871794871794872
+HUST,EKF (original),random,voltage_bias_mV,5.0,0.5019460880999342,0.06153846153846154
+HUST,EKF (original),random,voltage_bias_mV,10.0,0.5421301775147929,0.1076923076923077
+HUST,EKF (original),random,voltage_bias_mV,15.0,0.5538198553583169,0.11282051282051282
+HUST,EKF (original),random,voltage_bias_mV,25.0,0.6410913872452334,0.18461538461538463
+HUST,EKF (original),random,voltage_bias_mV,50.0,0.8098487836949375,0.37948717948717947
+HUST,EKF (original),random,voltage_bias_mV,100.0,0.9491124260355029,0.7128205128205128
+HUST,EKF (original),random,voltage_bias_mV,250.0,0.9836686390532544,0.9846153846153847
+HUST,EKF (original),random,voltage_drift_mV,10.0,0.5004470742932281,0.05641025641025641
+HUST,EKF (original),random,voltage_drift_mV,25.0,0.5147666009204471,0.07179487179487179
+HUST,EKF (original),random,voltage_drift_mV,50.0,0.6494937541091387,0.18461538461538463
+HUST,EKF (original),random,voltage_drift_mV,100.0,0.8062195923734385,0.36923076923076925
+HUST,EKF (original),random,voltage_freeze,1.0,0.8923076923076924,0.5487179487179488
+HUST,EKF (original),start,coordinated_pct,2.0,0.5060618014464169,0.06153846153846154
+HUST,EKF (original),start,coordinated_pct,5.0,0.5221827744904668,0.05641025641025641
+HUST,EKF (original),start,coordinated_pct,10.0,0.5850098619329388,0.05641025641025641
+HUST,EKF (original),start,current_gain_pct,1.0,0.506508875739645,0.06153846153846154
+HUST,EKF (original),start,current_gain_pct,2.0,0.511689677843524,0.05641025641025641
+HUST,EKF (original),start,current_gain_pct,5.0,0.548586456278764,0.05641025641025641
+HUST,EKF (original),start,current_gain_pct,10.0,0.6374753451676528,0.05641025641025641
+HUST,EKF (original),start,current_gain_pct,25.0,0.8629322813938198,0.12307692307692308
+HUST,EKF (original),start,current_offset_pct,0.5,0.5000657462195923,0.05641025641025641
+HUST,EKF (original),start,current_offset_pct,1.0,0.5039842209072978,0.05641025641025641
+HUST,EKF (original),start,current_offset_pct,2.0,0.5228665351742274,0.06666666666666667
+HUST,EKF (original),start,current_offset_pct,5.0,0.6314003944773176,0.17435897435897435
+HUST,EKF (original),start,voltage_bias_mV,5.0,0.515818540433925,0.08205128205128205
+HUST,EKF (original),start,voltage_bias_mV,10.0,0.5540565417488494,0.12307692307692308
+HUST,EKF (original),start,voltage_bias_mV,15.0,0.6293491124260355,0.20512820512820512
+HUST,EKF (original),start,voltage_bias_mV,25.0,0.7760420775805391,0.38974358974358975
+HUST,EKF (original),start,voltage_bias_mV,50.0,0.9188691650230112,0.6564102564102564
+HUST,EKF (original),start,voltage_bias_mV,100.0,0.9788034188034188,0.882051282051282
+HUST,EKF (original),start,voltage_bias_mV,250.0,0.9902432610124918,0.9948717948717949
+HUST,EKF (original),start,voltage_drift_mV,10.0,0.5124260355029586,0.07692307692307693
+HUST,EKF (original),start,voltage_drift_mV,25.0,0.565207100591716,0.10256410256410256
+HUST,EKF (original),start,voltage_drift_mV,50.0,0.7687310979618672,0.3333333333333333
+HUST,EKF (original),start,voltage_drift_mV,100.0,0.9649704142011835,0.8051282051282052
+HUST,EKF (original),start,voltage_freeze,1.0,0.9754898093359632,0.9846153846153847
+HUST,EKF (tuned),clean,clean,0.0,,0.05128205128205128
+HUST,EKF (tuned),earlier,coordinated_pct,2.0,0.5112689020381328,0.046153846153846156
+HUST,EKF (tuned),earlier,coordinated_pct,5.0,0.7414858645627876,0.12307692307692308
+HUST,EKF (tuned),earlier,coordinated_pct,10.0,0.9223931623931624,0.6102564102564103
+HUST,EKF (tuned),earlier,current_gain_pct,1.0,0.46527284681130837,0.046153846153846156
+HUST,EKF (tuned),earlier,current_gain_pct,2.0,0.5032478632478633,0.046153846153846156
+HUST,EKF (tuned),earlier,current_gain_pct,5.0,0.7420118343195267,0.13333333333333333
+HUST,EKF (tuned),earlier,current_gain_pct,10.0,0.9268902038132807,0.5948717948717949
+HUST,EKF (tuned),earlier,current_gain_pct,25.0,0.984431295200526,0.9794871794871794
+HUST,EKF (tuned),earlier,current_offset_pct,0.5,0.8265877712031559,0.358974358974359
+HUST,EKF (tuned),earlier,current_offset_pct,1.0,0.9492965154503616,0.7025641025641025
+HUST,EKF (tuned),earlier,current_offset_pct,2.0,0.9821170282708744,0.9128205128205128
+HUST,EKF (tuned),earlier,current_offset_pct,5.0,0.9957922419460881,1.0
+HUST,EKF (tuned),earlier,voltage_bias_mV,5.0,0.5172912557527942,0.06153846153846154
+HUST,EKF (tuned),earlier,voltage_bias_mV,10.0,0.541801446416831,0.06666666666666667
+HUST,EKF (tuned),earlier,voltage_bias_mV,15.0,0.5716239316239317,0.07692307692307693
+HUST,EKF (tuned),earlier,voltage_bias_mV,25.0,0.6313214990138067,0.09743589743589744
+HUST,EKF (tuned),earlier,voltage_bias_mV,50.0,0.7601577909270217,0.2358974358974359
+HUST,EKF (tuned),earlier,voltage_bias_mV,100.0,0.9153977646285338,0.4666666666666667
+HUST,EKF (tuned),earlier,voltage_bias_mV,250.0,0.9889283366206443,1.0
+HUST,EKF (tuned),earlier,voltage_drift_mV,10.0,0.541801446416831,0.06666666666666667
+HUST,EKF (tuned),earlier,voltage_drift_mV,25.0,0.6313214990138067,0.09743589743589744
+HUST,EKF (tuned),earlier,voltage_drift_mV,50.0,0.7601577909270217,0.2358974358974359
+HUST,EKF (tuned),earlier,voltage_drift_mV,100.0,0.9153977646285338,0.4666666666666667
+HUST,EKF (tuned),earlier,voltage_freeze,1.0,1.0,1.0
+HUST,EKF (tuned),fixed30,coordinated_pct,2.0,0.6568178829717292,0.1076923076923077
+HUST,EKF (tuned),fixed30,coordinated_pct,5.0,0.9522419460881,0.7948717948717948
+HUST,EKF (tuned),fixed30,coordinated_pct,10.0,0.9966337935568704,0.9948717948717949
+HUST,EKF (tuned),fixed30,current_gain_pct,1.0,0.4798422090729783,0.046153846153846156
+HUST,EKF (tuned),fixed30,current_gain_pct,2.0,0.652689020381328,0.10256410256410256
+HUST,EKF (tuned),fixed30,current_gain_pct,5.0,0.9516370808678501,0.8
+HUST,EKF (tuned),fixed30,current_gain_pct,10.0,0.9968441814595661,1.0
+HUST,EKF (tuned),fixed30,current_gain_pct,25.0,1.0,1.0
+HUST,EKF (tuned),fixed30,current_offset_pct,0.5,0.768809993425378,0.22564102564102564
+HUST,EKF (tuned),fixed30,current_offset_pct,1.0,0.9190401051939513,0.6461538461538462
+HUST,EKF (tuned),fixed30,current_offset_pct,2.0,0.9764760026298488,0.8461538461538461
+HUST,EKF (tuned),fixed30,current_offset_pct,5.0,0.993767258382643,0.9948717948717949
+HUST,EKF (tuned),fixed30,voltage_bias_mV,5.0,0.5076134122287969,0.06153846153846154
+HUST,EKF (tuned),fixed30,voltage_bias_mV,10.0,0.5232873109796187,0.06153846153846154
+HUST,EKF (tuned),fixed30,voltage_bias_mV,15.0,0.5442603550295858,0.06666666666666667
+HUST,EKF (tuned),fixed30,voltage_bias_mV,25.0,0.5967126890203813,0.07692307692307693
+HUST,EKF (tuned),fixed30,voltage_bias_mV,50.0,0.74310322156476,0.1076923076923077
+HUST,EKF (tuned),fixed30,voltage_bias_mV,100.0,0.914017094017094,0.37948717948717947
+HUST,EKF (tuned),fixed30,voltage_bias_mV,250.0,0.9908744247205785,1.0
+HUST,EKF (tuned),fixed30,voltage_drift_mV,10.0,0.4790664036817883,0.05128205128205128
+HUST,EKF (tuned),fixed30,voltage_drift_mV,25.0,0.46957264957264955,0.05128205128205128
+HUST,EKF (tuned),fixed30,voltage_drift_mV,50.0,0.5104536489151874,0.05128205128205128
+HUST,EKF (tuned),fixed30,voltage_drift_mV,100.0,0.7065877712031559,0.07179487179487179
+HUST,EKF (tuned),fixed30,voltage_freeze,1.0,0.9998159105851414,1.0
+HUST,EKF (tuned),random,coordinated_pct,2.0,0.6008284023668639,0.08717948717948718
+HUST,EKF (tuned),random,coordinated_pct,5.0,0.8565154503616043,0.49743589743589745
+HUST,EKF (tuned),random,coordinated_pct,10.0,0.9687705456936226,0.8769230769230769
+HUST,EKF (tuned),random,current_gain_pct,1.0,0.4762130177514793,0.046153846153846156
+HUST,EKF (tuned),random,current_gain_pct,2.0,0.5806837606837607,0.09230769230769231
+HUST,EKF (tuned),random,current_gain_pct,5.0,0.8499671268902038,0.5230769230769231
+HUST,EKF (tuned),random,current_gain_pct,10.0,0.9616962524654832,0.882051282051282
+HUST,EKF (tuned),random,current_gain_pct,25.0,0.9969493754109139,0.9897435897435898
+HUST,EKF (tuned),random,current_offset_pct,0.5,0.707534516765286,0.19487179487179487
+HUST,EKF (tuned),random,current_offset_pct,1.0,0.855621301775148,0.4205128205128205
+HUST,EKF (tuned),random,current_offset_pct,2.0,0.9350164365548981,0.7435897435897436
+HUST,EKF (tuned),random,current_offset_pct,5.0,0.9861932938856016,0.9435897435897436
+HUST,EKF (tuned),random,voltage_bias_mV,5.0,0.4990664036817883,0.06153846153846154
+HUST,EKF (tuned),random,voltage_bias_mV,10.0,0.4961472715318869,0.05128205128205128
+HUST,EKF (tuned),random,voltage_bias_mV,15.0,0.5089940828402367,0.06153846153846154
+HUST,EKF (tuned),random,voltage_bias_mV,25.0,0.5327547666009205,0.06666666666666667
+HUST,EKF (tuned),random,voltage_bias_mV,50.0,0.654792899408284,0.07692307692307693
+HUST,EKF (tuned),random,voltage_bias_mV,100.0,0.8676397107166338,0.28717948717948716
+HUST,EKF (tuned),random,voltage_bias_mV,250.0,0.9883760683760684,0.9948717948717949
+HUST,EKF (tuned),random,voltage_drift_mV,10.0,0.47865877712031557,0.05128205128205128
+HUST,EKF (tuned),random,voltage_drift_mV,25.0,0.458698224852071,0.05128205128205128
+HUST,EKF (tuned),random,voltage_drift_mV,50.0,0.4880736357659435,0.046153846153846156
+HUST,EKF (tuned),random,voltage_drift_mV,100.0,0.6312689020381328,0.07692307692307693
+HUST,EKF (tuned),random,voltage_freeze,1.0,0.9904010519395134,0.958974358974359
+HUST,EKF (tuned),start,coordinated_pct,2.0,0.5112689020381328,0.046153846153846156
+HUST,EKF (tuned),start,coordinated_pct,5.0,0.7414858645627876,0.12307692307692308
+HUST,EKF (tuned),start,coordinated_pct,10.0,0.9223931623931624,0.6102564102564103
+HUST,EKF (tuned),start,current_gain_pct,1.0,0.46527284681130837,0.046153846153846156
+HUST,EKF (tuned),start,current_gain_pct,2.0,0.5032478632478633,0.046153846153846156
+HUST,EKF (tuned),start,current_gain_pct,5.0,0.7420118343195267,0.13333333333333333
+HUST,EKF (tuned),start,current_gain_pct,10.0,0.9268902038132807,0.5948717948717949
+HUST,EKF (tuned),start,current_gain_pct,25.0,0.984431295200526,0.9794871794871794
+HUST,EKF (tuned),start,current_offset_pct,0.5,0.8265877712031559,0.358974358974359
+HUST,EKF (tuned),start,current_offset_pct,1.0,0.9492965154503616,0.7025641025641025
+HUST,EKF (tuned),start,current_offset_pct,2.0,0.9821170282708744,0.9128205128205128
+HUST,EKF (tuned),start,current_offset_pct,5.0,0.9957922419460881,1.0
+HUST,EKF (tuned),start,voltage_bias_mV,5.0,0.5172912557527942,0.06153846153846154
+HUST,EKF (tuned),start,voltage_bias_mV,10.0,0.541801446416831,0.06666666666666667
+HUST,EKF (tuned),start,voltage_bias_mV,15.0,0.5716239316239317,0.07692307692307693
+HUST,EKF (tuned),start,voltage_bias_mV,25.0,0.6313214990138067,0.09743589743589744
+HUST,EKF (tuned),start,voltage_bias_mV,50.0,0.7601577909270217,0.2358974358974359
+HUST,EKF (tuned),start,voltage_bias_mV,100.0,0.9153977646285338,0.4666666666666667
+HUST,EKF (tuned),start,voltage_bias_mV,250.0,0.9889283366206443,1.0
+HUST,EKF (tuned),start,voltage_drift_mV,10.0,0.49167652859960553,0.05641025641025641
+HUST,EKF (tuned),start,voltage_drift_mV,25.0,0.5085075608152532,0.06153846153846154
+HUST,EKF (tuned),start,voltage_drift_mV,50.0,0.5823800131492439,0.06153846153846154
+HUST,EKF (tuned),start,voltage_drift_mV,100.0,0.7870874424720579,0.1282051282051282
+HUST,EKF (tuned),start,voltage_freeze,1.0,1.0,1.0
+HUST,bias EKF (tuned),clean,clean,0.0,,0.005128205128205128
+HUST,bias EKF (tuned),earlier,coordinated_pct,2.0,0.2869428007889546,0.005128205128205128
+HUST,bias EKF (tuned),earlier,coordinated_pct,5.0,0.6232741617357002,0.02564102564102564
+HUST,bias EKF (tuned),earlier,coordinated_pct,10.0,0.956318211702827,0.2205128205128205
+HUST,bias EKF (tuned),earlier,current_gain_pct,1.0,0.33228139381985533,0.005128205128205128
+HUST,bias EKF (tuned),earlier,current_gain_pct,2.0,0.3326232741617357,0.010256410256410256
+HUST,bias EKF (tuned),earlier,current_gain_pct,5.0,0.7136094674556213,0.07179487179487179
+HUST,bias EKF (tuned),earlier,current_gain_pct,10.0,0.9640499671268902,0.37948717948717947
+HUST,bias EKF (tuned),earlier,current_gain_pct,25.0,0.9884286653517422,0.8564102564102564
+HUST,bias EKF (tuned),earlier,current_offset_pct,0.5,0.36220907297830374,0.005128205128205128
+HUST,bias EKF (tuned),earlier,current_offset_pct,1.0,0.5952136752136752,0.005128205128205128
+HUST,bias EKF (tuned),earlier,current_offset_pct,2.0,0.8857593688362919,0.06666666666666667
+HUST,bias EKF (tuned),earlier,current_offset_pct,5.0,0.9856673241288626,0.6974358974358974
+HUST,bias EKF (tuned),earlier,voltage_bias_mV,5.0,0.6635371466140697,0.005128205128205128
+HUST,bias EKF (tuned),earlier,voltage_bias_mV,10.0,0.8270611439842209,0.015384615384615385
+HUST,bias EKF (tuned),earlier,voltage_bias_mV,15.0,0.8912294543063773,0.06153846153846154
+HUST,bias EKF (tuned),earlier,voltage_bias_mV,25.0,0.9593951347797501,0.26153846153846155
+HUST,bias EKF (tuned),earlier,voltage_bias_mV,50.0,0.983905325443787,0.717948717948718
+HUST,bias EKF (tuned),earlier,voltage_bias_mV,100.0,0.9813543721236029,0.9641025641025641
+HUST,bias EKF (tuned),earlier,voltage_bias_mV,250.0,0.9889546351084813,0.9846153846153847
+HUST,bias EKF (tuned),earlier,voltage_drift_mV,10.0,0.8270611439842209,0.015384615384615385
+HUST,bias EKF (tuned),earlier,voltage_drift_mV,25.0,0.9593951347797501,0.26153846153846155
+HUST,bias EKF (tuned),earlier,voltage_drift_mV,50.0,0.983905325443787,0.717948717948718
+HUST,bias EKF (tuned),earlier,voltage_drift_mV,100.0,0.9813543721236029,0.9641025641025641
+HUST,bias EKF (tuned),earlier,voltage_freeze,1.0,0.9950032873109796,0.9846153846153847
+HUST,bias EKF (tuned),fixed30,coordinated_pct,2.0,0.5095200525969756,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,coordinated_pct,5.0,0.7537146614069691,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,coordinated_pct,10.0,0.934595660749507,0.06666666666666667
+HUST,bias EKF (tuned),fixed30,current_gain_pct,1.0,0.48449704142011835,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,current_gain_pct,2.0,0.5169099276791584,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,current_gain_pct,5.0,0.7737804076265614,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,current_gain_pct,10.0,0.9394871794871795,0.08205128205128205
+HUST,bias EKF (tuned),fixed30,current_gain_pct,25.0,0.9846153846153847,0.717948717948718
+HUST,bias EKF (tuned),fixed30,current_offset_pct,0.5,0.43410913872452334,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,current_offset_pct,1.0,0.48110453648915186,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,current_offset_pct,2.0,0.7604076265614728,0.020512820512820513
+HUST,bias EKF (tuned),fixed30,current_offset_pct,5.0,0.9676528599605523,0.37435897435897436
+HUST,bias EKF (tuned),fixed30,voltage_bias_mV,5.0,0.5828007889546352,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,voltage_bias_mV,10.0,0.7089677843523997,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,voltage_bias_mV,15.0,0.8005917159763314,0.010256410256410256
+HUST,bias EKF (tuned),fixed30,voltage_bias_mV,25.0,0.8899671268902039,0.06666666666666667
+HUST,bias EKF (tuned),fixed30,voltage_bias_mV,50.0,0.9676002629848783,0.3487179487179487
+HUST,bias EKF (tuned),fixed30,voltage_bias_mV,100.0,0.9825904010519395,0.7692307692307693
+HUST,bias EKF (tuned),fixed30,voltage_bias_mV,250.0,0.9886916502301117,0.9846153846153847
+HUST,bias EKF (tuned),fixed30,voltage_drift_mV,10.0,0.5375936883629191,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,voltage_drift_mV,25.0,0.7298093359631821,0.005128205128205128
+HUST,bias EKF (tuned),fixed30,voltage_drift_mV,50.0,0.8792110453648915,0.06666666666666667
+HUST,bias EKF (tuned),fixed30,voltage_drift_mV,100.0,0.9726758711374096,0.3487179487179487
+HUST,bias EKF (tuned),fixed30,voltage_freeze,1.0,0.9892176199868508,0.9846153846153847
+HUST,bias EKF (tuned),random,coordinated_pct,2.0,0.48,0.005128205128205128
+HUST,bias EKF (tuned),random,coordinated_pct,5.0,0.6604207758053912,0.005128205128205128
+HUST,bias EKF (tuned),random,coordinated_pct,10.0,0.8556870479947403,0.05641025641025641
+HUST,bias EKF (tuned),random,current_gain_pct,1.0,0.4702301117685733,0.005128205128205128
+HUST,bias EKF (tuned),random,current_gain_pct,2.0,0.48139381985535834,0.005128205128205128
+HUST,bias EKF (tuned),random,current_gain_pct,5.0,0.648836291913215,0.010256410256410256
+HUST,bias EKF (tuned),random,current_gain_pct,10.0,0.8682445759368836,0.06666666666666667
+HUST,bias EKF (tuned),random,current_gain_pct,25.0,0.9694543063773833,0.5487179487179488
+HUST,bias EKF (tuned),random,current_offset_pct,0.5,0.46642998027613414,0.005128205128205128
+HUST,bias EKF (tuned),random,current_offset_pct,1.0,0.5001577909270217,0.005128205128205128
+HUST,bias EKF (tuned),random,current_offset_pct,2.0,0.681577909270217,0.02564102564102564
+HUST,bias EKF (tuned),random,current_offset_pct,5.0,0.8788428665351742,0.27692307692307694
+HUST,bias EKF (tuned),random,voltage_bias_mV,5.0,0.557172912557528,0.005128205128205128
+HUST,bias EKF (tuned),random,voltage_bias_mV,10.0,0.6520052596975674,0.010256410256410256
+HUST,bias EKF (tuned),random,voltage_bias_mV,15.0,0.7156476002629849,0.020512820512820513
+HUST,bias EKF (tuned),random,voltage_bias_mV,25.0,0.8130046022353715,0.09230769230769231
+HUST,bias EKF (tuned),random,voltage_bias_mV,50.0,0.9141222879684419,0.2923076923076923
+HUST,bias EKF (tuned),random,voltage_bias_mV,100.0,0.9661012491781723,0.6051282051282051
+HUST,bias EKF (tuned),random,voltage_bias_mV,250.0,0.9900591715976331,0.9076923076923077
+HUST,bias EKF (tuned),random,voltage_drift_mV,10.0,0.5320841551610782,0.005128205128205128
+HUST,bias EKF (tuned),random,voltage_drift_mV,25.0,0.6398422090729783,0.005128205128205128
+HUST,bias EKF (tuned),random,voltage_drift_mV,50.0,0.7864036817882972,0.07179487179487179
+HUST,bias EKF (tuned),random,voltage_drift_mV,100.0,0.8682051282051282,0.30256410256410254
+HUST,bias EKF (tuned),random,voltage_freeze,1.0,0.968560157790927,0.7282051282051282
+HUST,bias EKF (tuned),start,coordinated_pct,2.0,0.2869428007889546,0.005128205128205128
+HUST,bias EKF (tuned),start,coordinated_pct,5.0,0.6232741617357002,0.02564102564102564
+HUST,bias EKF (tuned),start,coordinated_pct,10.0,0.956318211702827,0.2205128205128205
+HUST,bias EKF (tuned),start,current_gain_pct,1.0,0.33228139381985533,0.005128205128205128
+HUST,bias EKF (tuned),start,current_gain_pct,2.0,0.3326232741617357,0.010256410256410256
+HUST,bias EKF (tuned),start,current_gain_pct,5.0,0.7136094674556213,0.07179487179487179
+HUST,bias EKF (tuned),start,current_gain_pct,10.0,0.9640499671268902,0.37948717948717947
+HUST,bias EKF (tuned),start,current_gain_pct,25.0,0.9884286653517422,0.8564102564102564
+HUST,bias EKF (tuned),start,current_offset_pct,0.5,0.36220907297830374,0.005128205128205128
+HUST,bias EKF (tuned),start,current_offset_pct,1.0,0.5952136752136752,0.005128205128205128
+HUST,bias EKF (tuned),start,current_offset_pct,2.0,0.8857593688362919,0.06666666666666667
+HUST,bias EKF (tuned),start,current_offset_pct,5.0,0.9856673241288626,0.6974358974358974
+HUST,bias EKF (tuned),start,voltage_bias_mV,5.0,0.6635371466140697,0.005128205128205128
+HUST,bias EKF (tuned),start,voltage_bias_mV,10.0,0.8270611439842209,0.015384615384615385
+HUST,bias EKF (tuned),start,voltage_bias_mV,15.0,0.8912294543063773,0.06153846153846154
+HUST,bias EKF (tuned),start,voltage_bias_mV,25.0,0.9593951347797501,0.26153846153846155
+HUST,bias EKF (tuned),start,voltage_bias_mV,50.0,0.983905325443787,0.717948717948718
+HUST,bias EKF (tuned),start,voltage_bias_mV,100.0,0.9813543721236029,0.9641025641025641
+HUST,bias EKF (tuned),start,voltage_bias_mV,250.0,0.9889546351084813,0.9846153846153847
+HUST,bias EKF (tuned),start,voltage_drift_mV,10.0,0.61767258382643,0.005128205128205128
+HUST,bias EKF (tuned),start,voltage_drift_mV,25.0,0.833767258382643,0.02564102564102564
+HUST,bias EKF (tuned),start,voltage_drift_mV,50.0,0.9430374753451677,0.18461538461538463
+HUST,bias EKF (tuned),start,voltage_drift_mV,100.0,0.9807232084155161,0.676923076923077
+HUST,bias EKF (tuned),start,voltage_freeze,1.0,0.9950032873109796,0.9846153846153847
+HUST,SoC check,clean,clean,0.0,,0.020512820512820513
+HUST,SoC check,earlier,coordinated_pct,2.0,0.8421038790269559,0.31794871794871793
+HUST,SoC check,earlier,coordinated_pct,5.0,0.9723076923076923,0.7589743589743589
+HUST,SoC check,earlier,coordinated_pct,10.0,0.9970019723865877,0.9435897435897436
+HUST,SoC check,earlier,current_gain_pct,1.0,0.530913872452334,0.06153846153846154
+HUST,SoC check,earlier,current_gain_pct,2.0,0.7387245233399079,0.2
+HUST,SoC check,earlier,current_gain_pct,5.0,0.9518474687705457,0.6564102564102564
+HUST,SoC check,earlier,current_gain_pct,10.0,0.9945825115055884,0.9025641025641026
+HUST,SoC check,earlier,current_gain_pct,25.0,0.9996318211702827,1.0
+HUST,SoC check,earlier,current_offset_pct,0.5,0.8204339250493097,0.2205128205128205
+HUST,SoC check,earlier,current_offset_pct,1.0,0.9237869822485207,0.5641025641025641
+HUST,SoC check,earlier,current_offset_pct,2.0,0.9848520710059172,0.8512820512820513
+HUST,SoC check,earlier,current_offset_pct,5.0,0.9989217619986851,0.9897435897435898
+HUST,SoC check,earlier,voltage_bias_mV,5.0,0.8967258382642999,0.31794871794871793
+HUST,SoC check,earlier,voltage_bias_mV,10.0,0.9567389875082183,0.6666666666666666
+HUST,SoC check,earlier,voltage_bias_mV,15.0,0.97146614069691,0.8205128205128205
+HUST,SoC check,earlier,voltage_bias_mV,25.0,0.984983563445102,0.9435897435897436
+HUST,SoC check,earlier,voltage_bias_mV,50.0,0.9983431952662722,0.9692307692307692
+HUST,SoC check,earlier,voltage_bias_mV,100.0,0.9994214332675871,0.9948717948717949
+HUST,SoC check,earlier,voltage_bias_mV,250.0,0.999947403024326,1.0
+HUST,SoC check,earlier,voltage_drift_mV,10.0,0.9567389875082183,0.6666666666666666
+HUST,SoC check,earlier,voltage_drift_mV,25.0,0.984983563445102,0.9435897435897436
+HUST,SoC check,earlier,voltage_drift_mV,50.0,0.9983431952662722,0.9692307692307692
+HUST,SoC check,earlier,voltage_drift_mV,100.0,0.9994214332675871,0.9948717948717949
+HUST,SoC check,earlier,voltage_freeze,1.0,1.0,1.0
+HUST,SoC check,fixed30,coordinated_pct,2.0,0.5810650887573965,0.035897435897435895
+HUST,SoC check,fixed30,coordinated_pct,5.0,0.7863773833004603,0.15384615384615385
+HUST,SoC check,fixed30,coordinated_pct,10.0,0.9212623274161735,0.4153846153846154
+HUST,SoC check,fixed30,current_gain_pct,1.0,0.4842998027613412,0.03076923076923077
+HUST,SoC check,fixed30,current_gain_pct,2.0,0.5235108481262327,0.09230769230769231
+HUST,SoC check,fixed30,current_gain_pct,5.0,0.7895069033530572,0.18461538461538463
+HUST,SoC check,fixed30,current_gain_pct,10.0,0.9403550295857989,0.49230769230769234
+HUST,SoC check,fixed30,current_gain_pct,25.0,0.9941617357001973,0.9230769230769231
+HUST,SoC check,fixed30,current_offset_pct,0.5,0.7180670611439842,0.08205128205128205
+HUST,SoC check,fixed30,current_offset_pct,1.0,0.8473898750821828,0.28205128205128205
+HUST,SoC check,fixed30,current_offset_pct,2.0,0.9362130177514792,0.6358974358974359
+HUST,SoC check,fixed30,current_offset_pct,5.0,0.9938461538461538,0.9230769230769231
+HUST,SoC check,fixed30,voltage_bias_mV,5.0,0.8217225509533201,0.18461538461538463
+HUST,SoC check,fixed30,voltage_bias_mV,10.0,0.9380670611439842,0.4461538461538462
+HUST,SoC check,fixed30,voltage_bias_mV,15.0,0.9637606837606838,0.6358974358974359
+HUST,SoC check,fixed30,voltage_bias_mV,25.0,0.9812228796844181,0.841025641025641
+HUST,SoC check,fixed30,voltage_bias_mV,50.0,0.9918737672583826,0.9435897435897436
+HUST,SoC check,fixed30,voltage_bias_mV,100.0,0.9966074950690336,0.9743589743589743
+HUST,SoC check,fixed30,voltage_bias_mV,250.0,0.9996844181459567,0.9948717948717949
+HUST,SoC check,fixed30,voltage_drift_mV,10.0,0.8336357659434582,0.18974358974358974
+HUST,SoC check,fixed30,voltage_drift_mV,25.0,0.9607363576594345,0.6153846153846154
+HUST,SoC check,fixed30,voltage_drift_mV,50.0,0.9867718606180145,0.8871794871794871
+HUST,SoC check,fixed30,voltage_drift_mV,100.0,0.9950558842866535,0.958974358974359
+HUST,SoC check,fixed30,voltage_freeze,1.0,0.9999211045364892,1.0
+HUST,SoC check,random,coordinated_pct,2.0,0.585982905982906,0.07179487179487179
+HUST,SoC check,random,coordinated_pct,5.0,0.7426955950032873,0.17435897435897435
+HUST,SoC check,random,coordinated_pct,10.0,0.802077580539119,0.3384615384615385
+HUST,SoC check,random,current_gain_pct,1.0,0.4752136752136752,0.041025641025641026
+HUST,SoC check,random,current_gain_pct,2.0,0.5107166337935569,0.08717948717948718
+HUST,SoC check,random,current_gain_pct,5.0,0.7192110453648916,0.19487179487179487
+HUST,SoC check,random,current_gain_pct,10.0,0.8566469428007889,0.4307692307692308
+HUST,SoC check,random,current_gain_pct,25.0,0.9554635108481262,0.8153846153846154
+HUST,SoC check,random,current_offset_pct,0.5,0.6446942800788955,0.05641025641025641
+HUST,SoC check,random,current_offset_pct,1.0,0.7466272189349112,0.17435897435897435
+HUST,SoC check,random,current_offset_pct,2.0,0.8355818540433925,0.4
+HUST,SoC check,random,current_offset_pct,5.0,0.9215121630506246,0.6974358974358974
+HUST,SoC check,random,voltage_bias_mV,5.0,0.7570414201183432,0.1794871794871795
+HUST,SoC check,random,voltage_bias_mV,10.0,0.8772255095332019,0.37435897435897436
+HUST,SoC check,random,voltage_bias_mV,15.0,0.8704273504273504,0.49230769230769234
+HUST,SoC check,random,voltage_bias_mV,25.0,0.9244838921761999,0.6871794871794872
+HUST,SoC check,random,voltage_bias_mV,50.0,0.9557001972386587,0.8307692307692308
+HUST,SoC check,random,voltage_bias_mV,100.0,0.9789612097304405,0.8769230769230769
+HUST,SoC check,random,voltage_bias_mV,250.0,0.9992899408284024,0.9846153846153847
+HUST,SoC check,random,voltage_drift_mV,10.0,0.7182774490466798,0.14871794871794872
+HUST,SoC check,random,voltage_drift_mV,25.0,0.8348060486522025,0.38461538461538464
+HUST,SoC check,random,voltage_drift_mV,50.0,0.9074687705456936,0.6666666666666666
+HUST,SoC check,random,voltage_drift_mV,100.0,0.9343589743589743,0.7487179487179487
+HUST,SoC check,random,voltage_freeze,1.0,0.9838395792241946,0.9025641025641026
+HUST,SoC check,start,coordinated_pct,2.0,0.8421038790269559,0.31794871794871793
+HUST,SoC check,start,coordinated_pct,5.0,0.9723076923076923,0.7589743589743589
+HUST,SoC check,start,coordinated_pct,10.0,0.9970019723865877,0.9435897435897436
+HUST,SoC check,start,current_gain_pct,1.0,0.530913872452334,0.06153846153846154
+HUST,SoC check,start,current_gain_pct,2.0,0.7387245233399079,0.2
+HUST,SoC check,start,current_gain_pct,5.0,0.9518474687705457,0.6564102564102564
+HUST,SoC check,start,current_gain_pct,10.0,0.9945825115055884,0.9025641025641026
+HUST,SoC check,start,current_gain_pct,25.0,0.9996318211702827,1.0
+HUST,SoC check,start,current_offset_pct,0.5,0.8204339250493097,0.2205128205128205
+HUST,SoC check,start,current_offset_pct,1.0,0.9237869822485207,0.5641025641025641
+HUST,SoC check,start,current_offset_pct,2.0,0.9848520710059172,0.8512820512820513
+HUST,SoC check,start,current_offset_pct,5.0,0.9989217619986851,0.9897435897435898
+HUST,SoC check,start,voltage_bias_mV,5.0,0.8967258382642999,0.31794871794871793
+HUST,SoC check,start,voltage_bias_mV,10.0,0.9567389875082183,0.6666666666666666
+HUST,SoC check,start,voltage_bias_mV,15.0,0.97146614069691,0.8205128205128205
+HUST,SoC check,start,voltage_bias_mV,25.0,0.984983563445102,0.9435897435897436
+HUST,SoC check,start,voltage_bias_mV,50.0,0.9983431952662722,0.9692307692307692
+HUST,SoC check,start,voltage_bias_mV,100.0,0.9994214332675871,0.9948717948717949
+HUST,SoC check,start,voltage_bias_mV,250.0,0.999947403024326,1.0
+HUST,SoC check,start,voltage_drift_mV,10.0,0.8984878369493754,0.3076923076923077
+HUST,SoC check,start,voltage_drift_mV,25.0,0.970913872452334,0.7538461538461538
+HUST,SoC check,start,voltage_drift_mV,50.0,0.9895332018408941,0.9282051282051282
+HUST,SoC check,start,voltage_drift_mV,100.0,0.9960552268244576,0.9692307692307692
+HUST,SoC check,start,voltage_freeze,1.0,1.0,1.0
+HUST,isolation forest,clean,clean,0.0,,0.015384615384615385
+HUST,isolation forest,earlier,coordinated_pct,2.0,0.7895595003287311,0.09743589743589744
+HUST,isolation forest,earlier,coordinated_pct,5.0,0.8581196581196581,0.1076923076923077
+HUST,isolation forest,earlier,coordinated_pct,10.0,0.9091124260355029,0.14358974358974358
+HUST,isolation forest,earlier,current_gain_pct,1.0,0.6086522024983564,0.035897435897435895
+HUST,isolation forest,earlier,current_gain_pct,2.0,0.6314266929651545,0.02564102564102564
+HUST,isolation forest,earlier,current_gain_pct,5.0,0.7052465483234714,0.046153846153846156
+HUST,isolation forest,earlier,current_gain_pct,10.0,0.7882445759368837,0.06666666666666667
+HUST,isolation forest,earlier,current_gain_pct,25.0,0.9417751479289941,0.18974358974358974
+HUST,isolation forest,earlier,current_offset_pct,0.5,0.6048652202498357,0.035897435897435895
+HUST,isolation forest,earlier,current_offset_pct,1.0,0.6392110453648915,0.041025641025641026
+HUST,isolation forest,earlier,current_offset_pct,2.0,0.7218408941485864,0.035897435897435895
+HUST,isolation forest,earlier,current_offset_pct,5.0,0.8987245233399079,0.06666666666666667
+HUST,isolation forest,earlier,voltage_bias_mV,5.0,0.6226692965154503,0.02564102564102564
+HUST,isolation forest,earlier,voltage_bias_mV,10.0,0.6607232084155161,0.020512820512820513
+HUST,isolation forest,earlier,voltage_bias_mV,15.0,0.7019329388560158,0.020512820512820513
+HUST,isolation forest,earlier,voltage_bias_mV,25.0,0.7680210387902695,0.02564102564102564
+HUST,isolation forest,earlier,voltage_bias_mV,50.0,0.8243523997370151,0.06153846153846154
+HUST,isolation forest,earlier,voltage_bias_mV,100.0,0.8781065088757396,0.06666666666666667
+HUST,isolation forest,earlier,voltage_bias_mV,250.0,0.9222879684418146,0.07692307692307693
+HUST,isolation forest,earlier,voltage_drift_mV,10.0,0.6607232084155161,0.020512820512820513
+HUST,isolation forest,earlier,voltage_drift_mV,25.0,0.7680210387902695,0.02564102564102564
+HUST,isolation forest,earlier,voltage_drift_mV,50.0,0.8243523997370151,0.06153846153846154
+HUST,isolation forest,earlier,voltage_drift_mV,100.0,0.8781065088757396,0.06666666666666667
+HUST,isolation forest,earlier,voltage_freeze,1.0,1.0,1.0
+HUST,isolation forest,fixed30,coordinated_pct,2.0,0.7022485207100592,0.05128205128205128
+HUST,isolation forest,fixed30,coordinated_pct,5.0,0.792767915844839,0.07179487179487179
+HUST,isolation forest,fixed30,coordinated_pct,10.0,0.8568047337278106,0.07692307692307693
+HUST,isolation forest,fixed30,current_gain_pct,1.0,0.5207100591715976,0.010256410256410256
+HUST,isolation forest,fixed30,current_gain_pct,2.0,0.5343063773833004,0.005128205128205128
+HUST,isolation forest,fixed30,current_gain_pct,5.0,0.5966074950690335,0.005128205128205128
+HUST,isolation forest,fixed30,current_gain_pct,10.0,0.6751873767258383,0.005128205128205128
+HUST,isolation forest,fixed30,current_gain_pct,25.0,0.8302432610124918,0.05128205128205128
+HUST,isolation forest,fixed30,current_offset_pct,0.5,0.5134253780407626,0.020512820512820513
+HUST,isolation forest,fixed30,current_offset_pct,1.0,0.5306508875739645,0.015384615384615385
+HUST,isolation forest,fixed30,current_offset_pct,2.0,0.5876923076923077,0.015384615384615385
+HUST,isolation forest,fixed30,current_offset_pct,5.0,0.8039710716633793,0.05128205128205128
+HUST,isolation forest,fixed30,voltage_bias_mV,5.0,0.6147271531886916,0.020512820512820513
+HUST,isolation forest,fixed30,voltage_bias_mV,10.0,0.6401840894148586,0.02564102564102564
+HUST,isolation forest,fixed30,voltage_bias_mV,15.0,0.6662195923734385,0.020512820512820513
+HUST,isolation forest,fixed30,voltage_bias_mV,25.0,0.7323602892833662,0.020512820512820513
+HUST,isolation forest,fixed30,voltage_bias_mV,50.0,0.8053122945430637,0.046153846153846156
+HUST,isolation forest,fixed30,voltage_bias_mV,100.0,0.8695332018408941,0.07179487179487179
+HUST,isolation forest,fixed30,voltage_bias_mV,250.0,0.9321236028928337,0.1076923076923077
+HUST,isolation forest,fixed30,voltage_drift_mV,10.0,0.7627350427350428,0.041025641025641026
+HUST,isolation forest,fixed30,voltage_drift_mV,25.0,0.8024983563445102,0.035897435897435895
+HUST,isolation forest,fixed30,voltage_drift_mV,50.0,0.8591190006574622,0.05128205128205128
+HUST,isolation forest,fixed30,voltage_drift_mV,100.0,0.9123997370151217,0.17435897435897435
+HUST,isolation forest,fixed30,voltage_freeze,1.0,1.0,1.0
+HUST,isolation forest,random,coordinated_pct,2.0,0.6230111768573307,0.03076923076923077
+HUST,isolation forest,random,coordinated_pct,5.0,0.6892044707429322,0.07179487179487179
+HUST,isolation forest,random,coordinated_pct,10.0,0.7469296515450362,0.041025641025641026
+HUST,isolation forest,random,current_gain_pct,1.0,0.5358053911900066,0.020512820512820513
+HUST,isolation forest,random,current_gain_pct,2.0,0.5448783694937541,0.015384615384615385
+HUST,isolation forest,random,current_gain_pct,5.0,0.593241288625904,0.010256410256410256
+HUST,isolation forest,random,current_gain_pct,10.0,0.6622748191978961,0.010256410256410256
+HUST,isolation forest,random,current_gain_pct,25.0,0.8053122945430637,0.05128205128205128
+HUST,isolation forest,random,current_offset_pct,0.5,0.5201577909270217,0.015384615384615385
+HUST,isolation forest,random,current_offset_pct,1.0,0.5396449704142012,0.020512820512820513
+HUST,isolation forest,random,current_offset_pct,2.0,0.5712294543063774,0.020512820512820513
+HUST,isolation forest,random,current_offset_pct,5.0,0.7242603550295857,0.035897435897435895
+HUST,isolation forest,random,voltage_bias_mV,5.0,0.5707823800131493,0.02564102564102564
+HUST,isolation forest,random,voltage_bias_mV,10.0,0.5900328731097962,0.020512820512820513
+HUST,isolation forest,random,voltage_bias_mV,15.0,0.609335963182117,0.020512820512820513
+HUST,isolation forest,random,voltage_bias_mV,25.0,0.6637738330046022,0.020512820512820513
+HUST,isolation forest,random,voltage_bias_mV,50.0,0.751715976331361,0.02564102564102564
+HUST,isolation forest,random,voltage_bias_mV,100.0,0.8281393819855358,0.06153846153846154
+HUST,isolation forest,random,voltage_bias_mV,250.0,0.9309664694280079,0.14871794871794872
+HUST,isolation forest,random,voltage_drift_mV,10.0,0.6402366863905326,0.03076923076923077
+HUST,isolation forest,random,voltage_drift_mV,25.0,0.6785272846811309,0.035897435897435895
+HUST,isolation forest,random,voltage_drift_mV,50.0,0.7454306377383301,0.05128205128205128
+HUST,isolation forest,random,voltage_drift_mV,100.0,0.8000525969756739,0.12307692307692308
+HUST,isolation forest,random,voltage_freeze,1.0,0.9829848783694938,0.717948717948718
+HUST,isolation forest,start,coordinated_pct,2.0,0.7895595003287311,0.09743589743589744
+HUST,isolation forest,start,coordinated_pct,5.0,0.8581196581196581,0.1076923076923077
+HUST,isolation forest,start,coordinated_pct,10.0,0.9091124260355029,0.14358974358974358
+HUST,isolation forest,start,current_gain_pct,1.0,0.6086522024983564,0.035897435897435895
+HUST,isolation forest,start,current_gain_pct,2.0,0.6314266929651545,0.02564102564102564
+HUST,isolation forest,start,current_gain_pct,5.0,0.7052465483234714,0.046153846153846156
+HUST,isolation forest,start,current_gain_pct,10.0,0.7882445759368837,0.06666666666666667
+HUST,isolation forest,start,current_gain_pct,25.0,0.9417751479289941,0.18974358974358974
+HUST,isolation forest,start,current_offset_pct,0.5,0.6048652202498357,0.035897435897435895
+HUST,isolation forest,start,current_offset_pct,1.0,0.6392110453648915,0.041025641025641026
+HUST,isolation forest,start,current_offset_pct,2.0,0.7218408941485864,0.035897435897435895
+HUST,isolation forest,start,current_offset_pct,5.0,0.8987245233399079,0.06666666666666667
+HUST,isolation forest,start,voltage_bias_mV,5.0,0.6226692965154503,0.02564102564102564
+HUST,isolation forest,start,voltage_bias_mV,10.0,0.6607232084155161,0.020512820512820513
+HUST,isolation forest,start,voltage_bias_mV,15.0,0.7019329388560158,0.020512820512820513
+HUST,isolation forest,start,voltage_bias_mV,25.0,0.7680210387902695,0.02564102564102564
+HUST,isolation forest,start,voltage_bias_mV,50.0,0.8243523997370151,0.06153846153846154
+HUST,isolation forest,start,voltage_bias_mV,100.0,0.8781065088757396,0.06666666666666667
+HUST,isolation forest,start,voltage_bias_mV,250.0,0.9222879684418146,0.07692307692307693
+HUST,isolation forest,start,voltage_drift_mV,10.0,0.770387902695595,0.041025641025641026
+HUST,isolation forest,start,voltage_drift_mV,25.0,0.8194871794871795,0.041025641025641026
+HUST,isolation forest,start,voltage_drift_mV,50.0,0.8788165680473373,0.07692307692307693
+HUST,isolation forest,start,voltage_drift_mV,100.0,0.9238132807363577,0.1794871794871795
+HUST,isolation forest,start,voltage_freeze,1.0,1.0,1.0
+XJTU,Twin (proposed),clean,clean,0.0,,0.0
+XJTU,Twin (proposed),earlier,coordinated_pct,2.0,0.5255102040816326,0.0
+XJTU,Twin (proposed),earlier,coordinated_pct,5.0,0.5825892857142857,0.0
+XJTU,Twin (proposed),earlier,coordinated_pct,10.0,0.6919642857142857,0.05357142857142857
+XJTU,Twin (proposed),earlier,current_gain_pct,1.0,0.5165816326530612,0.0
+XJTU,Twin (proposed),earlier,current_gain_pct,2.0,0.5264668367346939,0.0
+XJTU,Twin (proposed),earlier,current_gain_pct,5.0,0.5876913265306123,0.0
+XJTU,Twin (proposed),earlier,current_gain_pct,10.0,0.7008928571428571,0.05357142857142857
+XJTU,Twin (proposed),earlier,current_gain_pct,25.0,0.8912627551020408,0.2857142857142857
+XJTU,Twin (proposed),earlier,current_offset_pct,0.5,0.5714285714285714,0.0
+XJTU,Twin (proposed),earlier,current_offset_pct,1.0,0.6355229591836735,0.017857142857142856
+XJTU,Twin (proposed),earlier,current_offset_pct,2.0,0.7557397959183674,0.10714285714285714
+XJTU,Twin (proposed),earlier,current_offset_pct,5.0,0.9323979591836735,0.4642857142857143
+XJTU,Twin (proposed),earlier,voltage_bias_mV,5.0,0.49043367346938777,0.0
+XJTU,Twin (proposed),earlier,voltage_bias_mV,10.0,0.4885204081632653,0.0
+XJTU,Twin (proposed),earlier,voltage_bias_mV,15.0,0.492984693877551,0.017857142857142856
+XJTU,Twin (proposed),earlier,voltage_bias_mV,25.0,0.5663265306122449,0.017857142857142856
+XJTU,Twin (proposed),earlier,voltage_bias_mV,50.0,0.7413903061224489,0.10714285714285714
+XJTU,Twin (proposed),earlier,voltage_bias_mV,100.0,0.9333545918367347,0.4642857142857143
+XJTU,Twin (proposed),earlier,voltage_bias_mV,250.0,0.9996811224489796,0.9285714285714286
+XJTU,Twin (proposed),earlier,voltage_drift_mV,10.0,0.4885204081632653,0.0
+XJTU,Twin (proposed),earlier,voltage_drift_mV,25.0,0.5663265306122449,0.017857142857142856
+XJTU,Twin (proposed),earlier,voltage_drift_mV,50.0,0.7413903061224489,0.10714285714285714
+XJTU,Twin (proposed),earlier,voltage_drift_mV,100.0,0.9333545918367347,0.4642857142857143
+XJTU,Twin (proposed),earlier,voltage_freeze,1.0,1.0,1.0
+XJTU,Twin (proposed),fixed30,coordinated_pct,2.0,0.46316964285714285,0.0
+XJTU,Twin (proposed),fixed30,coordinated_pct,5.0,0.46970663265306123,0.0
+XJTU,Twin (proposed),fixed30,coordinated_pct,10.0,0.5538903061224489,0.017857142857142856
+XJTU,Twin (proposed),fixed30,current_gain_pct,1.0,0.47146045918367346,0.0
+XJTU,Twin (proposed),fixed30,current_gain_pct,2.0,0.4609375,0.0
+XJTU,Twin (proposed),fixed30,current_gain_pct,5.0,0.492984693877551,0.017857142857142856
+XJTU,Twin (proposed),fixed30,current_gain_pct,10.0,0.5784438775510204,0.017857142857142856
+XJTU,Twin (proposed),fixed30,current_gain_pct,25.0,0.7857142857142857,0.125
+XJTU,Twin (proposed),fixed30,current_offset_pct,0.5,0.5516581632653061,0.0
+XJTU,Twin (proposed),fixed30,current_offset_pct,1.0,0.5892857142857143,0.0
+XJTU,Twin (proposed),fixed30,current_offset_pct,2.0,0.6737882653061225,0.05357142857142857
+XJTU,Twin (proposed),fixed30,current_offset_pct,5.0,0.8399234693877551,0.25
+XJTU,Twin (proposed),fixed30,voltage_bias_mV,5.0,0.483577806122449,0.0
+XJTU,Twin (proposed),fixed30,voltage_bias_mV,10.0,0.4767219387755102,0.0
+XJTU,Twin (proposed),fixed30,voltage_bias_mV,15.0,0.4732142857142857,0.0
+XJTU,Twin (proposed),fixed30,voltage_bias_mV,25.0,0.5060586734693877,0.017857142857142856
+XJTU,Twin (proposed),fixed30,voltage_bias_mV,50.0,0.6218112244897959,0.05357142857142857
+XJTU,Twin (proposed),fixed30,voltage_bias_mV,100.0,0.8510841836734694,0.19642857142857142
+XJTU,Twin (proposed),fixed30,voltage_bias_mV,250.0,0.9910714285714286,0.8214285714285714
+XJTU,Twin (proposed),fixed30,voltage_drift_mV,10.0,0.4810267857142857,0.0
+XJTU,Twin (proposed),fixed30,voltage_drift_mV,25.0,0.4684311224489796,0.0
+XJTU,Twin (proposed),fixed30,voltage_drift_mV,50.0,0.5095663265306123,0.017857142857142856
+XJTU,Twin (proposed),fixed30,voltage_drift_mV,100.0,0.5991709183673469,0.05357142857142857
+XJTU,Twin (proposed),fixed30,voltage_freeze,1.0,0.9996811224489796,0.9821428571428571
+XJTU,Twin (proposed),random,coordinated_pct,2.0,0.4807079081632653,0.0
+XJTU,Twin (proposed),random,coordinated_pct,5.0,0.47385204081632654,0.0
+XJTU,Twin (proposed),random,coordinated_pct,10.0,0.5331632653061225,0.017857142857142856
+XJTU,Twin (proposed),random,current_gain_pct,1.0,0.4968112244897959,0.0
+XJTU,Twin (proposed),random,current_gain_pct,2.0,0.47544642857142855,0.0
+XJTU,Twin (proposed),random,current_gain_pct,5.0,0.5121173469387755,0.0
+XJTU,Twin (proposed),random,current_gain_pct,10.0,0.5642538265306123,0.017857142857142856
+XJTU,Twin (proposed),random,current_gain_pct,25.0,0.6854272959183674,0.125
+XJTU,Twin (proposed),random,current_offset_pct,0.5,0.5310905612244898,0.0
+XJTU,Twin (proposed),random,current_offset_pct,1.0,0.5676020408163265,0.0
+XJTU,Twin (proposed),random,current_offset_pct,2.0,0.5950255102040817,0.017857142857142856
+XJTU,Twin (proposed),random,current_offset_pct,5.0,0.7635522959183674,0.21428571428571427
+XJTU,Twin (proposed),random,voltage_bias_mV,5.0,0.48915816326530615,0.0
+XJTU,Twin (proposed),random,voltage_bias_mV,10.0,0.47815688775510207,0.0
+XJTU,Twin (proposed),random,voltage_bias_mV,15.0,0.4690688775510204,0.0
+XJTU,Twin (proposed),random,voltage_bias_mV,25.0,0.4807079081632653,0.017857142857142856
+XJTU,Twin (proposed),random,voltage_bias_mV,50.0,0.6080994897959183,0.03571428571428571
+XJTU,Twin (proposed),random,voltage_bias_mV,100.0,0.7413903061224489,0.17857142857142858
+XJTU,Twin (proposed),random,voltage_bias_mV,250.0,0.9429209183673469,0.5714285714285714
+XJTU,Twin (proposed),random,voltage_drift_mV,10.0,0.48246173469387754,0.0
+XJTU,Twin (proposed),random,voltage_drift_mV,25.0,0.4744897959183674,0.0
+XJTU,Twin (proposed),random,voltage_drift_mV,50.0,0.48963647959183676,0.017857142857142856
+XJTU,Twin (proposed),random,voltage_drift_mV,100.0,0.5350765306122449,0.05357142857142857
+XJTU,Twin (proposed),random,voltage_freeze,1.0,0.9333545918367347,0.7321428571428571
+XJTU,Twin (proposed),start,coordinated_pct,2.0,0.5255102040816326,0.0
+XJTU,Twin (proposed),start,coordinated_pct,5.0,0.5825892857142857,0.0
+XJTU,Twin (proposed),start,coordinated_pct,10.0,0.6919642857142857,0.05357142857142857
+XJTU,Twin (proposed),start,current_gain_pct,1.0,0.5165816326530612,0.0
+XJTU,Twin (proposed),start,current_gain_pct,2.0,0.5264668367346939,0.0
+XJTU,Twin (proposed),start,current_gain_pct,5.0,0.5876913265306123,0.0
+XJTU,Twin (proposed),start,current_gain_pct,10.0,0.7008928571428571,0.05357142857142857
+XJTU,Twin (proposed),start,current_gain_pct,25.0,0.8912627551020408,0.2857142857142857
+XJTU,Twin (proposed),start,current_offset_pct,0.5,0.5714285714285714,0.0
+XJTU,Twin (proposed),start,current_offset_pct,1.0,0.6355229591836735,0.017857142857142856
+XJTU,Twin (proposed),start,current_offset_pct,2.0,0.7557397959183674,0.10714285714285714
+XJTU,Twin (proposed),start,current_offset_pct,5.0,0.9323979591836735,0.4642857142857143
+XJTU,Twin (proposed),start,voltage_bias_mV,5.0,0.49043367346938777,0.0
+XJTU,Twin (proposed),start,voltage_bias_mV,10.0,0.4885204081632653,0.0
+XJTU,Twin (proposed),start,voltage_bias_mV,15.0,0.492984693877551,0.017857142857142856
+XJTU,Twin (proposed),start,voltage_bias_mV,25.0,0.5663265306122449,0.017857142857142856
+XJTU,Twin (proposed),start,voltage_bias_mV,50.0,0.7413903061224489,0.10714285714285714
+XJTU,Twin (proposed),start,voltage_bias_mV,100.0,0.9333545918367347,0.4642857142857143
+XJTU,Twin (proposed),start,voltage_bias_mV,250.0,0.9996811224489796,0.9285714285714286
+XJTU,Twin (proposed),start,voltage_drift_mV,10.0,0.47767857142857145,0.0
+XJTU,Twin (proposed),start,voltage_drift_mV,25.0,0.47385204081632654,0.0
+XJTU,Twin (proposed),start,voltage_drift_mV,50.0,0.5455994897959183,0.017857142857142856
+XJTU,Twin (proposed),start,voltage_drift_mV,100.0,0.7181122448979592,0.10714285714285714
+XJTU,Twin (proposed),start,voltage_freeze,1.0,1.0,1.0
+XJTU,EKF (original),clean,clean,0.0,,0.03571428571428571
+XJTU,EKF (original),earlier,coordinated_pct,2.0,0.49744897959183676,0.03571428571428571
+XJTU,EKF (original),earlier,coordinated_pct,5.0,0.4955357142857143,0.03571428571428571
+XJTU,EKF (original),earlier,coordinated_pct,10.0,0.4945790816326531,0.03571428571428571
+XJTU,EKF (original),earlier,current_gain_pct,1.0,0.4958545918367347,0.03571428571428571
+XJTU,EKF (original),earlier,current_gain_pct,2.0,0.4968112244897959,0.03571428571428571
+XJTU,EKF (original),earlier,current_gain_pct,5.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),earlier,current_gain_pct,10.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),earlier,current_gain_pct,25.0,0.4926658163265306,0.03571428571428571
+XJTU,EKF (original),earlier,current_offset_pct,0.5,0.5057397959183674,0.03571428571428571
+XJTU,EKF (original),earlier,current_offset_pct,1.0,0.5063775510204082,0.03571428571428571
+XJTU,EKF (original),earlier,current_offset_pct,2.0,0.5322066326530612,0.03571428571428571
+XJTU,EKF (original),earlier,current_offset_pct,5.0,0.5385841836734694,0.03571428571428571
+XJTU,EKF (original),earlier,voltage_bias_mV,5.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),earlier,voltage_bias_mV,10.0,0.46970663265306123,0.017857142857142856
+XJTU,EKF (original),earlier,voltage_bias_mV,15.0,0.45822704081632654,0.0
+XJTU,EKF (original),earlier,voltage_bias_mV,25.0,0.45982142857142855,0.0
+XJTU,EKF (original),earlier,voltage_bias_mV,50.0,0.4518494897959184,0.0
+XJTU,EKF (original),earlier,voltage_bias_mV,100.0,0.4658801020408163,0.017857142857142856
+XJTU,EKF (original),earlier,voltage_bias_mV,250.0,0.6240433673469388,0.017857142857142856
+XJTU,EKF (original),earlier,voltage_drift_mV,10.0,0.46970663265306123,0.017857142857142856
+XJTU,EKF (original),earlier,voltage_drift_mV,25.0,0.45982142857142855,0.0
+XJTU,EKF (original),earlier,voltage_drift_mV,50.0,0.4518494897959184,0.0
+XJTU,EKF (original),earlier,voltage_drift_mV,100.0,0.4658801020408163,0.017857142857142856
+XJTU,EKF (original),earlier,voltage_freeze,1.0,0.47225765306122447,0.03571428571428571
+XJTU,EKF (original),fixed30,coordinated_pct,2.0,0.4971301020408163,0.03571428571428571
+XJTU,EKF (original),fixed30,coordinated_pct,5.0,0.4955357142857143,0.03571428571428571
+XJTU,EKF (original),fixed30,coordinated_pct,10.0,0.4945790816326531,0.03571428571428571
+XJTU,EKF (original),fixed30,current_gain_pct,1.0,0.4958545918367347,0.03571428571428571
+XJTU,EKF (original),fixed30,current_gain_pct,2.0,0.4968112244897959,0.03571428571428571
+XJTU,EKF (original),fixed30,current_gain_pct,5.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),fixed30,current_gain_pct,10.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),fixed30,current_gain_pct,25.0,0.4764030612244898,0.017857142857142856
+XJTU,EKF (original),fixed30,current_offset_pct,0.5,0.5060586734693877,0.03571428571428571
+XJTU,EKF (original),fixed30,current_offset_pct,1.0,0.5063775510204082,0.03571428571428571
+XJTU,EKF (original),fixed30,current_offset_pct,2.0,0.5216836734693877,0.03571428571428571
+XJTU,EKF (original),fixed30,current_offset_pct,5.0,0.5385841836734694,0.03571428571428571
+XJTU,EKF (original),fixed30,voltage_bias_mV,5.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),fixed30,voltage_bias_mV,10.0,0.46970663265306123,0.017857142857142856
+XJTU,EKF (original),fixed30,voltage_bias_mV,15.0,0.4674744897959184,0.017857142857142856
+XJTU,EKF (original),fixed30,voltage_bias_mV,25.0,0.46619897959183676,0.017857142857142856
+XJTU,EKF (original),fixed30,voltage_bias_mV,50.0,0.4457908163265306,0.0
+XJTU,EKF (original),fixed30,voltage_bias_mV,100.0,0.4502551020408163,0.0
+XJTU,EKF (original),fixed30,voltage_bias_mV,250.0,0.5966198979591837,0.0
+XJTU,EKF (original),fixed30,voltage_drift_mV,10.0,0.4923469387755102,0.03571428571428571
+XJTU,EKF (original),fixed30,voltage_drift_mV,25.0,0.48692602040816324,0.03571428571428571
+XJTU,EKF (original),fixed30,voltage_drift_mV,50.0,0.45535714285714285,0.017857142857142856
+XJTU,EKF (original),fixed30,voltage_drift_mV,100.0,0.4486607142857143,0.017857142857142856
+XJTU,EKF (original),fixed30,voltage_freeze,1.0,0.3804209183673469,0.017857142857142856
+XJTU,EKF (original),random,coordinated_pct,2.0,0.49744897959183676,0.03571428571428571
+XJTU,EKF (original),random,coordinated_pct,5.0,0.49569515306122447,0.03571428571428571
+XJTU,EKF (original),random,coordinated_pct,10.0,0.4945790816326531,0.03571428571428571
+XJTU,EKF (original),random,current_gain_pct,1.0,0.4958545918367347,0.03571428571428571
+XJTU,EKF (original),random,current_gain_pct,2.0,0.49649234693877553,0.03571428571428571
+XJTU,EKF (original),random,current_gain_pct,5.0,0.4953762755102041,0.03571428571428571
+XJTU,EKF (original),random,current_gain_pct,10.0,0.49569515306122447,0.03571428571428571
+XJTU,EKF (original),random,current_gain_pct,25.0,0.4966517857142857,0.03571428571428571
+XJTU,EKF (original),random,current_offset_pct,0.5,0.5060586734693877,0.03571428571428571
+XJTU,EKF (original),random,current_offset_pct,1.0,0.506218112244898,0.03571428571428571
+XJTU,EKF (original),random,current_offset_pct,2.0,0.5082908163265306,0.03571428571428571
+XJTU,EKF (original),random,current_offset_pct,5.0,0.5151466836734694,0.03571428571428571
+XJTU,EKF (original),random,voltage_bias_mV,5.0,0.4950573979591837,0.03571428571428571
+XJTU,EKF (original),random,voltage_bias_mV,10.0,0.4770408163265306,0.03571428571428571
+XJTU,EKF (original),random,voltage_bias_mV,15.0,0.48086734693877553,0.017857142857142856
+XJTU,EKF (original),random,voltage_bias_mV,25.0,0.4733737244897959,0.03571428571428571
+XJTU,EKF (original),random,voltage_bias_mV,50.0,0.46524234693877553,0.03571428571428571
+XJTU,EKF (original),random,voltage_bias_mV,100.0,0.47799744897959184,0.03571428571428571
+XJTU,EKF (original),random,voltage_bias_mV,250.0,0.5782844387755102,0.0
+XJTU,EKF (original),random,voltage_drift_mV,10.0,0.49075255102040816,0.03571428571428571
+XJTU,EKF (original),random,voltage_drift_mV,25.0,0.47751913265306123,0.017857142857142856
+XJTU,EKF (original),random,voltage_drift_mV,50.0,0.4642857142857143,0.017857142857142856
+XJTU,EKF (original),random,voltage_drift_mV,100.0,0.45503826530612246,0.017857142857142856
+XJTU,EKF (original),random,voltage_freeze,1.0,0.359375,0.017857142857142856
+XJTU,EKF (original),start,coordinated_pct,2.0,0.49744897959183676,0.03571428571428571
+XJTU,EKF (original),start,coordinated_pct,5.0,0.4955357142857143,0.03571428571428571
+XJTU,EKF (original),start,coordinated_pct,10.0,0.4945790816326531,0.03571428571428571
+XJTU,EKF (original),start,current_gain_pct,1.0,0.4958545918367347,0.03571428571428571
+XJTU,EKF (original),start,current_gain_pct,2.0,0.4968112244897959,0.03571428571428571
+XJTU,EKF (original),start,current_gain_pct,5.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),start,current_gain_pct,10.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),start,current_gain_pct,25.0,0.4926658163265306,0.03571428571428571
+XJTU,EKF (original),start,current_offset_pct,0.5,0.5057397959183674,0.03571428571428571
+XJTU,EKF (original),start,current_offset_pct,1.0,0.5063775510204082,0.03571428571428571
+XJTU,EKF (original),start,current_offset_pct,2.0,0.5322066326530612,0.03571428571428571
+XJTU,EKF (original),start,current_offset_pct,5.0,0.5385841836734694,0.03571428571428571
+XJTU,EKF (original),start,voltage_bias_mV,5.0,0.49521683673469385,0.03571428571428571
+XJTU,EKF (original),start,voltage_bias_mV,10.0,0.46970663265306123,0.017857142857142856
+XJTU,EKF (original),start,voltage_bias_mV,15.0,0.45822704081632654,0.0
+XJTU,EKF (original),start,voltage_bias_mV,25.0,0.45982142857142855,0.0
+XJTU,EKF (original),start,voltage_bias_mV,50.0,0.4518494897959184,0.0
+XJTU,EKF (original),start,voltage_bias_mV,100.0,0.4658801020408163,0.017857142857142856
+XJTU,EKF (original),start,voltage_bias_mV,250.0,0.6240433673469388,0.017857142857142856
+XJTU,EKF (original),start,voltage_drift_mV,10.0,0.4920280612244898,0.03571428571428571
+XJTU,EKF (original),start,voltage_drift_mV,25.0,0.46524234693877553,0.017857142857142856
+XJTU,EKF (original),start,voltage_drift_mV,50.0,0.44419642857142855,0.0
+XJTU,EKF (original),start,voltage_drift_mV,100.0,0.4413265306122449,0.0
+XJTU,EKF (original),start,voltage_freeze,1.0,0.47225765306122447,0.03571428571428571
+XJTU,EKF (tuned),clean,clean,0.0,,0.017857142857142856
+XJTU,EKF (tuned),earlier,coordinated_pct,2.0,0.484375,0.017857142857142856
+XJTU,EKF (tuned),earlier,coordinated_pct,5.0,0.47225765306122447,0.017857142857142856
+XJTU,EKF (tuned),earlier,coordinated_pct,10.0,0.47767857142857145,0.017857142857142856
+XJTU,EKF (tuned),earlier,current_gain_pct,1.0,0.4888392857142857,0.017857142857142856
+XJTU,EKF (tuned),earlier,current_gain_pct,2.0,0.4840561224489796,0.017857142857142856
+XJTU,EKF (tuned),earlier,current_gain_pct,5.0,0.4764030612244898,0.017857142857142856
+XJTU,EKF (tuned),earlier,current_gain_pct,10.0,0.4789540816326531,0.017857142857142856
+XJTU,EKF (tuned),earlier,current_gain_pct,25.0,0.5245535714285714,0.03571428571428571
+XJTU,EKF (tuned),earlier,current_offset_pct,0.5,0.5299744897959183,0.017857142857142856
+XJTU,EKF (tuned),earlier,current_offset_pct,1.0,0.5631377551020408,0.017857142857142856
+XJTU,EKF (tuned),earlier,current_offset_pct,2.0,0.6434948979591837,0.03571428571428571
+XJTU,EKF (tuned),earlier,current_offset_pct,5.0,0.7675382653061225,0.10714285714285714
+XJTU,EKF (tuned),earlier,voltage_bias_mV,5.0,0.5006377551020408,0.017857142857142856
+XJTU,EKF (tuned),earlier,voltage_bias_mV,10.0,0.501594387755102,0.017857142857142856
+XJTU,EKF (tuned),earlier,voltage_bias_mV,15.0,0.5060586734693877,0.017857142857142856
+XJTU,EKF (tuned),earlier,voltage_bias_mV,25.0,0.5181760204081632,0.017857142857142856
+XJTU,EKF (tuned),earlier,voltage_bias_mV,50.0,0.5532525510204082,0.017857142857142856
+XJTU,EKF (tuned),earlier,voltage_bias_mV,100.0,0.6450892857142857,0.03571428571428571
+XJTU,EKF (tuned),earlier,voltage_bias_mV,250.0,0.7110969387755102,0.03571428571428571
+XJTU,EKF (tuned),earlier,voltage_drift_mV,10.0,0.501594387755102,0.017857142857142856
+XJTU,EKF (tuned),earlier,voltage_drift_mV,25.0,0.5181760204081632,0.017857142857142856
+XJTU,EKF (tuned),earlier,voltage_drift_mV,50.0,0.5532525510204082,0.017857142857142856
+XJTU,EKF (tuned),earlier,voltage_drift_mV,100.0,0.6450892857142857,0.03571428571428571
+XJTU,EKF (tuned),earlier,voltage_freeze,1.0,0.7802933673469388,0.19642857142857142
+XJTU,EKF (tuned),fixed30,coordinated_pct,2.0,0.4830994897959184,0.017857142857142856
+XJTU,EKF (tuned),fixed30,coordinated_pct,5.0,0.47767857142857145,0.017857142857142856
+XJTU,EKF (tuned),fixed30,coordinated_pct,10.0,0.49394132653061223,0.017857142857142856
+XJTU,EKF (tuned),fixed30,current_gain_pct,1.0,0.4885204081632653,0.017857142857142856
+XJTU,EKF (tuned),fixed30,current_gain_pct,2.0,0.48373724489795916,0.017857142857142856
+XJTU,EKF (tuned),fixed30,current_gain_pct,5.0,0.4764030612244898,0.017857142857142856
+XJTU,EKF (tuned),fixed30,current_gain_pct,10.0,0.49107142857142855,0.017857142857142856
+XJTU,EKF (tuned),fixed30,current_gain_pct,25.0,0.6316964285714286,0.03571428571428571
+XJTU,EKF (tuned),fixed30,current_offset_pct,0.5,0.5271045918367347,0.017857142857142856
+XJTU,EKF (tuned),fixed30,current_offset_pct,1.0,0.5545280612244898,0.017857142857142856
+XJTU,EKF (tuned),fixed30,current_offset_pct,2.0,0.6240433673469388,0.017857142857142856
+XJTU,EKF (tuned),fixed30,current_offset_pct,5.0,0.7579719387755102,0.08928571428571429
+XJTU,EKF (tuned),fixed30,voltage_bias_mV,5.0,0.49649234693877553,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_bias_mV,10.0,0.4961734693877551,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_bias_mV,15.0,0.49330357142857145,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_bias_mV,25.0,0.4945790816326531,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_bias_mV,50.0,0.5076530612244898,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_bias_mV,100.0,0.5540497448979592,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_bias_mV,250.0,0.6476403061224489,0.03571428571428571
+XJTU,EKF (tuned),fixed30,voltage_drift_mV,10.0,0.4882015306122449,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_drift_mV,25.0,0.48214285714285715,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_drift_mV,50.0,0.4728954081632653,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_drift_mV,100.0,0.4690688775510204,0.017857142857142856
+XJTU,EKF (tuned),fixed30,voltage_freeze,1.0,0.8628826530612245,0.4642857142857143
+XJTU,EKF (tuned),random,coordinated_pct,2.0,0.4846938775510204,0.017857142857142856
+XJTU,EKF (tuned),random,coordinated_pct,5.0,0.4811862244897959,0.017857142857142856
+XJTU,EKF (tuned),random,coordinated_pct,10.0,0.49521683673469385,0.017857142857142856
+XJTU,EKF (tuned),random,current_gain_pct,1.0,0.48995535714285715,0.017857142857142856
+XJTU,EKF (tuned),random,current_gain_pct,2.0,0.4848533163265306,0.017857142857142856
+XJTU,EKF (tuned),random,current_gain_pct,5.0,0.4768813775510204,0.017857142857142856
+XJTU,EKF (tuned),random,current_gain_pct,10.0,0.48947704081632654,0.017857142857142856
+XJTU,EKF (tuned),random,current_gain_pct,25.0,0.592155612244898,0.03571428571428571
+XJTU,EKF (tuned),random,current_offset_pct,0.5,0.5215242346938775,0.017857142857142856
+XJTU,EKF (tuned),random,current_offset_pct,1.0,0.5419323979591837,0.017857142857142856
+XJTU,EKF (tuned),random,current_offset_pct,2.0,0.5977359693877551,0.03571428571428571
+XJTU,EKF (tuned),random,current_offset_pct,5.0,0.7069515306122449,0.05357142857142857
+XJTU,EKF (tuned),random,voltage_bias_mV,5.0,0.4942602040816326,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_bias_mV,10.0,0.4950573979591837,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_bias_mV,15.0,0.4880420918367347,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_bias_mV,25.0,0.48294005102040816,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_bias_mV,50.0,0.4918686224489796,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_bias_mV,100.0,0.5224808673469388,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_bias_mV,250.0,0.5974170918367347,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_drift_mV,10.0,0.48692602040816324,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_drift_mV,25.0,0.4799107142857143,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_drift_mV,50.0,0.46779336734693877,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_drift_mV,100.0,0.45408163265306123,0.017857142857142856
+XJTU,EKF (tuned),random,voltage_freeze,1.0,0.7779017857142857,0.26785714285714285
+XJTU,EKF (tuned),start,coordinated_pct,2.0,0.484375,0.017857142857142856
+XJTU,EKF (tuned),start,coordinated_pct,5.0,0.47225765306122447,0.017857142857142856
+XJTU,EKF (tuned),start,coordinated_pct,10.0,0.47767857142857145,0.017857142857142856
+XJTU,EKF (tuned),start,current_gain_pct,1.0,0.4888392857142857,0.017857142857142856
+XJTU,EKF (tuned),start,current_gain_pct,2.0,0.4840561224489796,0.017857142857142856
+XJTU,EKF (tuned),start,current_gain_pct,5.0,0.4764030612244898,0.017857142857142856
+XJTU,EKF (tuned),start,current_gain_pct,10.0,0.4789540816326531,0.017857142857142856
+XJTU,EKF (tuned),start,current_gain_pct,25.0,0.5245535714285714,0.03571428571428571
+XJTU,EKF (tuned),start,current_offset_pct,0.5,0.5299744897959183,0.017857142857142856
+XJTU,EKF (tuned),start,current_offset_pct,1.0,0.5631377551020408,0.017857142857142856
+XJTU,EKF (tuned),start,current_offset_pct,2.0,0.6434948979591837,0.03571428571428571
+XJTU,EKF (tuned),start,current_offset_pct,5.0,0.7675382653061225,0.10714285714285714
+XJTU,EKF (tuned),start,voltage_bias_mV,5.0,0.5006377551020408,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_bias_mV,10.0,0.501594387755102,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_bias_mV,15.0,0.5060586734693877,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_bias_mV,25.0,0.5181760204081632,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_bias_mV,50.0,0.5532525510204082,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_bias_mV,100.0,0.6450892857142857,0.03571428571428571
+XJTU,EKF (tuned),start,voltage_bias_mV,250.0,0.7110969387755102,0.03571428571428571
+XJTU,EKF (tuned),start,voltage_drift_mV,10.0,0.4917091836734694,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_drift_mV,25.0,0.48660714285714285,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_drift_mV,50.0,0.48660714285714285,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_drift_mV,100.0,0.5047831632653061,0.017857142857142856
+XJTU,EKF (tuned),start,voltage_freeze,1.0,0.7802933673469388,0.19642857142857142
+XJTU,bias EKF (tuned),clean,clean,0.0,,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,coordinated_pct,2.0,0.5130739795918368,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,coordinated_pct,5.0,0.5184948979591837,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,coordinated_pct,10.0,0.6033163265306123,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,current_gain_pct,1.0,0.5066964285714286,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,current_gain_pct,2.0,0.5137117346938775,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,current_gain_pct,5.0,0.5216836734693877,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,current_gain_pct,10.0,0.6010841836734694,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,current_gain_pct,25.0,0.7525510204081632,0.0
+XJTU,bias EKF (tuned),earlier,current_offset_pct,0.5,0.5121173469387755,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,current_offset_pct,1.0,0.5350765306122449,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,current_offset_pct,2.0,0.5787627551020408,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,current_offset_pct,5.0,0.7366071428571429,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,voltage_bias_mV,5.0,0.4840561224489796,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,voltage_bias_mV,10.0,0.5261479591836735,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,voltage_bias_mV,15.0,0.5618622448979592,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,voltage_bias_mV,25.0,0.6026785714285714,0.0
+XJTU,bias EKF (tuned),earlier,voltage_bias_mV,50.0,0.7241709183673469,0.0
+XJTU,bias EKF (tuned),earlier,voltage_bias_mV,100.0,0.8010204081632653,0.0
+XJTU,bias EKF (tuned),earlier,voltage_bias_mV,250.0,0.8466198979591837,0.125
+XJTU,bias EKF (tuned),earlier,voltage_drift_mV,10.0,0.5261479591836735,0.017857142857142856
+XJTU,bias EKF (tuned),earlier,voltage_drift_mV,25.0,0.6026785714285714,0.0
+XJTU,bias EKF (tuned),earlier,voltage_drift_mV,50.0,0.7241709183673469,0.0
+XJTU,bias EKF (tuned),earlier,voltage_drift_mV,100.0,0.8010204081632653,0.0
+XJTU,bias EKF (tuned),earlier,voltage_freeze,1.0,0.8954081632653061,0.35714285714285715
+XJTU,bias EKF (tuned),fixed30,coordinated_pct,2.0,0.5041454081632653,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,coordinated_pct,5.0,0.5202487244897959,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,coordinated_pct,10.0,0.5880102040816326,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_gain_pct,1.0,0.5017538265306123,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_gain_pct,2.0,0.5023915816326531,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_gain_pct,5.0,0.5216836734693877,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_gain_pct,10.0,0.5978954081632653,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_gain_pct,25.0,0.7506377551020408,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_offset_pct,0.5,0.5086096938775511,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_offset_pct,1.0,0.5345982142857143,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_offset_pct,2.0,0.5723852040816326,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,current_offset_pct,5.0,0.7181122448979592,0.07142857142857142
+XJTU,bias EKF (tuned),fixed30,voltage_bias_mV,5.0,0.4963329081632653,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,voltage_bias_mV,10.0,0.5025510204081632,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,voltage_bias_mV,15.0,0.5298150510204082,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,voltage_bias_mV,25.0,0.5771683673469388,0.0
+XJTU,bias EKF (tuned),fixed30,voltage_bias_mV,50.0,0.6769770408163265,0.0
+XJTU,bias EKF (tuned),fixed30,voltage_bias_mV,100.0,0.7838010204081632,0.0
+XJTU,bias EKF (tuned),fixed30,voltage_bias_mV,250.0,0.8427933673469388,0.05357142857142857
+XJTU,bias EKF (tuned),fixed30,voltage_drift_mV,10.0,0.49856505102040816,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,voltage_drift_mV,25.0,0.5076530612244898,0.017857142857142856
+XJTU,bias EKF (tuned),fixed30,voltage_drift_mV,50.0,0.5535714285714286,0.0
+XJTU,bias EKF (tuned),fixed30,voltage_drift_mV,100.0,0.6603954081632653,0.0
+XJTU,bias EKF (tuned),fixed30,voltage_freeze,1.0,0.8587372448979592,0.07142857142857142
+XJTU,bias EKF (tuned),random,coordinated_pct,2.0,0.5033482142857143,0.017857142857142856
+XJTU,bias EKF (tuned),random,coordinated_pct,5.0,0.5239158163265306,0.017857142857142856
+XJTU,bias EKF (tuned),random,coordinated_pct,10.0,0.5653698979591837,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_gain_pct,1.0,0.5073341836734694,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_gain_pct,2.0,0.5074936224489796,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_gain_pct,5.0,0.5294961734693877,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_gain_pct,10.0,0.5755739795918368,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_gain_pct,25.0,0.7000956632653061,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_offset_pct,0.5,0.5054209183673469,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_offset_pct,1.0,0.5283801020408163,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_offset_pct,2.0,0.5274234693877551,0.017857142857142856
+XJTU,bias EKF (tuned),random,current_offset_pct,5.0,0.6492346938775511,0.03571428571428571
+XJTU,bias EKF (tuned),random,voltage_bias_mV,5.0,0.49521683673469385,0.017857142857142856
+XJTU,bias EKF (tuned),random,voltage_bias_mV,10.0,0.5038265306122449,0.017857142857142856
+XJTU,bias EKF (tuned),random,voltage_bias_mV,15.0,0.5210459183673469,0.017857142857142856
+XJTU,bias EKF (tuned),random,voltage_bias_mV,25.0,0.5376275510204082,0.017857142857142856
+XJTU,bias EKF (tuned),random,voltage_bias_mV,50.0,0.6442920918367347,0.0
+XJTU,bias EKF (tuned),random,voltage_bias_mV,100.0,0.7007334183673469,0.0
+XJTU,bias EKF (tuned),random,voltage_bias_mV,250.0,0.8179209183673469,0.07142857142857142
+XJTU,bias EKF (tuned),random,voltage_drift_mV,10.0,0.5012755102040817,0.017857142857142856
+XJTU,bias EKF (tuned),random,voltage_drift_mV,25.0,0.5049426020408163,0.017857142857142856
+XJTU,bias EKF (tuned),random,voltage_drift_mV,50.0,0.5342793367346939,0.017857142857142856
+XJTU,bias EKF (tuned),random,voltage_drift_mV,100.0,0.5959821428571429,0.0
+XJTU,bias EKF (tuned),random,voltage_freeze,1.0,0.8139349489795918,0.03571428571428571
+XJTU,bias EKF (tuned),start,coordinated_pct,2.0,0.5130739795918368,0.017857142857142856
+XJTU,bias EKF (tuned),start,coordinated_pct,5.0,0.5184948979591837,0.017857142857142856
+XJTU,bias EKF (tuned),start,coordinated_pct,10.0,0.6033163265306123,0.017857142857142856
+XJTU,bias EKF (tuned),start,current_gain_pct,1.0,0.5066964285714286,0.017857142857142856
+XJTU,bias EKF (tuned),start,current_gain_pct,2.0,0.5137117346938775,0.017857142857142856
+XJTU,bias EKF (tuned),start,current_gain_pct,5.0,0.5216836734693877,0.017857142857142856
+XJTU,bias EKF (tuned),start,current_gain_pct,10.0,0.6010841836734694,0.017857142857142856
+XJTU,bias EKF (tuned),start,current_gain_pct,25.0,0.7525510204081632,0.0
+XJTU,bias EKF (tuned),start,current_offset_pct,0.5,0.5121173469387755,0.017857142857142856
+XJTU,bias EKF (tuned),start,current_offset_pct,1.0,0.5350765306122449,0.017857142857142856
+XJTU,bias EKF (tuned),start,current_offset_pct,2.0,0.5787627551020408,0.017857142857142856
+XJTU,bias EKF (tuned),start,current_offset_pct,5.0,0.7366071428571429,0.017857142857142856
+XJTU,bias EKF (tuned),start,voltage_bias_mV,5.0,0.4840561224489796,0.017857142857142856
+XJTU,bias EKF (tuned),start,voltage_bias_mV,10.0,0.5261479591836735,0.017857142857142856
+XJTU,bias EKF (tuned),start,voltage_bias_mV,15.0,0.5618622448979592,0.017857142857142856
+XJTU,bias EKF (tuned),start,voltage_bias_mV,25.0,0.6026785714285714,0.0
+XJTU,bias EKF (tuned),start,voltage_bias_mV,50.0,0.7241709183673469,0.0
+XJTU,bias EKF (tuned),start,voltage_bias_mV,100.0,0.8010204081632653,0.0
+XJTU,bias EKF (tuned),start,voltage_bias_mV,250.0,0.8466198979591837,0.125
+XJTU,bias EKF (tuned),start,voltage_drift_mV,10.0,0.4926658163265306,0.017857142857142856
+XJTU,bias EKF (tuned),start,voltage_drift_mV,25.0,0.5459183673469388,0.017857142857142856
+XJTU,bias EKF (tuned),start,voltage_drift_mV,50.0,0.607780612244898,0.0
+XJTU,bias EKF (tuned),start,voltage_drift_mV,100.0,0.7251275510204082,0.0
+XJTU,bias EKF (tuned),start,voltage_freeze,1.0,0.8954081632653061,0.35714285714285715
+XJTU,SoC check,clean,clean,0.0,,0.0
+XJTU,SoC check,earlier,coordinated_pct,2.0,0.5975765306122449,0.0
+XJTU,SoC check,earlier,coordinated_pct,5.0,0.6568877551020408,0.0
+XJTU,SoC check,earlier,coordinated_pct,10.0,0.7614795918367347,0.0
+XJTU,SoC check,earlier,current_gain_pct,1.0,0.5577168367346939,0.0
+XJTU,SoC check,earlier,current_gain_pct,2.0,0.5956632653061225,0.0
+XJTU,SoC check,earlier,current_gain_pct,5.0,0.6466836734693877,0.0
+XJTU,SoC check,earlier,current_gain_pct,10.0,0.7586096938775511,0.0
+XJTU,SoC check,earlier,current_gain_pct,25.0,0.9043367346938775,0.125
+XJTU,SoC check,earlier,current_offset_pct,0.5,0.6170280612244898,0.0
+XJTU,SoC check,earlier,current_offset_pct,1.0,0.6591198979591837,0.0
+XJTU,SoC check,earlier,current_offset_pct,2.0,0.7426658163265306,0.0
+XJTU,SoC check,earlier,current_offset_pct,5.0,0.9027423469387755,0.14285714285714285
+XJTU,SoC check,earlier,voltage_bias_mV,5.0,0.5392219387755102,0.0
+XJTU,SoC check,earlier,voltage_bias_mV,10.0,0.5806760204081632,0.0
+XJTU,SoC check,earlier,voltage_bias_mV,15.0,0.5985331632653061,0.0
+XJTU,SoC check,earlier,voltage_bias_mV,25.0,0.6297831632653061,0.0
+XJTU,SoC check,earlier,voltage_bias_mV,50.0,0.6983418367346939,0.0
+XJTU,SoC check,earlier,voltage_bias_mV,100.0,0.814094387755102,0.03571428571428571
+XJTU,SoC check,earlier,voltage_bias_mV,250.0,0.9272959183673469,0.125
+XJTU,SoC check,earlier,voltage_drift_mV,10.0,0.5806760204081632,0.0
+XJTU,SoC check,earlier,voltage_drift_mV,25.0,0.6297831632653061,0.0
+XJTU,SoC check,earlier,voltage_drift_mV,50.0,0.6983418367346939,0.0
+XJTU,SoC check,earlier,voltage_drift_mV,100.0,0.814094387755102,0.03571428571428571
+XJTU,SoC check,earlier,voltage_freeze,1.0,0.9901147959183674,0.44642857142857145
+XJTU,SoC check,fixed30,coordinated_pct,2.0,0.5542091836734694,0.0
+XJTU,SoC check,fixed30,coordinated_pct,5.0,0.6125637755102041,0.0
+XJTU,SoC check,fixed30,coordinated_pct,10.0,0.6626275510204082,0.0
+XJTU,SoC check,fixed30,current_gain_pct,1.0,0.5318877551020408,0.0
+XJTU,SoC check,fixed30,current_gain_pct,2.0,0.5625,0.0
+XJTU,SoC check,fixed30,current_gain_pct,5.0,0.6176658163265306,0.0
+XJTU,SoC check,fixed30,current_gain_pct,10.0,0.6642219387755102,0.0
+XJTU,SoC check,fixed30,current_gain_pct,25.0,0.7681760204081632,0.03571428571428571
+XJTU,SoC check,fixed30,current_offset_pct,0.5,0.5857780612244898,0.0
+XJTU,SoC check,fixed30,current_offset_pct,1.0,0.6259566326530612,0.0
+XJTU,SoC check,fixed30,current_offset_pct,2.0,0.6766581632653061,0.0
+XJTU,SoC check,fixed30,current_offset_pct,5.0,0.814094387755102,0.017857142857142856
+XJTU,SoC check,fixed30,voltage_bias_mV,5.0,0.5232780612244898,0.0
+XJTU,SoC check,fixed30,voltage_bias_mV,10.0,0.5548469387755102,0.0
+XJTU,SoC check,fixed30,voltage_bias_mV,15.0,0.5771683673469388,0.0
+XJTU,SoC check,fixed30,voltage_bias_mV,25.0,0.5943877551020408,0.0
+XJTU,SoC check,fixed30,voltage_bias_mV,50.0,0.6138392857142857,0.0
+XJTU,SoC check,fixed30,voltage_bias_mV,100.0,0.6843112244897959,0.0
+XJTU,SoC check,fixed30,voltage_bias_mV,250.0,0.8440688775510204,0.125
+XJTU,SoC check,fixed30,voltage_drift_mV,10.0,0.5227997448979592,0.0
+XJTU,SoC check,fixed30,voltage_drift_mV,25.0,0.5682397959183674,0.0
+XJTU,SoC check,fixed30,voltage_drift_mV,50.0,0.5956632653061225,0.0
+XJTU,SoC check,fixed30,voltage_drift_mV,100.0,0.6326530612244898,0.0
+XJTU,SoC check,fixed30,voltage_freeze,1.0,0.9492984693877551,0.17857142857142858
+XJTU,SoC check,random,coordinated_pct,2.0,0.5294961734693877,0.0
+XJTU,SoC check,random,coordinated_pct,5.0,0.5931122448979592,0.0
+XJTU,SoC check,random,coordinated_pct,10.0,0.625,0.0
+XJTU,SoC check,random,current_gain_pct,1.0,0.5173788265306123,0.0
+XJTU,SoC check,random,current_gain_pct,2.0,0.5401785714285714,0.0
+XJTU,SoC check,random,current_gain_pct,5.0,0.5943877551020408,0.0
+XJTU,SoC check,random,current_gain_pct,10.0,0.6529017857142857,0.0
+XJTU,SoC check,random,current_gain_pct,25.0,0.7289540816326531,0.017857142857142856
+XJTU,SoC check,random,current_offset_pct,0.5,0.5460778061224489,0.0
+XJTU,SoC check,random,current_offset_pct,1.0,0.6022002551020408,0.0
+XJTU,SoC check,random,current_offset_pct,2.0,0.642219387755102,0.0
+XJTU,SoC check,random,current_offset_pct,5.0,0.7616390306122449,0.03571428571428571
+XJTU,SoC check,random,voltage_bias_mV,5.0,0.5232780612244898,0.0
+XJTU,SoC check,random,voltage_bias_mV,10.0,0.5551658163265306,0.0
+XJTU,SoC check,random,voltage_bias_mV,15.0,0.5583545918367347,0.0
+XJTU,SoC check,random,voltage_bias_mV,25.0,0.5499043367346939,0.0
+XJTU,SoC check,random,voltage_bias_mV,50.0,0.6125637755102041,0.0
+XJTU,SoC check,random,voltage_bias_mV,100.0,0.6900510204081632,0.017857142857142856
+XJTU,SoC check,random,voltage_bias_mV,250.0,0.8415178571428571,0.07142857142857142
+XJTU,SoC check,random,voltage_drift_mV,10.0,0.5231186224489796,0.0
+XJTU,SoC check,random,voltage_drift_mV,25.0,0.537468112244898,0.0
+XJTU,SoC check,random,voltage_drift_mV,50.0,0.5816326530612245,0.0
+XJTU,SoC check,random,voltage_drift_mV,100.0,0.5698341836734694,0.0
+XJTU,SoC check,random,voltage_freeze,1.0,0.8989158163265306,0.14285714285714285
+XJTU,SoC check,start,coordinated_pct,2.0,0.5975765306122449,0.0
+XJTU,SoC check,start,coordinated_pct,5.0,0.6568877551020408,0.0
+XJTU,SoC check,start,coordinated_pct,10.0,0.7614795918367347,0.0
+XJTU,SoC check,start,current_gain_pct,1.0,0.5577168367346939,0.0
+XJTU,SoC check,start,current_gain_pct,2.0,0.5956632653061225,0.0
+XJTU,SoC check,start,current_gain_pct,5.0,0.6466836734693877,0.0
+XJTU,SoC check,start,current_gain_pct,10.0,0.7586096938775511,0.0
+XJTU,SoC check,start,current_gain_pct,25.0,0.9043367346938775,0.125
+XJTU,SoC check,start,current_offset_pct,0.5,0.6170280612244898,0.0
+XJTU,SoC check,start,current_offset_pct,1.0,0.6591198979591837,0.0
+XJTU,SoC check,start,current_offset_pct,2.0,0.7426658163265306,0.0
+XJTU,SoC check,start,current_offset_pct,5.0,0.9027423469387755,0.14285714285714285
+XJTU,SoC check,start,voltage_bias_mV,5.0,0.5392219387755102,0.0
+XJTU,SoC check,start,voltage_bias_mV,10.0,0.5806760204081632,0.0
+XJTU,SoC check,start,voltage_bias_mV,15.0,0.5985331632653061,0.0
+XJTU,SoC check,start,voltage_bias_mV,25.0,0.6297831632653061,0.0
+XJTU,SoC check,start,voltage_bias_mV,50.0,0.6983418367346939,0.0
+XJTU,SoC check,start,voltage_bias_mV,100.0,0.814094387755102,0.03571428571428571
+XJTU,SoC check,start,voltage_bias_mV,250.0,0.9272959183673469,0.125
+XJTU,SoC check,start,voltage_drift_mV,10.0,0.5309311224489796,0.0
+XJTU,SoC check,start,voltage_drift_mV,25.0,0.5806760204081632,0.0
+XJTU,SoC check,start,voltage_drift_mV,50.0,0.6029974489795918,0.0
+XJTU,SoC check,start,voltage_drift_mV,100.0,0.6530612244897959,0.0
+XJTU,SoC check,start,voltage_freeze,1.0,0.9901147959183674,0.44642857142857145
+XJTU,isolation forest,clean,clean,0.0,,0.10714285714285714
+XJTU,isolation forest,earlier,coordinated_pct,2.0,0.7729591836734694,0.19642857142857142
+XJTU,isolation forest,earlier,coordinated_pct,5.0,0.8287627551020408,0.2857142857142857
+XJTU,isolation forest,earlier,coordinated_pct,10.0,0.8698979591836735,0.42857142857142855
+XJTU,isolation forest,earlier,current_gain_pct,1.0,0.5440051020408163,0.16071428571428573
+XJTU,isolation forest,earlier,current_gain_pct,2.0,0.5538903061224489,0.16071428571428573
+XJTU,isolation forest,earlier,current_gain_pct,5.0,0.5956632653061225,0.17857142857142858
+XJTU,isolation forest,earlier,current_gain_pct,10.0,0.6470025510204082,0.17857142857142858
+XJTU,isolation forest,earlier,current_gain_pct,25.0,0.7407525510204082,0.3392857142857143
+XJTU,isolation forest,earlier,current_offset_pct,0.5,0.5420918367346939,0.16071428571428573
+XJTU,isolation forest,earlier,current_offset_pct,1.0,0.5749362244897959,0.16071428571428573
+XJTU,isolation forest,earlier,current_offset_pct,2.0,0.610969387755102,0.17857142857142858
+XJTU,isolation forest,earlier,current_offset_pct,5.0,0.7130102040816326,0.23214285714285715
+XJTU,isolation forest,earlier,voltage_bias_mV,5.0,0.6820790816326531,0.19642857142857142
+XJTU,isolation forest,earlier,voltage_bias_mV,10.0,0.6839923469387755,0.19642857142857142
+XJTU,isolation forest,earlier,voltage_bias_mV,15.0,0.6871811224489796,0.19642857142857142
+XJTU,isolation forest,earlier,voltage_bias_mV,25.0,0.6977040816326531,0.19642857142857142
+XJTU,isolation forest,earlier,voltage_bias_mV,50.0,0.734375,0.21428571428571427
+XJTU,isolation forest,earlier,voltage_bias_mV,100.0,0.8169642857142857,0.25
+XJTU,isolation forest,earlier,voltage_bias_mV,250.0,0.9508928571428571,0.8214285714285714
+XJTU,isolation forest,earlier,voltage_drift_mV,10.0,0.6839923469387755,0.19642857142857142
+XJTU,isolation forest,earlier,voltage_drift_mV,25.0,0.6977040816326531,0.19642857142857142
+XJTU,isolation forest,earlier,voltage_drift_mV,50.0,0.734375,0.21428571428571427
+XJTU,isolation forest,earlier,voltage_drift_mV,100.0,0.8169642857142857,0.25
+XJTU,isolation forest,earlier,voltage_freeze,1.0,1.0,1.0
+XJTU,isolation forest,fixed30,coordinated_pct,2.0,0.6138392857142857,0.17857142857142858
+XJTU,isolation forest,fixed30,coordinated_pct,5.0,0.6584821428571429,0.17857142857142858
+XJTU,isolation forest,fixed30,coordinated_pct,10.0,0.7082270408163265,0.25
+XJTU,isolation forest,fixed30,current_gain_pct,1.0,0.5210459183673469,0.125
+XJTU,isolation forest,fixed30,current_gain_pct,2.0,0.5283801020408163,0.14285714285714285
+XJTU,isolation forest,fixed30,current_gain_pct,5.0,0.5510204081632653,0.14285714285714285
+XJTU,isolation forest,fixed30,current_gain_pct,10.0,0.5950255102040817,0.17857142857142858
+XJTU,isolation forest,fixed30,current_gain_pct,25.0,0.6996173469387755,0.26785714285714285
+XJTU,isolation forest,fixed30,current_offset_pct,0.5,0.5146683673469388,0.16071428571428573
+XJTU,isolation forest,fixed30,current_offset_pct,1.0,0.5290178571428571,0.16071428571428573
+XJTU,isolation forest,fixed30,current_offset_pct,2.0,0.5742984693877551,0.17857142857142858
+XJTU,isolation forest,fixed30,current_offset_pct,5.0,0.6603954081632653,0.17857142857142858
+XJTU,isolation forest,fixed30,voltage_bias_mV,5.0,0.6581632653061225,0.19642857142857142
+XJTU,isolation forest,fixed30,voltage_bias_mV,10.0,0.6677295918367347,0.19642857142857142
+XJTU,isolation forest,fixed30,voltage_bias_mV,15.0,0.6769770408163265,0.19642857142857142
+XJTU,isolation forest,fixed30,voltage_bias_mV,25.0,0.6836734693877551,0.19642857142857142
+XJTU,isolation forest,fixed30,voltage_bias_mV,50.0,0.7133290816326531,0.19642857142857142
+XJTU,isolation forest,fixed30,voltage_bias_mV,100.0,0.8007015306122449,0.23214285714285715
+XJTU,isolation forest,fixed30,voltage_bias_mV,250.0,0.9534438775510204,0.875
+XJTU,isolation forest,fixed30,voltage_drift_mV,10.0,0.6664540816326531,0.21428571428571427
+XJTU,isolation forest,fixed30,voltage_drift_mV,25.0,0.6871811224489796,0.21428571428571427
+XJTU,isolation forest,fixed30,voltage_drift_mV,50.0,0.7079081632653061,0.23214285714285715
+XJTU,isolation forest,fixed30,voltage_drift_mV,100.0,0.7566964285714286,0.23214285714285715
+XJTU,isolation forest,fixed30,voltage_freeze,1.0,1.0,1.0
+XJTU,isolation forest,random,coordinated_pct,2.0,0.5940688775510204,0.10714285714285714
+XJTU,isolation forest,random,coordinated_pct,5.0,0.6533801020408163,0.17857142857142858
+XJTU,isolation forest,random,coordinated_pct,10.0,0.6686862244897959,0.23214285714285715
+XJTU,isolation forest,random,current_gain_pct,1.0,0.529655612244898,0.14285714285714285
+XJTU,isolation forest,random,current_gain_pct,2.0,0.5318877551020408,0.10714285714285714
+XJTU,isolation forest,random,current_gain_pct,5.0,0.546875,0.125
+XJTU,isolation forest,random,current_gain_pct,10.0,0.5787627551020408,0.17857142857142858
+XJTU,isolation forest,random,current_gain_pct,25.0,0.7028061224489796,0.26785714285714285
+XJTU,isolation forest,random,current_offset_pct,0.5,0.5121173469387755,0.16071428571428573
+XJTU,isolation forest,random,current_offset_pct,1.0,0.5210459183673469,0.14285714285714285
+XJTU,isolation forest,random,current_offset_pct,2.0,0.5404974489795918,0.14285714285714285
+XJTU,isolation forest,random,current_offset_pct,5.0,0.6192602040816326,0.19642857142857142
+XJTU,isolation forest,random,voltage_bias_mV,5.0,0.5951849489795918,0.17857142857142858
+XJTU,isolation forest,random,voltage_bias_mV,10.0,0.5854591836734694,0.14285714285714285
+XJTU,isolation forest,random,voltage_bias_mV,15.0,0.6061862244897959,0.17857142857142858
+XJTU,isolation forest,random,voltage_bias_mV,25.0,0.5915178571428571,0.17857142857142858
+XJTU,isolation forest,random,voltage_bias_mV,50.0,0.6444515306122449,0.19642857142857142
+XJTU,isolation forest,random,voltage_bias_mV,100.0,0.7161989795918368,0.21428571428571427
+XJTU,isolation forest,random,voltage_bias_mV,250.0,0.8587372448979592,0.5357142857142857
+XJTU,isolation forest,random,voltage_drift_mV,10.0,0.5934311224489796,0.16071428571428573
+XJTU,isolation forest,random,voltage_drift_mV,25.0,0.6007653061224489,0.21428571428571427
+XJTU,isolation forest,random,voltage_drift_mV,50.0,0.6186224489795918,0.16071428571428573
+XJTU,isolation forest,random,voltage_drift_mV,100.0,0.6536989795918368,0.21428571428571427
+XJTU,isolation forest,random,voltage_freeze,1.0,0.9709821428571429,0.875
+XJTU,isolation forest,start,coordinated_pct,2.0,0.7729591836734694,0.19642857142857142
+XJTU,isolation forest,start,coordinated_pct,5.0,0.8287627551020408,0.2857142857142857
+XJTU,isolation forest,start,coordinated_pct,10.0,0.8698979591836735,0.42857142857142855
+XJTU,isolation forest,start,current_gain_pct,1.0,0.5440051020408163,0.16071428571428573
+XJTU,isolation forest,start,current_gain_pct,2.0,0.5538903061224489,0.16071428571428573
+XJTU,isolation forest,start,current_gain_pct,5.0,0.5956632653061225,0.17857142857142858
+XJTU,isolation forest,start,current_gain_pct,10.0,0.6470025510204082,0.17857142857142858
+XJTU,isolation forest,start,current_gain_pct,25.0,0.7407525510204082,0.3392857142857143
+XJTU,isolation forest,start,current_offset_pct,0.5,0.5420918367346939,0.16071428571428573
+XJTU,isolation forest,start,current_offset_pct,1.0,0.5749362244897959,0.16071428571428573
+XJTU,isolation forest,start,current_offset_pct,2.0,0.610969387755102,0.17857142857142858
+XJTU,isolation forest,start,current_offset_pct,5.0,0.7130102040816326,0.23214285714285715
+XJTU,isolation forest,start,voltage_bias_mV,5.0,0.6820790816326531,0.19642857142857142
+XJTU,isolation forest,start,voltage_bias_mV,10.0,0.6839923469387755,0.19642857142857142
+XJTU,isolation forest,start,voltage_bias_mV,15.0,0.6871811224489796,0.19642857142857142
+XJTU,isolation forest,start,voltage_bias_mV,25.0,0.6977040816326531,0.19642857142857142
+XJTU,isolation forest,start,voltage_bias_mV,50.0,0.734375,0.21428571428571427
+XJTU,isolation forest,start,voltage_bias_mV,100.0,0.8169642857142857,0.25
+XJTU,isolation forest,start,voltage_bias_mV,250.0,0.9508928571428571,0.8214285714285714
+XJTU,isolation forest,start,voltage_drift_mV,10.0,0.7665816326530612,0.25
+XJTU,isolation forest,start,voltage_drift_mV,25.0,0.7739158163265306,0.25
+XJTU,isolation forest,start,voltage_drift_mV,50.0,0.7981505102040817,0.2857142857142857
+XJTU,isolation forest,start,voltage_drift_mV,100.0,0.8405612244897959,0.30357142857142855
+XJTU,isolation forest,start,voltage_freeze,1.0,1.0,1.0
