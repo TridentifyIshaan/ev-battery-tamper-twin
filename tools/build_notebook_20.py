@@ -46,10 +46,11 @@ KEY = [("voltage_bias_mV", 25), ("voltage_bias_mV", 50), ("voltage_drift_mV", 50
        ("voltage_freeze", 1)]
 b = load_bundle(BUNDLE)
 audit = pd.DataFrame(b.manifest["audit"])
+STREAM_CELLS = set(b.streams.cell.unique())
 timed = set(audit.loc[audit.time_source.isin(["recorded", "recorded_stitched"]), "cell"])
 def cells(split):
     return [c for c in b.manifest["splits"].get(split, []) if c in timed and c.split("/")[0] in ("HUST", "XJTU")
-            and c in set(b.streams.cell)]
+            and c in STREAM_CELLS]
 print(f"✓ align={ALIGN}; val {len(cells('val'))}, test {len(cells('test'))} timed HUST/XJTU cells; {N_JOBS} workers")"""),
 code("""def _one(stream, cell, runs, gate):
     cyc = cell_cycles(stream, cell)

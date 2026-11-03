@@ -38,10 +38,11 @@ N_JOBS = int(os.environ.get("N_JOBS", max(1, (os.cpu_count() or 2) - 1)))
 BASE_KW = json.loads((OUTPUTS / "m3_v2" / "twin_config.json").read_text())["twin_kw"]
 b = load_bundle(BUNDLE)
 audit = pd.DataFrame(b.manifest["audit"])
+STREAM_CELLS = set(b.streams.cell.unique())
 timed = set(audit.loc[audit.time_source.isin(["recorded", "recorded_stitched"]), "cell"])
 def cells(split, datasets=("HUST", "XJTU")):
     return [c for c in b.manifest["splits"].get(split, []) if c in timed
-            and (datasets is None or c.split("/")[0] in datasets) and c in set(b.streams.cell)]
+            and (datasets is None or c.split("/")[0] in datasets) and c in STREAM_CELLS]
 def run(cell_list, kw, edge_frac, **extra):
     groups = {c: g for c, g in b.streams[b.streams.cell.isin(cell_list)].groupby("cell")}
     parts = Parallel(n_jobs=N_JOBS)(delayed(evaluate_cell_blind)(groups[c], c, twin_kw={**BASE_KW, **kw},
