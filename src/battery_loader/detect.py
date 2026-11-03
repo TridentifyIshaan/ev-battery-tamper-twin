@@ -396,6 +396,79 @@ def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tup
     return rows
 
 
+# ---------------------------------------------------------------- persistent attacks and the refit
+#: how the twin's history is chosen when every cycle may be attacked
+REFIT_STRATEGIES = ("oracle", "naive", "gated", "anchor")
+
+
+def _regular_cycles(cyc: Dict[int, tuple]) -> List[int]:
+    ks = sorted(cyc)
+    dur = np.array([cyc[k][0][-1] - cyc[k][0][0] for k in ks])
+    typical = float(np.median(dur)) if len(dur) else 0.0
+    return [k for k, d in zip(ks, dur) if typical > 0 and 0.5 * typical <= d <= 1.5 * typical
+            and len(cyc[k][0]) >= 40 and np.isfinite(cyc[k][1]).all() and np.isfinite(cyc[k][2]).all()]
+
+
+def _fit_and_reference(hist, twin_kw, align):
+    tw = fit_twin(hist, **(twin_kw or {}))
+    return tw, history_reference(tw, ARX.fit(hist), hist, align, ekf=False)
+
+
+def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = None, mag: float = 0.0,
+                    start: int = 4, history: int = 2, twin_kw: Optional[dict] = None, align: str = "none",
+                    gate_threshold: Optional[float] = None) -> List[dict]:
+    """Onset-free twin scores along a cell's regular stored cycles under a persistent attack.
+
+    The attack (``family``, ``mag``; None = clean run) is active on every received
+    cycle from regular position ``start`` on, over the whole cycle and, for a drift,
+    already at its final value. For each evaluated position the twin is refitted on
+    ``history`` earlier cycles chosen by each strategy:
+
+    * ``oracle``: the clean versions of the previous cycles (the assumption of the
+      known-onset protocol; not available in practice);
+    * ``naive``: the previous cycles as received, attacked or not;
+    * ``gated``: the most recent received cycles whose own ``gated`` score was at or
+      below ``gate_threshold`` (cycles that passed detection); only with a threshold;
+    * ``anchor``: a twin fitted once on the cell's first ``history`` regular cycles
+      and never refitted.
+
+    Returns one row per evaluated position with the score of each strategy."""
+    reg = _regular_cycles(cyc)
+    if len(reg) <= history:
+        return []
+    clean = [cyc[k][:3] for k in reg]
+    tw0, _ = _fit_and_reference(clean[:history], twin_kw, align)
+    r0 = float(abs(tw0.coef[-1 - len(tw0.taus)])) if len(tw0.coef) > len(tw0.taus) else 0.0
+    received = []
+    for pos, (t, v, i) in enumerate(clean):
+        if family is not None and pos >= start:
+            v, i = apply_attack(v, i, family, mag, 0, r0, developed=True)
+        received.append((t, v, i))
+    anchor = _fit_and_reference(received[:history], twin_kw, align)
+    accepted = list(range(history))          # positions usable as gated history (start cycles assumed clean)
+    rows = []
+    for pos in range(history, len(reg)):
+        t, v, i = received[pos]
+        row = {"cell": cell, "dataset": cell.split("/")[0], "position": pos, "cycle": reg[pos],
+               "attack": family or "clean", "magnitude": mag if family else 0.0,
+               "attacked": bool(family is not None and pos >= start), "since_start": pos - start}
+        try:
+            for name, hist in (("oracle", clean[pos - history:pos]), ("naive", received[pos - history:pos])):
+                tw, ref = _fit_and_reference(hist, twin_kw, align)
+                row[name] = twin_score_blind(tw, ref, t, v, i, align)
+            row["anchor"] = twin_score_blind(anchor[0], anchor[1], t, v, i, align)
+            if gate_threshold is not None:
+                tw, ref = _fit_and_reference([received[p] for p in accepted[-history:]], twin_kw, align)
+                row["gated"] = twin_score_blind(tw, ref, t, v, i, align)
+                row["accepted"] = bool(row["gated"] <= gate_threshold)
+                if row["accepted"]:
+                    accepted.append(pos)
+        except np.linalg.LinAlgError:
+            continue
+        rows.append(row)
+    return rows
+
+
 def threshold_at_fpr(clean_scores: np.ndarray, fpr: float = 0.01) -> float:
     return float(np.quantile(np.asarray(clean_scores, float), 1 - fpr))
 
@@ -416,7 +489,8 @@ ORIGIN = {"clean": "NORMAL", "voltage_bias_mV": "SENSOR_VOLTAGE", "voltage_drift
           "current_offset_pct": "SENSOR_CURRENT", "coordinated_pct": "COORDINATED"}
 
 __all__ = ["ONSET", "ONSET_MODES", "onset_for", "HistoryReference", "history_reference", "twin_score_blind",
-           "ekf_score_blind", "evaluate_cell_blind", "ATTACKS", "ORIGIN", "apply_attack",
+           "ekf_score_blind", "evaluate_cell_blind", "REFIT_STRATEGIES", "sequence_scores",
+           "ATTACKS", "ORIGIN", "apply_attack",
            "twin_score", "twin_features", "ekf_chi2_score", "ARX",
            "limits_score", "evaluate_cell", "threshold_at_fpr", "roc_auc", "multicycle_scores"]
 

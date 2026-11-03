@@ -6,7 +6,7 @@ import pytest
 from battery_loader.bundle import extract_frame, load_bundle, write_bundle
 from battery_loader.detect import (
     ARX, ATTACKS, ONSET, ONSET_MODES, apply_attack, evaluate_cell, evaluate_cell_blind, history_reference,
-    multicycle_scores, onset_for, roc_auc, threshold_at_fpr, twin_score_blind,
+    multicycle_scores, onset_for, roc_auc, sequence_scores, threshold_at_fpr, twin_score_blind,
 )
 from battery_loader.soh_curves import (
     bootstrap_ci, choose_band, curve_features, drop_constant, label_cycles, regression_metrics,
@@ -147,6 +147,30 @@ def test_blind_evaluation_rows(bundle, hust_cycles):
     for mode in ONSET_MODES:
         att = rows.loc[(rows["mode"] == mode) & (rows.attack == "voltage_bias_mV"), "twin_none"]
         assert roc_auc(clean, att) >= 0.9, mode
+
+
+# ---------------------------------------------------------------- persistent attacks and the refit (M3)
+def test_sequence_scores_strategies(hust_cycles):
+    cell, cyc = hust_cycles
+    clean = pd.DataFrame(sequence_scores(cyc, cell, start=4, gate_threshold=1e9))
+    assert {"oracle", "naive", "gated", "anchor", "accepted"} <= set(clean.columns)
+    assert not clean.attacked.any() and clean.accepted.all()
+    np.testing.assert_allclose(clean.oracle, clean.naive)            # clean history: same twin
+    np.testing.assert_allclose(clean.gated, clean.naive)             # everything accepted: same history
+
+
+def test_naive_refit_learns_a_persistent_bias(hust_cycles):
+    cell, cyc = hust_cycles
+    rows = pd.DataFrame(sequence_scores(cyc, cell, "voltage_bias_mV", 50, start=4))
+    late = rows[rows.since_start >= 2]                                 # history fully attacked
+    assert (late.oracle > late.naive).mean() > 0.8                    # the naive refit absorbs the bias
+    assert rows.loc[rows.position < 4, "attacked"].eq(False).all()
+
+
+def test_gate_keeps_flagged_cycles_out_of_history(hust_cycles):
+    cell, cyc = hust_cycles
+    rows = pd.DataFrame(sequence_scores(cyc, cell, "voltage_bias_mV", 250, start=4, gate_threshold=0.0))
+    assert not rows.loc[rows.attacked, "accepted"].any()
 
 
 # ---------------------------------------------------------------- SOH from curves (M2)
