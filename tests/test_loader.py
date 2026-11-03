@@ -170,3 +170,16 @@ def test_coulombic_efficiency_matches_lab_value(src):
     assert mask.sum() > 10, "not enough cycles to compare"
     diff = (ours[mask] - theirs[mask]).abs()
     assert diff.median() < 0.5, f"CE mismatch, median diff {diff.median():.3f} %"
+
+
+def test_find_corpus_root_searches_nested_kaggle_layouts(tmp_path):
+    from battery_loader.sources import find_corpus_root
+    assert find_corpus_root(tmp_path / "missing") is None
+    assert find_corpus_root(tmp_path) is None
+    nested = tmp_path / "datasets" / "owner" / "ev-battery"
+    (nested / "Datasets" / "HUST").mkdir(parents=True)
+    assert find_corpus_root(tmp_path) == nested
+    flat = tmp_path / "a-first"
+    (flat / "Datasets").mkdir(parents=True)
+    assert find_corpus_root(tmp_path) == flat                          # shallower match wins
+    assert find_corpus_root(tmp_path / "datasets", max_depth=1) is None

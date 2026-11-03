@@ -46,7 +46,13 @@ from battery_loader import DataSource, list_cells, TrustTier, make_cell_splits
 from battery_loader.bundle import export_bundle
 print("✓ Ready. Output:", OUT_DIR, flush=True)"""),
 md("## 1. Cells and split (identical to Notebooks 05 and 12)"),
-code("""SRC = DataSource.auto(CORPUS)
+code("""if CORPUS is not None and not Path(CORPUS).exists():
+    # the dataset is mounted elsewhere (Kaggle has used several layouts): search /kaggle/input
+    print(f"{CORPUS} not found; searching /kaggle/input. Mounted:", flush=True)
+    for d in sorted(Path('/kaggle/input').glob('*/*/*'))[:20] or sorted(Path('/kaggle/input').glob('*')):
+        print('  ', d, flush=True)
+    CORPUS = None
+SRC = DataSource.auto(CORPUS)
 print('✓ Corpus:', repr(SRC), flush=True)
 
 TIER_V_DATASETS = ['Stanford', 'HUST', 'XJTU', 'Farasis']

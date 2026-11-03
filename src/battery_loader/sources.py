@@ -13,6 +13,7 @@ import os
 import zipfile
 from abc import ABC, abstractmethod
 from pathlib import Path
+from typing import Optional
 
 
 class DataSource(ABC):
@@ -50,11 +51,9 @@ class DataSource(ABC):
                 return ZipSource(p)
             raise FileNotFoundError(f"no corpus at {hint}")
 
-        kaggle = Path("/kaggle/input")
-        if kaggle.is_dir():
-            for entry in sorted(kaggle.iterdir()):
-                if (entry / "Datasets").is_dir():
-                    return DirectorySource(entry)
+        found = find_corpus_root(Path("/kaggle/input"))
+        if found is not None:
+            return DirectorySource(found)
 
         for base in (Path.cwd(), Path(__file__).resolve().parents[2]):
             if (base / "Datasets").is_dir():
@@ -66,6 +65,24 @@ class DataSource(ABC):
             "Corpus not found. Attach the Kaggle dataset, or pass an explicit "
             "path: DataSource.auto('/path/to/Datasets.zip')"
         )
+
+
+def find_corpus_root(base: str | os.PathLike, max_depth: int = 4) -> Optional[Path]:
+    """First folder at most ``max_depth`` levels below ``base`` that contains a
+    ``Datasets`` folder (Kaggle mounts datasets at /kaggle/input/<slug> or, in newer
+    layouts, at /kaggle/input/datasets/<owner>/<slug>)."""
+    base = Path(base)
+    if not base.is_dir():
+        return None
+    level = [base]
+    for _ in range(max_depth + 1):
+        for d in level:   # exact name: macOS file systems ignore case
+            if any(c.name == "Datasets" and c.is_dir() for c in d.iterdir()):
+                return d
+        level = sorted(c for d in level for c in d.iterdir() if c.is_dir() and c.name != "Datasets")
+        if not level:
+            break
+    return None
 
 
 class DirectorySource(DataSource):
