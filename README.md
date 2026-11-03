@@ -184,8 +184,7 @@ EV-Battery-Framework/
 │   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
 │   ├── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
 │   ├── export_m2_int8.py                    # INT8 export of the Notebook 05 models
-│   ├── build_notebook_12.py … _16.py        # Generate Notebooks 12–16 (nbformat)
-│   └── build_notebook_11.py                 # Generates the redundant synthetic Notebook 11
+│   └── build_notebook_12.py … _26.py        # Generate Notebooks 12–26 (nbformat)
 ├── scratch/build_notebook_guide.py          # Builds EV_Battery_Framework_Notebook_Guide.pdf (Chrome + pypdf)
 ├── src/battery_loader/                      # Core Package: Telemetry ingestion & model engine
 │   ├── schema.py                            # Step 1: CellRef, TrustTier, Canonical columns
@@ -224,7 +223,15 @@ EV-Battery-Framework/
 │   ├── 15_m4_m5_real_diagnosis.ipynb        # Real data: M4/M5 explanation & diagnosis
 │   ├── 16_m6_real_repair.ipynb              # Real data: M6 voltage reconstruction
 │   ├── 17_robustness_and_runtime.ipynb      # Real data: CIs, cross-validation, leave-one-group-out, runtime
-│   └── redundant/                           # Superseded: 04 local, 06-11 synthetic study
+│   ├── 18_paper_figures.ipynb               # Paper figures from saved outputs
+│   ├── 19_detection_without_known_onset.ipynb  # Onset-free detection (history reference)
+│   ├── 20_persistent_attack_and_refit.ipynb # Persistent attacks, refit strategies (stored cycles)
+│   ├── 21_consecutive_cycle_bundle_export.ipynb  # Kaggle export of runs of consecutive cycles
+│   ├── 22_twin_near_cutoff.ipynb            # Twin options near the cut-off voltages
+│   ├── 23_stronger_baselines.ipynb          # Tuned EKF, bias EKF, SoC check, isolation forest
+│   ├── 24_ekf_absorbs_current_error.ipynb   # Check of the EKF absorption proposition
+│   ├── 25_trust_aware_soh.ipynb             # SoH shift under attack and the SoH gate
+│   └── 26_persistent_attack_consecutive_cycles.ipynb  # Refit strategies on consecutive cycles
 ├── tests/                                   # Step 10: Automated Verification (182 passing tests)
 │   ├── test_loader.py                       # Schema, SI units, and streaming validation
 │   ├── test_batteryarchive.py               # Battery Archive adapters and registry verification
@@ -254,8 +261,7 @@ EV-Battery-Framework/
 │   ├── m4_m5_v2/                            # Notebook 15: diagnosis report, test predictions, figure
 │   ├── m6_v2/                               # Notebook 16: gap-repair errors, report, figure
 │   ├── robustness/                          # Notebook 17: intervals, CV, leave-one-group-out, runtime
-│   ├── m2_phase2/                           # Notebook 05: deep-model checkpoints & evaluation report
-│   └── m3_advanced_fusion/, m4_explainable_ai/, m5_diagnosis/, m6_repair/, p1_pack_lfp/   # Redundant synthetic study
+│   └── m2_phase2/                           # Notebook 05: deep-model checkpoints & evaluation report
 ├── Ref Docs/                                # Research Foundation & Academic Defense
 │   └── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
 ├── EV_Battery_Framework_Notebook_Guide.pdf  # Plain-language walkthrough of Notebooks 01–05 and 12–16
@@ -572,11 +578,11 @@ Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](
 
 ## 11. Model M3: Hybrid Physics-AI Fusion & Dual-Judge Arbitration
 
-> **Superseded.** Notebooks 06–07 (now in `notebooks/redundant/`) fused the laboratory-calibrated M1 with a data-driven M2 on synthetic drives. Checked on real windows, the design did not transfer (53 % / 14 % detection at 7 % false alarms), and it was replaced by the per-cell twin ([Section 0.3](#0-real-data-framework-final-results)). Full account: [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#11-model-m3-hybrid-physics-ai-fusion--dual-judge-arbitration).
+> **Superseded.** Notebooks 06–07 (removed; still in the git history) fused the laboratory-calibrated M1 with a data-driven M2 on synthetic drives. Checked on real windows, the design did not transfer (53 % / 14 % detection at 7 % false alarms), and it was replaced by the per-cell twin ([Section 0.3](#0-real-data-framework-final-results)). Full account: [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#11-model-m3-hybrid-physics-ai-fusion--dual-judge-arbitration).
 
 ## 12. Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction
 
-> **Superseded.** Notebooks 08–10 (now in `notebooks/redundant/`) explained, diagnosed and repaired alarms on synthetic data. The final M4/M5 and M6 are Notebooks 15–16 ([Sections 0.4–0.5](#0-real-data-framework-final-results)). Full account: [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction).
+> **Superseded.** Notebooks 08–10 (removed; still in the git history) explained, diagnosed and repaired alarms on synthetic data. The final M4/M5 and M6 are Notebooks 15–16 ([Sections 0.4–0.5](#0-real-data-framework-final-results)). Full account: [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction).
 
 ---
 
