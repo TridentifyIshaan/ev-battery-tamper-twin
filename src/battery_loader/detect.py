@@ -316,10 +316,14 @@ def _align(align: str, n: int) -> Optional[slice]:
     raise ValueError(align)
 
 
-def history_reference(tw: CellTwin, arx: "ARX", hist, align: str = "none", ekf: bool = True) -> HistoryReference:
+def history_reference(tw: CellTwin, arx: "ARX", hist, align: str = "none", ekf: bool = True,
+                      edge_frac: float = 0.0) -> HistoryReference:
     """Statistics of the twin residual, the EKF innovation windows and the ARX error
-    on the history cycles (the cycles the twin and ARX were fitted on)."""
-    r = np.concatenate([tw.residual_mV(t, v, i, align_rows=_align(align, len(t))) for t, v, i in hist])
+    on the history cycles (the cycles the twin and ARX were fitted on). With
+    ``edge_frac`` > 0, rows near the history voltage extremes are left out."""
+    hist_v = np.concatenate([v for _, v, _ in hist])
+    r = np.concatenate([tw.residual_mV(t, v, i, align_rows=_align(align, len(t)))[operating_mask(hist_v, v, edge_frac)]
+                        for t, v, i in hist])
     med = float(np.median(r))
     mad = max(1.4826 * float(np.median(np.abs(r - med))), 1e-3)
     ekf_med = float(np.median(np.concatenate([_ekf_blocks(tw, t, v, i)[0] for t, v, i in hist]))) if ekf else 1.0
@@ -327,9 +331,13 @@ def history_reference(tw: CellTwin, arx: "ARX", hist, align: str = "none", ekf: 
     return HistoryReference(med, mad, max(ekf_med, 1e-6), float(np.mean(e)))
 
 
-def twin_score_blind(tw: CellTwin, ref: HistoryReference, t, v, i, align: str = "none") -> float:
-    """Twin residual over the whole cycle, standardised with the history statistics."""
+def twin_score_blind(tw: CellTwin, ref: HistoryReference, t, v, i, align: str = "none",
+                     keep: Optional[np.ndarray] = None) -> float:
+    """Twin residual over the whole cycle (or the ``keep`` rows), standardised with the
+    history statistics."""
     r = tw.residual_mV(t, v, i, align_rows=_align(align, len(t)))
+    if keep is not None and keep.sum() >= 20:
+        r = r[keep]
     return _blocks_score((r - ref.twin_med) / ref.twin_mad)
 
 
@@ -342,12 +350,14 @@ def ekf_score_blind(tw: CellTwin, ref: HistoryReference, t, v, i) -> float:
 def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
                         modes: Tuple[str, ...] = ONSET_MODES, history: int = 2, twin_kw: Optional[dict] = None,
                         max_eval_cycles: Optional[int] = None, aligns: Tuple[str, ...] = ("none",),
-                        ekf: bool = True, seed: int = 0) -> List[dict]:
+                        ekf: bool = True, seed: int = 0, edge_frac: float = 0.0) -> List[dict]:
     """Onset-free scores of every detector on every evaluation cycle of one cell.
 
     Same cycle selection and history as ``evaluate_cell``. Each cycle is scored clean
     (``mode`` = "clean") and under every attack in every onset mode. Twin scores are
-    reported per alignment as ``twin_<align>``."""
+    reported per alignment as ``twin_<align>``. With ``edge_frac`` > 0 the twin score
+    leaves out rows whose clean measured voltage lies near the history voltage extremes
+    (the mask is taken from the clean cycle, so an attack cannot move it)."""
     import zlib
     cyc = cell_cycles(streams, cell)
     ks = sorted(cyc)
@@ -375,7 +385,9 @@ def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tup
         t, v, i, _ = cyc[ks[j]]
         if len(t) < 40 or not np.isfinite(v).all() or not np.isfinite(i).all():
             continue
-        refs = {a: history_reference(tw, arx, hist, a, ekf=ekf and a == aligns[0]) for a in aligns}
+        refs = {a: history_reference(tw, arx, hist, a, ekf=ekf and a == aligns[0], edge_frac=edge_frac)
+                for a in aligns}
+        keep = operating_mask(hist_v, v, edge_frac) if edge_frac > 0 else None
         ekf_med = refs[aligns[0]].ekf_med
         rng = np.random.default_rng([seed, int(ks[j]), zlib.crc32(cell.encode())])
         cases = [("clean", "clean", 0.0, None, v, i)]
@@ -391,7 +403,7 @@ def evaluate_cell_blind(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tup
                    "limits": limits_score(hist_v, vv, 0),
                    "ekf": float(np.max(_ekf_blocks(tw, t, vv, ii)[0]) / ekf_med) if ekf else np.nan}
             for a in aligns:
-                row[f"twin_{a}"] = twin_score_blind(tw, refs[a], t, vv, ii, a)
+                row[f"twin_{a}"] = twin_score_blind(tw, refs[a], t, vv, ii, a, keep)
             rows.append(row)
     return rows
 

@@ -84,7 +84,12 @@ def _current_terms(t: np.ndarray, i_charge: np.ndarray, taus: Sequence[float], h
 
 def _assemble(q, on_charge, lp, i_charge, knots, soc_resistance):
     qc = np.clip(q, knots[0], knots[-1])
-    hat = np.maximum(0.0, 1.0 - np.abs(qc[:, None] - knots[None, :]) / np.diff(knots).mean())
+    steps = np.diff(knots)
+    if np.allclose(steps, steps.mean()):
+        hat = np.maximum(0.0, 1.0 - np.abs(qc[:, None] - knots[None, :]) / steps.mean())
+    else:   # uneven knots (edge_knots): piecewise-linear interpolation basis
+        eye = np.eye(len(knots))
+        hat = np.column_stack([np.interp(qc, knots, eye[j]) for j in range(len(knots))])
     cols = [hat * on_charge, hat * ~on_charge] if on_charge is not None else [hat]
     cols += [hat * i_charge[:, None]] if soc_resistance else [i_charge[:, None]]
     return np.hstack(cols + lp)
@@ -146,8 +151,13 @@ class CellTwin:
 def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knots: int = 20,
              ridge: float = 1e-4, taus: Sequence[float] = DEFAULT_TAUS,
              dis_sign: Optional[float] = None, hysteresis: bool = True,
-             soc_resistance: bool = False, anchor_full: bool = False) -> CellTwin:
-    """Fit a cell twin on trusted cycles, each given as (t [s], V, I) in time order."""
+             soc_resistance: bool = False, anchor_full: bool = False, edge_knots: int = 0,
+             edge_width: float = 0.1) -> CellTwin:
+    """Fit a cell twin on trusted cycles, each given as (t [s], V, I) in time order.
+
+    ``edge_knots`` > 0 adds that many extra OCV knots inside each end of the charge
+    range (the outer ``edge_width`` share), where the voltage bends sharply near the
+    cut-off voltages; the default fits evenly spaced knots only."""
     if dis_sign is None:
         v_all = np.concatenate([c[1] for c in cycles])
         i_all = np.concatenate([c[2] for c in cycles])
@@ -162,6 +172,11 @@ def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knot
     if not np.isfinite(lo) or hi - lo <= 1e-6:
         lo, hi = float(np.nanmin(q_all)), float(np.nanmax(q_all)) + 1e-3
     knots = np.linspace(lo, hi, n_knots)
+    if edge_knots > 0:
+        w = edge_width * (hi - lo)
+        extra = np.concatenate([np.linspace(lo, lo + w, edge_knots + 2)[1:-1],
+                                np.linspace(hi - w, hi, edge_knots + 2)[1:-1]])
+        knots = np.unique(np.round(np.concatenate([knots, extra]), 12))
     Xs, ys = [], []
     for t, v, i in cycles:
         X, _ = design_matrix(t, -dis_sign * i, knots, taus, 0.0, hysteresis, soc_resistance, anchor_full)
@@ -174,7 +189,7 @@ def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knot
     res = y - X @ coef
     return CellTwin(knots, coef, float(dis_sign), float(np.std(res)), tuple(taus),
                     float(np.sqrt(np.mean(res ** 2)) * 1000.0), hysteresis, soc_resistance, anchor_full,
-                    {"n_rows": int(len(y))})
+                    {"n_rows": int(len(y)), "edge_knots": edge_knots})
 
 
 def cell_cycles(streams: pd.DataFrame, cell: str) -> Dict[int, Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:

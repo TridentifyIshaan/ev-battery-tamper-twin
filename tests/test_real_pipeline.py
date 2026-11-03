@@ -149,6 +149,36 @@ def test_blind_evaluation_rows(bundle, hust_cycles):
         assert roc_auc(clean, att) >= 0.9, mode
 
 
+def test_edge_knots_bend_near_the_ends(hust_cycles):
+    _, cyc = hust_cycles
+    ks = sorted(cyc)
+    hist = [cyc[ks[0]][:3], cyc[ks[1]][:3]]
+    plain, edged = fit_twin(hist), fit_twin(hist, edge_knots=4)
+    assert len(edged.knots) == len(plain.knots) + 8
+    steps = np.diff(edged.knots)
+    assert steps[0] < steps[len(steps) // 2] and steps[-1] < steps[len(steps) // 2]   # denser at both ends
+    t, v, i, _ = cyc[ks[2]]
+    assert np.median(np.abs(edged.residual_mV(t, v, i))) < 50
+
+
+def test_uneven_basis_matches_even_basis_on_even_knots():
+    from battery_loader.twin import _assemble
+    q = np.linspace(-0.1, 1.1, 50)
+    even = np.linspace(0.0, 1.0, 6)
+    a = _assemble(q, None, [], np.zeros(50), even, False)
+    b = _assemble(q, None, [], np.zeros(50), np.r_[even[:-1], 1.0 + 1e-12], False)   # forces the uneven path
+    np.testing.assert_allclose(a[:, :6], b[:, :6], atol=1e-9)
+    np.testing.assert_allclose(a[:, :6].sum(axis=1), 1.0)
+
+
+def test_edge_mask_drops_rows_near_voltage_extremes(bundle, hust_cycles):
+    cell, _ = hust_cycles
+    rows = pd.DataFrame(evaluate_cell_blind(bundle.streams, cell, attacks={"voltage_bias_mV": (50,)},
+                                            modes=("start",), max_eval_cycles=4, ekf=False, edge_frac=0.1))
+    clean = rows.loc[rows["mode"] == "clean", "twin_none"]
+    assert roc_auc(clean, rows.loc[rows["mode"] == "start", "twin_none"]) >= 0.9
+
+
 # ---------------------------------------------------------------- persistent attacks and the refit (M3)
 def test_sequence_scores_strategies(hust_cycles):
     cell, cyc = hust_cycles
