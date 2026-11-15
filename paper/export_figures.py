@@ -101,6 +101,36 @@ def baseline_table():
     (ROOT / "paper" / "baseline_table.tex").write_text("\n".join(lines) + "\n")
 
 
+def string_table():
+    """Mean AUC (over three onsets) of the string detectors on held-out simulated strings, from outputs/m3_string."""
+    import json
+    rows = list(csv.DictReader(open(ROOT / "outputs/m3_string/string_mean_auc.csv")))
+    fa = json.load(open(ROOT / "outputs/m3_string/string_config.json"))["clean_false_alarms_main"]
+    names = {"voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift", "voltage_freeze": "V freeze",
+             "current_gain_pct": "I gain", "current_offset_pct": "I offset",
+             "coordinated_pct, pack sensor independent": "Coord., pack sensor indep.",
+             "coordinated_pct, pack frame rewritten": "Coord., pack frame rewritten"}
+    units = {"voltage_bias_mV": " mV", "voltage_drift_mV": " mV", "current_gain_pct": "\\%",
+             "current_offset_pct": "\\%"}
+    order = list(names)
+    rows.sort(key=lambda r: (order.index(r["attack"]), float(r["magnitude"])))
+    cols = ["twin", "soc_check", "neighbour", "string_sum"]
+    lines = ["\\begin{tabular}{lrrrr}", "\\hline",
+             "Attack & Twin & SoC check & Neighbour & String sum\\\\", "\\hline"]
+    for r in rows:
+        a = r["attack"]
+        if a == "voltage_freeze":
+            mag = ""
+        elif a.startswith("coord"):
+            mag = f" {float(r['magnitude']):g}\\%"
+        else:
+            mag = f" {float(r['magnitude']):g}{units[a]}"
+        lines.append(" & ".join([names[a] + mag] + [f"{float(r[c]):.2f}" for c in cols]) + "\\\\")
+    flagged = " & ".join(f"{100 * fa[c]:.1f}\\%" for c in cols)
+    lines += ["\\hline", "Clean cycles flagged & " + flagged + "\\\\", "\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "string_table.tex").write_text("\n".join(lines) + "\n")
+
+
 def persistent_table(src="outputs/m3_persistent", out="persistent_table.tex", cusum=("oracle", "naive")):
     """HUST persistent-attack detection by refit strategy, from <src>/persistent_summary.csv."""
     names = {"clean": "Clean (false alarms)", "voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift",
@@ -137,6 +167,7 @@ def main():
     auc_table()
     onset_table()
     baseline_table()
+    string_table()
     persistent_table()
     persistent_table("outputs/m3_persistent_runs", "persistent_runs_table.tex", cusum=("naive", "gated"))
     print("figures and auc_table.tex written")

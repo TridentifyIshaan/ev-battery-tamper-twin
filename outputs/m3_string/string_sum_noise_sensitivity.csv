@@ -1,0 +1,13 @@
+attack,magnitude,string_sum,string_sum@0mV,string_sum@50mV
+"coordinated_pct, pack frame rewritten",5.0,0.5,0.5,0.5
+"coordinated_pct, pack frame rewritten",10.0,0.5,0.5,0.5
+"coordinated_pct, pack sensor independent",5.0,1.0,1.0,0.97
+"coordinated_pct, pack sensor independent",10.0,1.0,1.0,0.99
+current_gain_pct,2.0,0.5,0.5,0.5
+current_gain_pct,5.0,0.5,0.5,0.5
+current_gain_pct,10.0,0.5,0.5,0.5
+current_offset_pct,2.0,0.5,0.5,0.5
+voltage_bias_mV,25.0,1.0,1.0,0.93
+voltage_bias_mV,50.0,1.0,1.0,0.99
+voltage_drift_mV,50.0,1.0,1.0,0.94
+voltage_freeze,1.0,1.0,1.0,0.97

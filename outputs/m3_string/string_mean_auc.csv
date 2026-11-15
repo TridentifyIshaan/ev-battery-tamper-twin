@@ -1,0 +1,13 @@
+attack,magnitude,twin,soc_check,neighbour,string_sum,consistency
+"coordinated_pct, pack frame rewritten",5.0,0.61,0.92,0.64,0.5,0.51
+"coordinated_pct, pack frame rewritten",10.0,0.71,0.95,0.74,0.5,0.53
+"coordinated_pct, pack sensor independent",5.0,0.61,0.91,0.64,1.0,1.0
+"coordinated_pct, pack sensor independent",10.0,0.7,0.94,0.74,1.0,1.0
+current_gain_pct,2.0,0.6,0.62,0.5,0.5,0.5
+current_gain_pct,5.0,0.79,0.75,0.5,0.5,0.5
+current_gain_pct,10.0,0.94,0.86,0.5,0.5,0.5
+current_offset_pct,2.0,0.62,0.65,0.5,0.5,0.5
+voltage_bias_mV,25.0,0.79,0.96,0.86,1.0,1.0
+voltage_bias_mV,50.0,0.93,0.97,0.93,1.0,1.0
+voltage_drift_mV,50.0,0.78,0.94,0.86,1.0,1.0
+voltage_freeze,1.0,0.93,0.97,0.93,1.0,1.0
