@@ -454,7 +454,7 @@ def _fit_and_reference(hist, twin_kw, align):
 
 def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = None, mag: float = 0.0,
                     start: int = 4, history: int = 2, twin_kw: Optional[dict] = None, align: str = "none",
-                    gate_threshold: Optional[float] = None) -> List[dict]:
+                    gate_threshold: Optional[float] = None, ramp: float = 0.0) -> List[dict]:
     """Onset-free twin scores along a cell's regular stored cycles under a persistent attack.
 
     The attack (``family``, ``mag``; None = clean run) is active on every received
@@ -470,6 +470,9 @@ def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = No
     * ``anchor``: a twin fitted once on the cell's first ``history`` regular cycles
       and never refitted.
 
+    With ``ramp`` > 0 the magnitude grows by ``ramp`` for every attacked cycle after the
+    first (a stealth drift: ``mag`` is the first cycle's magnitude).
+
     Returns one row per evaluated position with the score of each strategy."""
     reg = _regular_cycles(cyc)
     if len(reg) <= history:
@@ -480,7 +483,7 @@ def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = No
     received = []
     for pos, (t, v, i) in enumerate(clean):
         if family is not None and pos >= start:
-            v, i = apply_attack(v, i, family, mag, 0, r0, developed=True)
+            v, i = apply_attack(v, i, family, mag + ramp * (pos - start), 0, r0, developed=True)
         received.append((t, v, i))
     anchor = _fit_and_reference(received[:history], twin_kw, align)
     accepted = list(range(history))          # positions usable as gated history (start cycles assumed clean)

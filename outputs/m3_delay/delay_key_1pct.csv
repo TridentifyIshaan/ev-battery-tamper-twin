@@ -1,0 +1,17 @@
+,,,detected,detected,detected,detected,detected,median_delay_min,median_delay_min,median_delay_min,median_delay_min,median_delay_min
+detector,,,cusum,cycle_end,w10,w20,w5,cusum,cycle_end,w10,w20,w5
+dataset,attack,magnitude,,,,,,,,,,
+HUST,coordinated_pct,5.0,0.82,0.82,0.18,0.06,0.52,37.28,38.07,38.07,41.44,38.23
+HUST,current_gain_pct,5.0,0.88,0.88,0.21,0.08,0.54,36.92,37.93,38.07,41.32,38.23
+HUST,current_gain_pct,10.0,1.0,1.0,0.61,0.3,0.94,35.15,38.47,37.65,34.33,36.17
+HUST,voltage_bias_mV,25.0,0.81,0.81,0.18,0.54,0.07,17.43,37.88,10.84,16.02,7.9
+HUST,voltage_bias_mV,50.0,1.0,1.0,0.71,0.85,0.4,11.25,38.47,10.32,13.82,6.47
+HUST,voltage_drift_mV,50.0,0.81,0.81,0.08,0.33,0.03,25.65,37.9,11.6,23.56,9.39
+HUST,voltage_freeze,1.0,1.0,1.0,1.0,1.0,1.0,14.0,38.47,14.72,15.4,13.23
+XJTU,coordinated_pct,5.0,0.0,0.0,0.09,0.07,0.07,,,43.57,48.5,40.6
+XJTU,current_gain_pct,5.0,0.02,0.02,0.09,0.09,0.07,49.9,49.9,43.57,48.57,38.6
+XJTU,current_gain_pct,10.0,0.02,0.02,0.11,0.14,0.09,45.63,49.9,43.1,47.54,38.62
+XJTU,voltage_bias_mV,25.0,0.02,0.02,0.09,0.11,0.07,44.19,49.9,43.57,48.1,39.45
+XJTU,voltage_bias_mV,50.0,0.05,0.05,0.11,0.14,0.09,43.03,50.2,43.1,42.97,38.57
+XJTU,voltage_drift_mV,50.0,0.02,0.02,0.09,0.11,0.09,45.63,49.9,43.42,48.1,38.62
+XJTU,voltage_freeze,1.0,0.98,0.98,0.84,0.98,0.8,44.94,74.32,41.33,43.19,37.26

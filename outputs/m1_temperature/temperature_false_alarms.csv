@@ -1,0 +1,17 @@
+set,variant,clean_cycles,false_alarm
+XJTU test,plain,73,0.0
+XJTU test,temp,73,0.0
+"XJTU test, |dT| < 1 C",plain,32,0.0
+"XJTU test, |dT| < 1 C",temp,32,0.0
+"XJTU test, 1 to 3 C",plain,30,0.0
+"XJTU test, 1 to 3 C",temp,30,0.0
+"XJTU test, >= 3 C",plain,11,0.0
+"XJTU test, >= 3 C",temp,11,0.0
+Tier C,plain,903,0.0033222591362126247
+Tier C,temp,903,0.0033222591362126247
+"Tier C, |dT| < 1 C",plain,838,0.002386634844868735
+"Tier C, |dT| < 1 C",temp,838,0.002386634844868735
+"Tier C, 1 to 3 C",plain,61,0.01639344262295082
+"Tier C, 1 to 3 C",temp,61,0.01639344262295082
+"Tier C, >= 3 C",plain,4,0.0
+"Tier C, >= 3 C",temp,4,0.0

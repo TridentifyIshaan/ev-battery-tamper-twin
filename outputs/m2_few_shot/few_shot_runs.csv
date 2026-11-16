@@ -1,0 +1,141 @@
+pair,mode,k_cells,n_cycles,draw,rmse
+Stanford to HUST,pooled,0,0,0,8.192579629251979
+Stanford to HUST,pooled,1,0,0,5.179633844663802
+Stanford to HUST,target only,1,0,0,5.578560689541859
+Stanford to HUST,pooled,1,0,1,5.318206505636369
+Stanford to HUST,target only,1,0,1,4.671687464459257
+Stanford to HUST,pooled,1,0,2,4.458096209722657
+Stanford to HUST,target only,1,0,2,3.4116811036176946
+Stanford to HUST,pooled,2,0,0,4.065294621188699
+Stanford to HUST,target only,2,0,0,4.647767655589229
+Stanford to HUST,pooled,2,0,1,3.4540931999290416
+Stanford to HUST,target only,2,0,1,3.446261482587881
+Stanford to HUST,pooled,2,0,2,3.6518976506382415
+Stanford to HUST,target only,2,0,2,4.234155109305604
+Stanford to HUST,pooled,4,0,0,3.423549223124198
+Stanford to HUST,target only,4,0,0,3.2699237987875054
+Stanford to HUST,pooled,4,0,1,2.093928953267559
+Stanford to HUST,target only,4,0,1,2.5680847633275756
+Stanford to HUST,pooled,4,0,2,3.290335943460962
+Stanford to HUST,target only,4,0,2,3.01566860342012
+Stanford to HUST,pooled,8,0,0,1.8134756235994642
+Stanford to HUST,target only,8,0,0,1.9093486256175687
+Stanford to HUST,pooled,8,0,1,1.8317651350595554
+Stanford to HUST,target only,8,0,1,2.077042730650364
+Stanford to HUST,pooled,8,0,2,1.9528723747678074
+Stanford to HUST,target only,8,0,2,1.916994378629252
+Stanford to HUST,pooled,16,0,0,1.964149547127621
+Stanford to HUST,target only,16,0,0,1.9373415701406447
+Stanford to HUST,pooled,16,0,1,2.231551995741107
+Stanford to HUST,target only,16,0,1,1.7284143636546587
+Stanford to HUST,pooled,16,0,2,1.1670816346365365
+Stanford to HUST,target only,16,0,2,1.2957239615640506
+Stanford to HUST,"pooled, early cycles",53,5,0,11.924369364240604
+Stanford to HUST,"pooled, early cycles",53,10,0,11.992711256773143
+Stanford to HUST,"pooled, early cycles",53,25,0,12.211216253905272
+Stanford to HUST,"pooled, early cycles",53,50,0,12.368323541804843
+HUST to Stanford,pooled,0,0,0,12.395268821108136
+HUST to Stanford,pooled,1,0,0,3.4190582591830116
+HUST to Stanford,target only,1,0,0,2.5750815014453123
+HUST to Stanford,pooled,1,0,1,2.760745085439379
+HUST to Stanford,target only,1,0,1,2.2624892992579415
+HUST to Stanford,pooled,1,0,2,2.9586506755192405
+HUST to Stanford,target only,1,0,2,2.390318862131475
+HUST to Stanford,pooled,2,0,0,2.4596679890117104
+HUST to Stanford,target only,2,0,0,2.1976548613715963
+HUST to Stanford,pooled,2,0,1,2.5669235658719245
+HUST to Stanford,target only,2,0,1,2.514604810511373
+HUST to Stanford,pooled,2,0,2,3.502178675994827
+HUST to Stanford,target only,2,0,2,2.3434107868789256
+HUST to Stanford,pooled,4,0,0,2.440834562814633
+HUST to Stanford,target only,4,0,0,2.347861773595665
+HUST to Stanford,pooled,4,0,1,2.4504281984240355
+HUST to Stanford,target only,4,0,1,2.4067843516185112
+HUST to Stanford,pooled,4,0,2,2.437363623465497
+HUST to Stanford,target only,4,0,2,2.4374501763489786
+HUST to Stanford,pooled,8,0,0,2.3348908907170838
+HUST to Stanford,target only,8,0,0,2.204546498133111
+HUST to Stanford,pooled,8,0,1,2.2408004499344187
+HUST to Stanford,target only,8,0,1,2.2776078748383957
+HUST to Stanford,pooled,8,0,2,2.258233981680205
+HUST to Stanford,target only,8,0,2,2.1615992389330208
+HUST to Stanford,pooled,16,0,0,1.8407247782006984
+HUST to Stanford,target only,16,0,0,2.148117228305352
+HUST to Stanford,pooled,16,0,1,2.011536116257436
+HUST to Stanford,target only,16,0,1,1.9785671277277455
+HUST to Stanford,pooled,16,0,2,2.0592299373952314
+HUST to Stanford,target only,16,0,2,2.0795249898971613
+HUST to Stanford,"pooled, early cycles",97,5,0,11.342460663994359
+HUST to Stanford,"pooled, early cycles",97,10,0,9.282466343370418
+HUST to Stanford,"pooled, early cycles",97,25,0,11.092025154652621
+HUST to Stanford,"pooled, early cycles",97,50,0,9.983727235870067
+XJTU to Farasis,pooled,0,0,0,15.199050168999394
+XJTU to Farasis,pooled,1,0,0,6.038880224665928
+XJTU to Farasis,target only,1,0,0,10.136688903678584
+XJTU to Farasis,pooled,1,0,1,18.21188422285429
+XJTU to Farasis,target only,1,0,1,12.858294667074398
+XJTU to Farasis,pooled,1,0,2,9.158275587452541
+XJTU to Farasis,target only,1,0,2,11.131550522178856
+XJTU to Farasis,pooled,2,0,0,3.2591243277830686
+XJTU to Farasis,target only,2,0,0,3.479756902460955
+XJTU to Farasis,pooled,2,0,1,4.049921184354078
+XJTU to Farasis,target only,2,0,1,3.3252482149326106
+XJTU to Farasis,pooled,2,0,2,3.9217543272593742
+XJTU to Farasis,target only,2,0,2,5.011400100858557
+XJTU to Farasis,pooled,4,0,0,8.2057959644237
+XJTU to Farasis,target only,4,0,0,9.962791808586125
+XJTU to Farasis,pooled,4,0,1,9.634164066779158
+XJTU to Farasis,target only,4,0,1,8.914910724171941
+XJTU to Farasis,pooled,4,0,2,6.322196703494517
+XJTU to Farasis,target only,4,0,2,6.657350429759423
+XJTU to Farasis,pooled,8,0,0,3.0426604401451245
+XJTU to Farasis,target only,8,0,0,3.8461471099324407
+XJTU to Farasis,pooled,8,0,1,5.500101816002065
+XJTU to Farasis,target only,8,0,1,5.809236046186509
+XJTU to Farasis,pooled,8,0,2,3.1621170509744085
+XJTU to Farasis,target only,8,0,2,3.260788327469453
+XJTU to Farasis,pooled,16,0,0,3.6578479231843866
+XJTU to Farasis,target only,16,0,0,3.1596213997672105
+XJTU to Farasis,pooled,16,0,1,2.9238975121572213
+XJTU to Farasis,target only,16,0,1,3.082640419533129
+XJTU to Farasis,pooled,16,0,2,3.966931479889789
+XJTU to Farasis,target only,16,0,2,2.898762208621901
+XJTU to Farasis,"pooled, early cycles",20,5,0,9.951620909465325
+XJTU to Farasis,"pooled, early cycles",20,10,0,9.061454803225054
+XJTU to Farasis,"pooled, early cycles",20,25,0,5.370123170632531
+XJTU to Farasis,"pooled, early cycles",20,50,0,5.817198923745244
+Farasis to XJTU,pooled,0,0,0,27.157689682894198
+Farasis to XJTU,pooled,1,0,0,9.834714594506277
+Farasis to XJTU,target only,1,0,0,4.460633765694972
+Farasis to XJTU,pooled,1,0,1,10.008905813400208
+Farasis to XJTU,target only,1,0,1,4.2674832656374795
+Farasis to XJTU,pooled,1,0,2,3.2013348005312015
+Farasis to XJTU,target only,1,0,2,3.2949971893176007
+Farasis to XJTU,pooled,2,0,0,2.373582856192156
+Farasis to XJTU,target only,2,0,0,2.13604486732192
+Farasis to XJTU,pooled,2,0,1,6.77865938443243
+Farasis to XJTU,target only,2,0,1,5.681190151755368
+Farasis to XJTU,pooled,2,0,2,5.041036447812235
+Farasis to XJTU,target only,2,0,2,3.6406839081179676
+Farasis to XJTU,pooled,4,0,0,1.6618398555289258
+Farasis to XJTU,target only,4,0,0,1.320287949958688
+Farasis to XJTU,pooled,4,0,1,8.5506508038379
+Farasis to XJTU,target only,4,0,1,6.002966098047485
+Farasis to XJTU,pooled,4,0,2,1.6929063017653552
+Farasis to XJTU,target only,4,0,2,1.8870173495392464
+Farasis to XJTU,pooled,8,0,0,1.6301888969342482
+Farasis to XJTU,target only,8,0,0,1.1194529112603069
+Farasis to XJTU,pooled,8,0,1,5.005180313452347
+Farasis to XJTU,target only,8,0,1,4.64758026930308
+Farasis to XJTU,pooled,8,0,2,1.4389314954163566
+Farasis to XJTU,target only,8,0,2,1.1706086187056126
+Farasis to XJTU,pooled,16,0,0,1.161165801094119
+Farasis to XJTU,target only,16,0,0,0.8469471849613197
+Farasis to XJTU,pooled,16,0,1,1.5738272040239614
+Farasis to XJTU,target only,16,0,1,1.2540748438101614
+Farasis to XJTU,pooled,16,0,2,1.1759385381263276
+Farasis to XJTU,target only,16,0,2,0.8917113934575346
+Farasis to XJTU,"pooled, early cycles",28,5,0,6.095022763540374
+Farasis to XJTU,"pooled, early cycles",28,10,0,7.858043177980214
+Farasis to XJTU,"pooled, early cycles",28,25,0,7.7958623594223955
+Farasis to XJTU,"pooled, early cycles",28,50,0,8.640703618032717

@@ -131,6 +131,134 @@ def string_table():
     (ROOT / "paper" / "string_table.tex").write_text("\n".join(lines) + "\n")
 
 
+def adaptive_table():
+    """Detection rates of the OCV-consistent and replay attackers (stored cycles), from outputs/m3_adaptive."""
+    rows = list(csv.DictReader(open(ROOT / "outputs/m3_adaptive/adaptive_test_detection.csv")))
+    get = {(r["dataset"], r["attack"], float(r["magnitude"])): r for r in rows}
+    names = {"ocv_consistent_pct": "OCV-consistent gain", "replay_v": "Replay V", "replay_vi": "Replay V+I"}
+    spec = [("ocv_consistent_pct", m) for m in (0.5, 1, 2, 5, 10, 25)] + [("replay_v", 1), ("replay_v", 4),
+                                                                          ("replay_vi", 1), ("replay_vi", 4)]
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline", " & \\multicolumn{3}{c}{HUST} & \\multicolumn{3}{c}{XJTU}\\\\",
+             "Attack & Twin & SoC & Either & Twin & SoC & Either\\\\", "\\hline"]
+    cl = {ds: get[(ds, "clean", 0.0)] for ds in ("HUST", "XJTU")}
+    for a, m in spec:
+        label = names[a] + (f" {m:g}\\%" if a.startswith("ocv") else f" (gap {m:g})")
+        cells = []
+        for ds in ("HUST", "XJTU"):
+            r = get[(ds, a, float(m))]
+            cells += [f"{100 * float(r[k]):.0f}\\%" for k in ("twin_rate", "soc_check_rate", "either_rate")]
+        lines.append(" & ".join([label] + cells) + "\\\\")
+    cells = []
+    for ds in ("HUST", "XJTU"):
+        cells += [f"{100 * float(cl[ds][k]):.1f}\\%" for k in ("twin_rate", "soc_check_rate", "either_rate")]
+    lines += ["\\hline", " & ".join(["Clean cycles flagged"] + cells) + "\\\\", "\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "adaptive_table.tex").write_text("\n".join(lines) + "\n")
+
+
+def stealth_table():
+    """Share of HUST runs alarmed within five attacked cycles by a stealth drift, from outputs/m3_adaptive."""
+    rows = list(csv.DictReader(open(ROOT / "outputs/m3_adaptive/stealth_summary.csv")))
+    get = {(float(r["rate_mV_per_cycle"]), r["strategy"]): r for r in rows}
+    head = "Drift (mV per cycle) & Bias at 5th cycle (mV) & Oracle & Naive & Gated\\\\"
+    lines = ["\\begin{tabular}{rrrrr}", "\\hline", head, "\\hline"]
+    for rate in (0.0, 1.0, 2.0, 5.0, 10.0, 25.0):
+        label = "0 (clean)" if rate == 0 else f"{rate:g}"
+        bias = "-" if rate == 0 else f"{5 * rate:g}"
+        share = [float(get[(rate, s)]["share_runs_alarmed_in_5"]) for s in ("oracle", "naive", "gated")]
+        vals = [f"{100 * x:.0f}\\%" for x in share]
+        lines.append(" & ".join([label, bias] + vals) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "stealth_table.tex").write_text("\n".join(lines) + "\n")
+
+
+def more_cycles_table():
+    """Mean onset-free AUC over the key settings by onset, on consecutive cycles and on random-walk cells."""
+    base = ROOT / "outputs/m3_more_cycles"
+    auc = {(r["dataset"], r["detector"]): r for r in csv.DictReader(open(base / "more_cycles_mean_auc.csv"))}
+    det = list(csv.DictReader(open(base / "more_cycles_detection.csv")))
+    fa = {(r["dataset"], r["detector"]): float(r["rate"]) for r in det if r["mode"] == "clean"}
+    rw = {r["detector"]: r for r in csv.DictReader(open(base / "randomwalk_mean_auc.csv"))}
+    rwfa = {r["detector"]: float(r["rate"]) for r in csv.DictReader(open(base / "randomwalk_false_alarms.csv"))}
+    label = {"twin": "Twin", "ekf": "EKF, default", "arx": "ARX", "limits": "Range check"}
+    lines = ["\\begin{tabular}{llrrrrr}", "\\hline", "Cells & Detector & 30\\% & Start & Random & Earlier & FA\\\\", "\\hline"]  # noqa: E501
+    for name, ds in (("HUST", "HUST"), ("XJTU", "XJTU")):
+        for d in ("twin", "ekf", "arx", "limits"):
+            r = auc[(ds, d)]
+            vals = [f"{float(r[k]):.2f}" for k in ("fixed30", "start", "random", "earlier")]
+            lines.append(" & ".join([name if d == "twin" else "", label[d]] + vals + [f"{100 * fa[(ds, d)]:.1f}\\%"]) + "\\\\")  # noqa: E501
+        lines.append("\\hline")
+    for d in ("twin", "ekf", "arx", "limits"):
+        r = rw[d]
+        vals = [f"{float(r[k]):.2f}" for k in ("fixed30", "start", "random", "earlier")]
+        lines.append(" & ".join(["XJTU random walk" if d == "twin" else "", label[d]] + vals + [f"{100 * rwfa[d]:.1f}\\%"]) + "\\\\")  # noqa: E501
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "more_cycles_table.tex").write_text("\n".join(lines) + "\n")
+
+
+def tier_c_table():
+    """Clean false alarms of the refitted and the frozen twin by SoH range, from outputs/m3_tier_c."""
+    rows = {r["soh_range"]: r for r in csv.DictReader(open(ROOT / "outputs/m3_tier_c/tier_c_by_soh.csv"))}
+    lines = ["\\begin{tabular}{lrrrrr}", "\\hline", "SoH range & Cycles & Cells & Twin & Combined & Frozen twin\\\\", "\\hline"]  # noqa: E501
+    for k in (">95 %", "90 to 95 %", "85 to 90 %", "<85 %"):
+        r = rows[k]
+        pc = [f"{100 * float(r[c]):.1f}\\%" for c in ("twin", "combined", "frozen twin")]
+        lines.append(" & ".join([k.replace(" %", "\\%"), f"{float(r['cycles']):.0f}", f"{float(r['cells']):.0f}"] + pc) + "\\\\")  # noqa: E501
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "tier_c_table.tex").write_text("\n".join(lines) + "\n")
+
+
+def few_shot_table():
+    """Cross-laboratory transfer RMSE against the number k of target training cells, from outputs/m2_few_shot."""
+    rows = list(csv.DictReader(open(ROOT / "outputs/m2_few_shot/few_shot_summary.csv")))
+    pairs = ["Stanford to HUST", "HUST to Stanford", "XJTU to Farasis", "Farasis to XJTU"]
+    ks = ["0", "1", "2", "4", "8", "16"]
+    head = "Transfer & " + " & ".join(f"$k={k}$" for k in ks) + " & Own\\\\"
+    lines = ["\\begin{tabular}{lrrrrrrr}", "\\hline", head, "\\hline"]
+    for pr in pairs:
+        got = {r["k_cells"]: r for r in rows if r["pair"] == pr and r["mode"] == "pooled"}
+        own = [r for r in rows if r["pair"] == pr][0]["in_dataset_rmse"]
+        lines.append(" & ".join([pr.replace(" to ", " $\\to$ ")] + [f"{float(got[k]['mean']):.1f}" for k in ks]
+                                + [f"{float(own):.1f}"]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "few_shot_table.tex").write_text("\n".join(lines) + "\n")
+
+
+def delay_table():
+    """Detection share and median delay at 1 % target false alarms on HUST, from outputs/m3_delay."""
+    rows = [r for r in csv.DictReader(open(ROOT / "outputs/m3_delay/delay_summary.csv"))
+            if r["dataset"] == "HUST" and abs(float(r["target_fa"]) - 0.01) < 1e-9]
+    get = {r["detector"]: r for r in rows}
+    names = [("cycle_end", "End of cycle"), ("cusum", "Running CUSUM"), ("w5", "5 min window"),
+             ("w10", "10 min window"), ("w20", "20 min window")]
+    lines = ["\\begin{tabular}{lrrr}", "\\hline", "Detector & Attacks detected & Median delay (min) & Clean FA\\\\", "\\hline"]  # noqa: E501
+    for k, label in names:
+        r = get[k]
+        lines.append(" & ".join([label, f"{100 * float(r['detected']):.0f}\\%", f"{float(r['median_delay_min']):.0f}",
+                                 f"{100 * float(r['clean_fa_test']):.1f}\\%"]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "delay_table.tex").write_text("\n".join(lines) + "\n")
+
+
+def poison_table():
+    """Gap-reconstruction error of the GRU imputer and the twin under poisoning, from outputs/m6_poison."""
+    rows = list(csv.DictReader(open(ROOT / "outputs/m6_poison/poison_summary.csv")))
+    get = {(float(r["poison_mV"]), float(r["fraction"]), int(r["gap_s"])): r for r in rows}
+    head = "Poison & GRU 15 & GRU 30 & Twin 15 & Twin 30 & Twin, both 15 & Twin, both 30\\\\"
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline", head, "\\hline"]
+    c15, c30 = get[(0.0, 0.0, 900)], get[(0.0, 0.0, 1800)]
+    lines.append(" & ".join(["None", f"{float(c15['imputer_mean']):.1f}", f"{float(c30['imputer_mean']):.1f}",
+                             f"{float(c15['twin_clean_history_mean']):.1f}", f"{float(c30['twin_clean_history_mean']):.1f}",  # noqa: E501
+                             "-", "-"]) + "\\\\")
+    for mv in (100.0, 250.0):
+        for fr in (0.01, 0.05, 0.10):
+            a, b = get[(mv, fr, 900)], get[(mv, fr, 1800)]
+            lines.append(" & ".join([f"{mv:g} mV, {100 * fr:g}\\%", f"{float(a['imputer_mean']):.1f}", f"{float(b['imputer_mean']):.1f}",  # noqa: E501
+                                     f"{float(a['twin_expected_mean']):.1f}", f"{float(b['twin_expected_mean']):.1f}",
+                                     f"{float(a['twin_both_poisoned_mean']):.1f}", f"{float(b['twin_both_poisoned_mean']):.1f}"]) + "\\\\")  # noqa: E501
+    lines += ["\\hline", "\\end{tabular}"]
+    (ROOT / "paper" / "poison_table.tex").write_text("\n".join(lines) + "\n")
+
+
 def persistent_table(src="outputs/m3_persistent", out="persistent_table.tex", cusum=("oracle", "naive")):
     """HUST persistent-attack detection by refit strategy, from <src>/persistent_summary.csv."""
     names = {"clean": "Clean (false alarms)", "voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift",
@@ -168,6 +296,13 @@ def main():
     onset_table()
     baseline_table()
     string_table()
+    adaptive_table()
+    stealth_table()
+    more_cycles_table()
+    tier_c_table()
+    few_shot_table()
+    delay_table()
+    poison_table()
     persistent_table()
     persistent_table("outputs/m3_persistent_runs", "persistent_runs_table.tex", cusum=("naive", "gated"))
     print("figures and auc_table.tex written")

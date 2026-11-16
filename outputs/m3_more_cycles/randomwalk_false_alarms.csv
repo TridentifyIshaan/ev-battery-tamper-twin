@@ -1,0 +1,5 @@
+detector,rate
+twin,0.021
+ekf,0.013
+arx,0.011
+limits,0.024

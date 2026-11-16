@@ -1,0 +1,13 @@
+pair,mode,smallest_k_below_2pp,best_mean_rmse,k_at_best
+Farasis to XJTU,pooled,16.0,1.303643847748136,16.0
+Farasis to XJTU,target only,16.0,0.9975778074096718,16.0
+Farasis to XJTU,"pooled, early cycles",,6.095022763540374,5.0
+HUST to Stanford,pooled,16.0,1.9704969439511217,16.0
+HUST to Stanford,target only,,2.0687364486434197,16.0
+HUST to Stanford,"pooled, early cycles",,9.282466343370418,10.0
+Stanford to HUST,pooled,8.0,1.7875943925017548,16.0
+Stanford to HUST,target only,8.0,1.6538266317864512,16.0
+Stanford to HUST,"pooled, early cycles",,11.924369364240604,5.0
+XJTU to Farasis,pooled,,3.5162256384104658,16.0
+XJTU to Farasis,target only,,3.0470080093074134,16.0
+XJTU to Farasis,"pooled, early cycles",,5.370123170632531,25.0

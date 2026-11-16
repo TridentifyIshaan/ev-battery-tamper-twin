@@ -1,0 +1,9 @@
+dataset,attack,detector,smallest_detected_pct,largest_tested_pct
+HUST,ocv_consistent_pct,twin,25.0,25.0
+HUST,ocv_consistent_pct,soc_check,5.0,25.0
+HUST,ocv_consistent_pct,repeat,,25.0
+HUST,ocv_consistent_pct,either,5.0,25.0
+XJTU,ocv_consistent_pct,twin,,25.0
+XJTU,ocv_consistent_pct,soc_check,,25.0
+XJTU,ocv_consistent_pct,repeat,,25.0
+XJTU,ocv_consistent_pct,either,,25.0
