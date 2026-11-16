@@ -1,0 +1,1 @@
+{"chosen": "slow RC + knee fix", "kw": {"taus": [30.0, 60.0, 300.0, 1200.0], "edge_knots": 8, "edge_width": 0.2}, "edge_frac": 0.1}

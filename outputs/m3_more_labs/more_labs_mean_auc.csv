@@ -1,0 +1,13 @@
+dataset,detector,fixed30,start,random,earlier
+RWTH,arx,0.455,0.538,0.459,0.538
+RWTH,limits,0.682,0.683,0.682,0.683
+RWTH,twin,0.584,0.604,0.579,0.61
+SDU,arx,0.518,0.514,0.515,0.514
+SDU,limits,0.667,0.684,0.63,0.684
+SDU,twin,0.645,0.664,0.63,0.676
+SNL_LFP,arx,0.499,0.548,0.499,0.548
+SNL_LFP,limits,0.7,0.703,0.674,0.703
+SNL_LFP,twin,0.725,0.794,0.704,0.797
+UL_Purdue,arx,0.539,0.556,0.535,0.556
+UL_Purdue,limits,0.672,0.682,0.607,0.682
+UL_Purdue,twin,0.767,0.762,0.695,0.772

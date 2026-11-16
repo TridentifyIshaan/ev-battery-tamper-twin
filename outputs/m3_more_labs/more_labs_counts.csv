@@ -1,0 +1,5 @@
+dataset,val_cells,val_clean_cycles,test_cells,test_clean_cycles,median_fit_error_mV
+RWTH,8,184,7,161,132.1669117284273
+SDU,8,176,7,154,17.88584491603003
+SNL_LFP,8,168,7,145,25.505903397149527
+UL_Purdue,8,183,7,158,53.05196490364179

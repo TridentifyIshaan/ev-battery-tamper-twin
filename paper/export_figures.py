@@ -260,6 +260,24 @@ def poison_table():
     (ROOT / "paper" / "poison_table.tex").write_text("\n".join(lines) + "\n")
 
 
+def more_labs_table():  # noqa: E501
+    """Twin and range-check AUC and clean false alarms on four more laboratories, from outputs/m3_more_labs."""
+    base = ROOT / "outputs/m3_more_labs"
+    auc = {(r["dataset"], r["detector"]): r for r in csv.DictReader(open(base / "more_labs_mean_auc.csv"))}
+    fa = {(r["dataset"], r["detector"]): float(r["rate"]) for r in csv.DictReader(open(base / "more_labs_detection.csv")) if r["mode"] == "clean"}  # noqa: E501
+    names = [("RWTH", "RWTH (NMC)"), ("SDU", "SDU (LFP)"), ("SNL_LFP", "SNL (LFP)"), ("UL_Purdue", "UL-Purdue (LFP)")]
+    head = "Dataset & Detector & 30\\% & Start & Random & Earlier & FA\\\\"
+    lines = ["\\begin{tabular}{llrrrrr}", "\\hline", head, "\\hline"]
+    for ds, label in names:
+        for d, dl in (("twin", "Twin"), ("limits", "Range check")):
+            r = auc[(ds, d)]
+            vals = [f"{float(r[k]):.2f}" for k in ("fixed30", "start", "random", "earlier")]
+            lines.append(" & ".join([label if d == "twin" else "", dl] + vals + [f"{100 * fa[(ds, d)]:.1f}\\%"]) + "\\\\")  # noqa: E501
+        lines.append("\\hline")
+    lines += ["\\end{tabular}"]
+    (ROOT / "paper" / "more_labs_table.tex").write_text("\n".join(lines) + "\n")
+
+
 def persistent_table(src="outputs/m3_persistent", out="persistent_table.tex", cusum=("oracle", "naive")):
     """HUST persistent-attack detection by refit strategy, from <src>/persistent_summary.csv."""
     names = {"clean": "Clean (false alarms)", "voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift",
@@ -304,6 +322,7 @@ def main():
     few_shot_table()
     delay_table()
     poison_table()
+    more_labs_table()
     persistent_table()
     persistent_table("outputs/m3_persistent_runs", "persistent_runs_table.tex", cusum=("naive", "gated"))
     print("figures and auc_table.tex written")
