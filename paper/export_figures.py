@@ -28,7 +28,8 @@ PLOTS = {"qv_curves.png": "outputs/paper_figures/qv_curves.png",
          "robustness.png": "outputs/robustness/robustness.png",
          "diagnosis.png": "outputs/m4_m5_v2/m4_m5_v2_results.png",
          "ekf_vs_twin.png": "outputs/m3_theory/ekf_vs_twin.png",
-         "soh_gate.png": "outputs/m2_gate/soh_gate.png"}
+         "soh_gate.png": "outputs/m2_gate/soh_gate.png",
+         "tier_c_drift.png": "outputs/m3_tier_c/tier_c_drift.png"}
 
 
 def auc_table():
