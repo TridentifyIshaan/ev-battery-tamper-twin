@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software or its attack benchmark on real aged cells, please cite it as below."
+title: "EV-Battery-Framework: open-loop digital twin for tamper-aware state-of-health estimation, attack injector and data-conversion scripts"
+type: software
+authors:
+  - family-names: "Rastogi"
+    given-names: "Ishaan"
+    affiliation: "Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh"
+  - family-names: "Dwivedi"
+    given-names: "Vaishnavi"
+    affiliation: "Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh"
+  - family-names: "Nehra"
+    given-names: "Vibha"
+    affiliation: "Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh"
+repository-code: "https://github.com/TridentifyIshaan/EV-Battery-Framework"
+keywords:
+  - battery management system
+  - state of health
+  - false data injection
+  - digital twin
+  - electric vehicles
+# Add `license:` once the authors have chosen one, and `doi:` once Zenodo has issued it (Ref Docs/Public_Release_Checklist.md).
