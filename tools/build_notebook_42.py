@@ -11,8 +11,8 @@ Faculty review of Draft 11 needs data the existing bundles do not have:
 1. **Long consecutive runs** of the HUST and XJTU validation and test cells (3 runs of 30 consecutive cycles), for the stealth drift over 25 cycles and the anchor twin (comment 21).
 2. **Full-life consecutive streams of all Tier C cells** (up to 800 consecutive cycles from the start of life), for the gated refit over long ageing and its recovery rule (comment 8).
 3. **Drive-cycle ageing datasets that are not yet in the corpus** (comment 7: the twin must be shown on real drive profiles, or the title narrowed). Downloaded directly from their public repositories:
-   * **RWTH ISEA EVERLASTING** (4TU.ResearchData, doi:10.4121/14307704, CC BY 4.0): 28 NCA/C+Si 18650 cells, CC-CV charge and a **recorded drive-cycle discharge**, aged at room temperature, check-ups every 30 cycles.
-   * **Stanford, Pozzato, Allam and Onori 2022** (OSF qsabn, Data in Brief 41:107995): 10 INR21700-M50T NMC cells, **UDDS-based real-driving discharge** and CC-CV charging over 23 months.
+   * **RWTH ISEA EVERLASTING** (doi:10.4121/14307704, CC BY 4.0): 28 NCA/C+Si 18650 cells, CC-CV charge and a **recorded drive-cycle discharge**. The 4TU record holds no files; they are at publications.rwth-aachen.de/record/815749, which blocks scripts. **Optional:** download `TimeSeriesData.zip` there in a browser, upload it as a private Kaggle dataset with "everlasting" in its name and add it to this notebook.
+   * **Stanford, Pozzato, Allam and Onori 2022** (OSF qsabn, Data in Brief 41:107995): 10 INR21700-M50T NMC cells, **UDDS-based real-driving discharge** (with regenerative pulses) and CC-CV charging over 23 months. Downloaded automatically: 92 processed `.mat` files of about 100 MB, each averaged to 4 s blocks and deleted after conversion (about 20-40 min).
 
 Every external file is converted by a generic reader (column names matched by pattern, units read from the header). Everything it sees and decides is written to `external_report.md`; **if a dataset fails to convert, download that report** so the reader can be fixed.
 
@@ -49,6 +49,9 @@ RAW.mkdir(parents=True, exist_ok=True)
 from battery_loader import DataSource, list_cells, TrustTier, make_cell_splits
 from battery_loader.bundle import extract_cell, extract_frame, write_bundle
 REPORT = []
+# Sections 2 and 3 finished in the first Kaggle run (real_bundle_long, real_bundle_tierc_life are in that
+# version's output). Set these to True only if those folders need to be rebuilt.
+DO_LONG, DO_TIERC = False, False
 def log(*a):
     s = " ".join(str(x) for x in a); print(s, flush=True); REPORT.append(s)
 SRC = DataSource.auto(CORPUS)
@@ -82,87 +85,162 @@ def extract_many(jobs, **kw):
             out.append(r)
     return out"""),
 md("## 2. Long runs of HUST and XJTU (3 runs of 30 consecutive cycles)"),
-code("""res_long = extract_many([(s, c) for s, cs in long_cells.items() for c in cs], n_runs=3, run_len=30, max_rows_per_cycle=1000)"""),
+code("""res_long = extract_many([(s, c) for s, cs in long_cells.items() for c in cs], n_runs=3, run_len=30, max_rows_per_cycle=1000) if DO_LONG else []"""),
 md("## 3. Full-life Tier C (one run of up to 800 consecutive cycles from the start)"),
-code("""res_life = extract_many([("control", c) for c in control], n_runs=1, run_len=800, max_rows_per_cycle=1000)
-m = write_bundle(res_life, {"control": [str(c) for c in control]}, WORK / "real_bundle_tierc_life",
-                 {"extract": {"n_runs": 1, "run_len": 800, "max_rows_per_cycle": 1000}})
-log("✓ real_bundle_tierc_life:", sum(1 for a in m["audit"] if "skipped" not in a), "cells")"""),
+code("""if DO_TIERC:
+    res_life = extract_many([("control", c) for c in control], n_runs=1, run_len=800, max_rows_per_cycle=1000)
+    m = write_bundle(res_life, {"control": [str(c) for c in control]}, WORK / "real_bundle_tierc_life",
+                     {"extract": {"n_runs": 1, "run_len": 800, "max_rows_per_cycle": 1000}})
+    log("✓ real_bundle_tierc_life:", sum(1 for a in m["audit"] if "skipped" not in a), "cells")"""),
 md("## 4. Download the external drive-cycle ageing datasets"),
 code("""import urllib.request
+UA = {"User-Agent": "research-notebook"}
 def get_json(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "research-notebook"}), timeout=120) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
         return json.loads(r.read().decode())
-def download(url, dest, size=None):
+def download(url, dest, size=None, tries=3):
     dest = Path(dest)
     if dest.is_file() and (size is None or dest.stat().st_size == size):
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    t0 = time.time()
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "research-notebook"}), timeout=600) as r, open(dest, "wb") as f:
-        while True:
-            chunk = r.read(1 << 22)
-            if not chunk:
-                break
-            f.write(chunk)
-    log(f"  downloaded {dest.name}: {dest.stat().st_size / 1e6:.1f} MB in {time.time() - t0:.0f} s")
-    return dest
+    for attempt in range(tries):
+        try:
+            t0 = time.time()
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=600) as r, open(dest, "wb") as f:
+                while True:
+                    chunk = r.read(1 << 22)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            log(f"  downloaded {dest.name}: {dest.stat().st_size / 1e6:.1f} MB in {time.time() - t0:.0f} s")
+            return dest
+        except Exception as e:
+            log(f"  {dest.name}: attempt {attempt + 1} failed ({type(e).__name__}: {str(e)[:100]})")
+            time.sleep(10 * (attempt + 1))
+    raise IOError(f"could not download {url}")
 
-MAX_TOTAL_GB = 25.0
-def fetch_4tu(uuid, dest, keep=lambda name: True):
-    files = get_json(f"https://data.4tu.nl/v2/articles/{uuid}/files")
-    log(f"4TU {uuid}: " + ", ".join(f"{f['name']} ({f.get('size', 0) / 1e6:.0f} MB)" for f in files))
-    out = []
-    for f in files:
-        if keep(f["name"]):
-            out.append(download(f["download_url"], Path(dest) / f["name"], f.get("size")))
-    return out
-
-def fetch_osf(node, dest, keep=lambda path: True, max_gb=MAX_TOTAL_GB):
-    out, total = [], 0.0
-    def walk(url, prefix=""):
-        nonlocal total
-        while url:
-            page = get_json(url)
-            for item in page["data"]:
-                a = item["attributes"]; name = prefix + a["name"]
-                if a["kind"] == "folder":
-                    walk(item["relationships"]["files"]["links"]["related"]["href"], name + "/")
-                else:
-                    size = a.get("size") or 0
-                    log(f"  OSF {name} ({size / 1e6:.1f} MB)")
-                    if keep(name) and total + size / 1e9 <= max_gb:
-                        out.append(download(item["links"]["download"], Path(dest) / name, size)); total += size / 1e9
-            url = page["links"].get("next")
-    walk(f"https://api.osf.io/v2/nodes/{node}/files/osfstorage/")
-    return out
-
-def unzip_all(paths, dest):
-    out = []
-    for p in paths:
-        if str(p).lower().endswith(".zip"):
-            d = Path(dest) / Path(p).stem
+def expand_zips(paths, dest):
+    # unzip (also zips inside zips) and return every plain file
+    out, todo = [], [Path(p) for p in paths]
+    while todo:
+        p = todo.pop()
+        if p.is_dir():
+            todo += [q for q in p.rglob("*") if q.is_file()]
+        elif p.suffix.lower() == ".zip":
+            d = Path(dest) / p.stem
             if not d.is_dir():
                 with zipfile.ZipFile(p) as z:
                     z.extractall(d)
-            out += [q for q in d.rglob("*") if q.is_file()]
+            todo += [q for q in d.rglob("*") if q.is_file()]
         else:
-            out.append(Path(p))
-    return out
+            out.append(p)
+    return sorted(set(out))
 
-ext_files = {}
+def block_average(df, block_s=4.0):
+    # mean over fixed time blocks: keeps the charge throughput (a plain subsample would alias the drive-cycle current)
+    t = df["time_s"].to_numpy(float)
+    keep = np.isfinite(t)
+    df, t = df.loc[keep].reset_index(drop=True), t[keep]
+    if len(t) < 2 or np.nanmedian(np.diff(t)) >= block_s / 2:
+        return df
+    b = np.floor((t - t[0]) / block_s).astype(np.int64)
+    edges = np.r_[0, np.flatnonzero(np.diff(b)) + 1]
+    out = {}
+    for c in df.columns:
+        x = pd.to_numeric(df[c], errors="coerce").to_numpy(float)
+        if c in ("cycle_index", "step"):
+            out[c] = x[edges]; continue
+        fin = np.isfinite(x)
+        n = np.add.reduceat(fin.astype(float), edges)
+        out[c] = np.where(n > 0, np.add.reduceat(np.where(fin, x, 0.0), edges) / np.maximum(n, 1), np.nan)
+    return pd.DataFrame(out)
+
+ext_files, onori_frames = {}, {}
+
+# --- RWTH ISEA EVERLASTING -------------------------------------------------------------
+# The 4TU record (doi:10.4121/14307704) is a metadata record only; the files are on
+# publications.rwth-aachen.de/record/815749, which serves a browser check that scripts cannot pass.
+# Download TimeSeriesData.zip there in a browser, upload it as a private Kaggle dataset whose name
+# contains "everlasting", and add it to this notebook. It is picked up here from /kaggle/input.
+def find_input_dir(word):
+    root = Path("/kaggle/input") if KAGGLE_ENV else repo_root / "scratch"
+    hits = []
+    if root.is_dir():
+        for d, sub, files in os.walk(root):
+            sub[:] = [s for s in sub if "ev-battery" not in s.lower()]
+            if word in Path(d).name.lower():
+                hits.append(Path(d)); sub[:] = []
+    return hits
+ev_dirs = find_input_dir("everlasting")
+if ev_dirs:
+    ext_files["EVERLASTING"] = expand_zips(ev_dirs, RAW / "EVERLASTING")
+    log("EVERLASTING input:", [str(d) for d in ev_dirs], len(ext_files["EVERLASTING"]), "files")
+else:
+    log("EVERLASTING: not attached (see the note in section 4); skipped")
+
+# --- Stanford Onori UDDS (OSF qsabn, files on the project's Dropbox storage) -----------------
+# The paper's data-accessibility field gives the view-only link https://osf.io/qsabn/?view_only=<key>.
+ONORI_NODE, ONORI_KEY = "qsabn", "2a03b6c78ef14922a3e244f3d549de78"
+def osf_items(url):
+    while url:
+        page = get_json(url)
+        yield from page["data"]
+        url = page["links"].get("next")
+def onori_files():
+    base = f"https://api.osf.io/v2/nodes/{ONORI_NODE}/files/dropbox/cycling_tests/?view_only={ONORI_KEY}"
+    out = {}
+    for f in osf_items(base):
+        a = f["attributes"]
+        if a["kind"] != "folder" or not re.fullmatch("cycling_[0-9]+", a["name"].lower()):
+            continue
+        k = int(a["name"].split("_")[-1])
+        for s in osf_items(f["relationships"]["files"]["links"]["related"]["href"]):
+            if s["attributes"]["name"] == "_processed_mat":
+                for x in osf_items(s["relationships"]["files"]["links"]["related"]["href"]):
+                    n = x["attributes"]["name"]
+                    if n.lower().endswith(".mat"):
+                        out.setdefault(n[:-4], []).append((k, x["links"]["download"]))
+    return {c: sorted(v) for c, v in sorted(out.items())}
+def load_onori(path, block_s=4.0):
+    from scipy.io import loadmat
+    m = loadmat(path, squeeze_me=True)
+    g = lambda p: np.asarray(next(v for k, v in m.items() if k.startswith(p)), float)
+    df = pd.DataFrame({"time_s": g("t_"), "voltage_V": g("V_"), "current_A": g("I_"), "step": g("Step_Index")})
+    df = df[df["voltage_V"] > 1.0]                      # the first sample of each file is all zeros
+    df = block_average(df, block_s)
+    st = df["step"].to_numpy()
+    # one cycle = CC discharge to 80 % SoC (step 13) + UDDS drive to 20 % (step 14) + CC-CV charge
+    start = (st == 13) & (np.r_[-1, st[:-1]] != 13)
+    df["cycle_index"] = np.cumsum(start).astype(float)
+    return df.drop(columns="step")
+def onori_cell(cell, parts):
+    frames, t_end, c_off = [], 0.0, 0
+    for k, url in parts:
+        p = RAW / "ONORI_UDDS" / f"Cycling_{k}_{cell}.mat"
+        try:
+            download(url, p)
+            df = load_onori(p)
+        except Exception as e:
+            log(f"  ONORI {cell} Cycling_{k}: failed ({type(e).__name__}: {str(e)[:120]})"); continue
+        finally:
+            p.unlink(missing_ok=True)
+        # cycling blocks are chained; the diagnostic tests between them are in other files
+        df["time_s"] = df["time_s"] - df["time_s"].iloc[0] + t_end + 4.0
+        df["cycle_index"] = df["cycle_index"] + c_off
+        t_end, c_off = float(df["time_s"].iloc[-1]), int(df["cycle_index"].max()) + 1
+        frames.append(df)
+        log(f"  ONORI {cell} Cycling_{k}: {len(df)} rows, {int(df['cycle_index'].nunique())} cycles")
+    return pd.concat(frames, ignore_index=True) if frames else None
 try:
-    got = fetch_4tu("425bfd52-78cb-4231-b011-a0d31d155967", RAW / "EVERLASTING", keep=lambda n: "timeseries" in n.lower())
-    ext_files["EVERLASTING"] = unzip_all(got, RAW / "EVERLASTING")
+    onori = onori_files()
+    log("ONORI_UDDS:", {c: len(v) for c, v in onori.items()}, "cycling files per cell")
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(3) as pool:
+        for cell, df in zip(onori, pool.map(lambda c: onori_cell(c, onori[c]), onori)):
+            if df is not None:
+                onori_frames[cell] = df
 except Exception as e:
-    log("EVERLASTING download failed:", repr(e)[:300])
-try:
-    got = fetch_osf("qsabn", RAW / "ONORI_UDDS", keep=lambda p: p.lower().endswith((".csv", ".mat", ".xlsx", ".zip", ".txt", ".parquet")))
-    ext_files["ONORI_UDDS"] = unzip_all(got, RAW / "ONORI_UDDS")
-except Exception as e:
-    log("Onori download failed:", repr(e)[:300])
-for k, v in ext_files.items():
-    log(k, len(v), "files; first:", [str(p.relative_to(RAW)) for p in v[:8]])"""),
+    log("Onori download failed:", repr(e)[:300])"""),
 md("""## 5. Generic reader: any CSV, Excel or MAT time series to the canonical columns
 
 Columns are matched by name (time, voltage, current, temperature, capacity, cycle); units are read from the column name (ms, min, h, mA, mV, mAh). The reader logs every match, so a wrong guess is visible in the report."""),
@@ -313,38 +391,51 @@ def convert_group(name, files):
     return df
 
 SPLIT_FRACS = (0.7, 0.15, 0.15)
-def assign_splits(names, seed=42):
+def assign_splits(names, seed=42, fracs=SPLIT_FRACS):
     rng = np.random.default_rng(seed); names = sorted(names); order = rng.permutation(len(names))
-    n_tr = int(round(SPLIT_FRACS[0] * len(names))); n_va = int(round(SPLIT_FRACS[1] * len(names)))
+    n_tr = int(round(fracs[0] * len(names))); n_va = int(round(fracs[1] * len(names)))
     return {names[j]: ("train" if k < n_tr else "val" if k < n_tr + n_va else "test") for k, j in enumerate(order)}
 
 res_drive, drive_splits = [], {}
 from battery_loader import bundle as _bundle
 _bundle.DATASET_CHEMISTRY.update({"EVERLASTING": "NMC", "ONORI_UDDS": "NMC"})   # NCA and NMC share the NMC voltage grid
+DRIVE_KW = dict(n_runs=6, run_len=10, max_rows_per_cycle=12000)   # 4 s blocks: a whole drive cycle is kept
+def add_drive(df, ds, g, split):
+    r = extract_frame(df, f"{ds}/{g}", ds, split, "F", **DRIVE_KW)
+    a = r.audit
+    log("    -> " + (f"SKIPPED {a['skipped']}" if "skipped" in a else
+         f"{a.get('complete_cycles')}/{a.get('cycles')} complete cycles, time {a.get('time_source')}, "
+         f"dt {a.get('median_dt_s')}, V {a.get('voltage_min')}..{a.get('voltage_max')}, I p01/p99 {a.get('current_p01')}/{a.get('current_p99')}, "
+         f"discharge sign {a.get('discharge_sign')}"))
+    res_drive.append(r); drive_splits.setdefault(split, []).append(f"{ds}/{g}")
 for ds, files in ext_files.items():
     groups = cell_groups(files)
     log(f"{ds}: {len(groups)} candidate cells")
-    split_of = assign_splits(groups) if ds == "EVERLASTING" else {g: "field" for g in groups}
+    split_of = assign_splits(groups)
     for g, fs in groups.items():
         log(f"  {ds}/{g}: {len(fs)} file(s)")
         df = convert_group(g, fs)
         if df is None:
             continue
-        r = extract_frame(df, f"{ds}/{g}", ds, split_of[g], "F", n_runs=6, run_len=10, max_rows_per_cycle=1000)
-        a = r.audit
-        log("    -> " + (f"SKIPPED {a['skipped']}" if "skipped" in a else
-             f"{a.get('complete_cycles')}/{a.get('cycles')} complete cycles, time {a.get('time_source')}, "
-             f"dt {a.get('median_dt_s')}, V {a.get('voltage_min')}..{a.get('voltage_max')}, I p01/p99 {a.get('current_p01')}/{a.get('current_p99')}"))
-        res_drive.append(r); drive_splits.setdefault(split_of[g], []).append(f"{ds}/{g}")
-        del df"""),
+        add_drive(block_average(df), ds, g, split_of[g]); del df
+# Onori: 10 cells, 3 for validation (twin variant and thresholds on drive data), 7 for test
+onori_split = assign_splits(onori_frames, fracs=(0.0, 0.3, 0.7))
+for g, df in onori_frames.items():
+    log(f"  ONORI_UDDS/{g}: {len(df)} rows")
+    add_drive(df, "ONORI_UDDS", g, onori_split[g])
+onori_frames.clear()
+"""),
 md("## 7. Write the bundles and the report"),
-code("""m = write_bundle(res_long, {s: [str(c) for c in cs] for s, cs in long_cells.items()}, WORK / "real_bundle_long",
-                 {"extract": {"n_runs": 3, "run_len": 30, "max_rows_per_cycle": 1000}})
-log("✓ real_bundle_long:", sum(1 for a in m["audit"] if "skipped" not in a), "cells")
+code("""if DO_LONG:
+    m = write_bundle(res_long, {s: [str(c) for c in cs] for s, cs in long_cells.items()}, WORK / "real_bundle_long",
+                     {"extract": {"n_runs": 3, "run_len": 30, "max_rows_per_cycle": 1000}})
+    log("✓ real_bundle_long:", sum(1 for a in m["audit"] if "skipped" not in a), "cells")
 if any(len(r.cycles) for r in res_drive):
     m = write_bundle(res_drive, drive_splits, WORK / "real_bundle_drive",
-                     {"extract": {"n_runs": 6, "run_len": 10, "max_rows_per_cycle": 1000},
-                      "sources": {"EVERLASTING": "doi:10.4121/14307704 (CC BY 4.0)", "ONORI_UDDS": "osf.io/qsabn; Data in Brief 41:107995"}})
+                     {"extract": {**DRIVE_KW, "block_average_s": 4.0},
+                      "notes": {"ONORI_UDDS": "cycles cover 80 % -> 20 % SoC plus charge; 'capacity' is partial-window throughput, not SoH"},
+                      "sources": {"EVERLASTING": "doi:10.4121/14307704 -> publications.rwth-aachen.de/record/815749 (CC BY 4.0)",
+                                  "ONORI_UDDS": "osf.io/qsabn (view-only link in Data in Brief 41:107995)"}})
     log("✓ real_bundle_drive:", sum(1 for a in m["audit"] if "skipped" not in a), "cells", {k: len(v) for k, v in drive_splits.items()})
 else:
     log("✗ no drive-cycle cell converted; download external_report.md")
