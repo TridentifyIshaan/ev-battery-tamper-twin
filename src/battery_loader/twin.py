@@ -152,8 +152,13 @@ def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knot
              ridge: float = 1e-4, taus: Sequence[float] = DEFAULT_TAUS,
              dis_sign: Optional[float] = None, hysteresis: bool = True,
              soc_resistance: bool = False, anchor_full: bool = False, edge_knots: int = 0,
-             edge_width: float = 0.1) -> CellTwin:
+             edge_width: float = 0.1, r0_min: Optional[float] = None, r0_prior: Optional[float] = None,
+             r0_weight: float = 0.0) -> CellTwin:
     """Fit a cell twin on trusted cycles, each given as (t [s], V, I) in time order.
+
+    ``r0_min`` (e.g. 0.0) bounds the ohmic resistance from below, and ``r0_weight`` > 0
+    pulls it towards ``r0_prior`` (normally the cell's previous fitted R0); see
+    :func:`_solve`. All three are off by default, which reproduces the earlier fits.
 
     ``edge_knots`` > 0 adds that many extra OCV knots inside each end of the charge
     range (the outer ``edge_width`` share), where the voltage bends sharply near the
@@ -184,12 +189,51 @@ def fit_twin(cycles: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], n_knot
         Xs.append(X[ok])
         ys.append(v[ok])
     X, y = np.vstack(Xs), np.concatenate(ys)
-    A = X.T @ X + ridge * len(y) * np.eye(X.shape[1])
-    coef = np.linalg.solve(A, X.T @ y)
+    coef, r0_info = _solve(X, y, ridge, r0_index(len(knots), hysteresis, soc_resistance), r0_min, r0_prior, r0_weight)
     res = y - X @ coef
     return CellTwin(knots, coef, float(dis_sign), float(np.std(res)), tuple(taus),
                     float(np.sqrt(np.mean(res ** 2)) * 1000.0), hysteresis, soc_resistance, anchor_full,
-                    {"n_rows": int(len(y)), "edge_knots": edge_knots})
+                    {"n_rows": int(len(y)), "edge_knots": edge_knots, **r0_info})
+
+
+def r0_index(n_knots: int, hysteresis: bool, soc_resistance: bool) -> Optional[int]:
+    """Column of the ohmic resistance R0 in the design matrix (None when R0 varies with charge)."""
+    if soc_resistance:
+        return None
+    return 2 * n_knots if hysteresis else n_knots
+
+
+def _solve(X: np.ndarray, y: np.ndarray, ridge: float, r: Optional[int], r0_min: Optional[float],
+           r0_prior: Optional[float], r0_weight: float) -> Tuple[np.ndarray, Dict]:
+    """Ridge least squares with optional constraints on the R0 coefficient (column ``r``).
+
+    * ``r0_prior``, ``r0_weight``: adds ``r0_weight * sum(X[:, r]**2) * (R0 - r0_prior)**2``
+      to the loss, i.e. a pull towards the prior as strong as ``r0_weight`` times the
+      data's own weight on that column (dimensionless; 0 = off).
+    * ``r0_min``: lower bound on R0. The loss is convex, so if the unbounded optimum lies
+      below the bound the bounded optimum has R0 exactly at the bound; the other
+      coefficients are then refitted with R0 held there."""
+    n = len(y)
+    A = X.T @ X + ridge * n * np.eye(X.shape[1])
+    rhs = X.T @ y
+    info: Dict = {}
+    if r is not None and r0_prior is not None and r0_weight > 0 and np.isfinite(r0_prior):
+        w = r0_weight * float(A[r, r])
+        A[r, r] += w
+        rhs[r] += w * r0_prior
+        info["r0_prior"] = float(r0_prior)
+    coef = np.linalg.solve(A, rhs)
+    if r is not None:
+        info["r0_unbounded"] = float(coef[r])
+        if r0_min is not None and coef[r] < r0_min:
+            keep = np.arange(X.shape[1]) != r
+            Ak = A[np.ix_(keep, keep)]
+            rk = rhs[keep] - A[keep, r] * r0_min
+            coef = np.empty(X.shape[1])
+            coef[keep] = np.linalg.solve(Ak, rk)
+            coef[r] = r0_min
+            info["r0_at_bound"] = True
+    return coef, info
 
 
 def cell_cycles(streams: pd.DataFrame, cell: str) -> Dict[int, Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
@@ -203,4 +247,5 @@ def cell_cycles(streams: pd.DataFrame, cell: str) -> Dict[int, Tuple[np.ndarray,
     return out
 
 
-__all__ = ["DEFAULT_TAUS", "stitch_clock", "discharge_sign", "design_matrix", "CellTwin", "fit_twin", "cell_cycles"]
+__all__ = ["DEFAULT_TAUS", "stitch_clock", "discharge_sign", "design_matrix", "CellTwin", "fit_twin", "r0_index",
+           "cell_cycles"]

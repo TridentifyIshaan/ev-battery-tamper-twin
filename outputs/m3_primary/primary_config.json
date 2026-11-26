@@ -1,0 +1,168 @@
+{
+ "ekf": {
+  "default": [
+   0.001,
+   1.0
+  ],
+  "best_soc": [
+   1e-05,
+   100.0
+  ]
+ },
+ "thresholds": {
+  "HUST/twin": 14.83411204426019,
+  "HUST/soc_check": 3400.15708193961,
+  "HUST/repeat": -0.21092477925452838,
+  "HUST/ekf_default": 419.02368779988046,
+  "HUST/ekf_best_soc": 259.1838470709954,
+  "XJTU/twin": 331.4282764372572,
+  "XJTU/soc_check": 6239.245841914771,
+  "XJTU/repeat": -0.2247354428372441,
+  "XJTU/ekf_default": 28881.610341111267,
+  "XJTU/ekf_best_soc": 9174.06600526308,
+  "pooled/twin": 331.4282764372572,
+  "pooled/soc_check": 6239.245841914771,
+  "pooled/ekf_default": 28881.610341111267,
+  "pooled/ekf_best_soc": 9174.06600526308,
+  "pooled/repeat": 1.4996820057272615
+ },
+ "fused": {
+  "HUST": {
+   "components": [
+    "twin",
+    "soc_check",
+    "repeat"
+   ],
+   "thresholds": {
+    "twin": 17.747044888439458,
+    "soc_check": 11013.87838977249,
+    "repeat": -0.16274556444555338
+   },
+   "scales": {
+    "twin": 11.981018036701066,
+    "soc_check": 10954.724062387091,
+    "repeat": 0.52050361856891
+   },
+   "alpha": 0.0019011406844107737,
+   "budget": 0.01,
+   "union_fpr": 0.0056925996204933585,
+   "component_fpr": {
+    "twin": 0.0018975332068311196,
+    "soc_check": 0.0018975332068311196,
+    "repeat": 0.0018975332068311196
+   },
+   "n_clean": 527
+  },
+  "XJTU": {
+   "components": [
+    "twin",
+    "soc_check",
+    "repeat"
+   ],
+   "thresholds": {
+    "twin": 359.48132612313884,
+    "soc_check": 6359.774312717255,
+    "repeat": -0.20076227545941586
+   },
+   "scales": {
+    "twin": 344.2309067702611,
+    "soc_check": 6278.563492247305,
+    "repeat": 0.8981203577638781
+   },
+   "alpha": 0.003086419753086489,
+   "budget": 0.01,
+   "union_fpr": 0.009230769230769232,
+   "component_fpr": {
+    "twin": 0.003076923076923077,
+    "soc_check": 0.003076923076923077,
+    "repeat": 0.003076923076923077
+   },
+   "n_clean": 325
+  },
+  "pooled": {
+   "components": [
+    "twin",
+    "soc_check",
+    "repeat"
+   ],
+   "thresholds": {
+    "twin": 344.69062008852745,
+    "soc_check": 7395.405512007101,
+    "repeat": 1.6639759473527072
+   },
+   "scales": {
+    "twin": 336.8156983537437,
+    "soc_check": 7320.393221472507,
+    "repeat": 1.5291440688585805
+   },
+   "alpha": 0.002350176263219816,
+   "budget": 0.01,
+   "union_fpr": 0.007042253521126761,
+   "component_fpr": {
+    "twin": 0.002347417840375587,
+    "soc_check": 0.002347417840375587,
+    "repeat": 0.002347417840375587
+   },
+   "n_clean": 852
+  }
+ },
+ "test_cells": [
+  "HUST/1-6",
+  "HUST/1-2",
+  "HUST/9-4",
+  "HUST/10-6",
+  "XJTU/3C_battery-3",
+  "XJTU/R3_battery-5",
+  "XJTU/R2.5_battery-6",
+  "HUST/5-1",
+  "XJTU/R2.5_battery-4",
+  "HUST/2-5",
+  "HUST/10-3",
+  "HUST/9-7",
+  "HUST/1-5",
+  "HUST/1-7",
+  "HUST/8-7",
+  "HUST/10-4",
+  "HUST/3-5"
+ ],
+ "field_cells": [
+  "CALCE_DYNAMIC/Channel_1-008",
+  "NASA_RANDOM/RW1",
+  "NASA_RANDOM/RW10",
+  "NASA_RANDOM/RW11",
+  "NASA_RANDOM/RW12",
+  "NASA_RANDOM/RW13",
+  "NASA_RANDOM/RW14",
+  "NASA_RANDOM/RW15",
+  "NASA_RANDOM/RW16",
+  "NASA_RANDOM/RW17",
+  "NASA_RANDOM/RW18",
+  "NASA_RANDOM/RW19",
+  "NASA_RANDOM/RW2",
+  "NASA_RANDOM/RW20",
+  "NASA_RANDOM/RW21",
+  "NASA_RANDOM/RW22",
+  "NASA_RANDOM/RW23",
+  "NASA_RANDOM/RW24",
+  "NASA_RANDOM/RW25",
+  "NASA_RANDOM/RW26",
+  "NASA_RANDOM/RW27",
+  "NASA_RANDOM/RW28",
+  "NASA_RANDOM/RW3",
+  "NASA_RANDOM/RW4",
+  "NASA_RANDOM/RW5",
+  "NASA_RANDOM/RW6",
+  "NASA_RANDOM/RW7",
+  "NASA_RANDOM/RW8",
+  "NASA_RANDOM/RW9",
+  "XJTU/RW_battery-1",
+  "XJTU/RW_battery-2",
+  "XJTU/RW_battery-3",
+  "XJTU/RW_battery-4",
+  "XJTU/RW_battery-5",
+  "XJTU/RW_battery-6",
+  "XJTU/RW_battery-7",
+  "XJTU/RW_battery-8"
+ ],
+ "n_control": 60
+}

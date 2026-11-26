@@ -12,7 +12,7 @@ The 60 Tier C cells (RWTH, SDU, SNL LFP, UL-Purdue) are genuinely aged and never
 * whether refitting follows the drift without alarms: the onset-free twin score and the combined detector (twin or range check) on the same clean cycles, by SoH range (above 95 %, 90 to 95 %, 85 to 90 %, below 85 %);
 * what refitting buys: the same scores for a **frozen** twin fitted once on the cell's first two regular cycles.
 
-Protocol: every evaluated stored cycle is scored with a twin fitted on its two previous regular stored cycles, the history reference and the alarm thresholds of Notebook 19 (the larger of the HUST and XJTU validation thresholds, because Tier C has no validation cells). SoH is the cycle's capacity over the cell's reference capacity (median of complete cycles 2 to 11); cycles without a capacity value are left out of the SoH table but kept in the drift plots."""),
+Protocol: every evaluated stored cycle is scored with a twin fitted on its two previous regular stored cycles, the history reference and the alarm thresholds of Notebook 19 (the larger of the HUST and XJTU validation thresholds, because Tier C has no validation cells). SoH is the cycle's capacity over the cell's reference capacity (median of complete cycles 2 to 11, leaving out merged cycles); a merged cycle (two test cycles segmented as one, with about twice the capacity and duration of its neighbours) has no SoH; cycles without a capacity value are left out of the SoH table but kept in the drift plots."""),
 code("""import sys, os, time, json, warnings
 from pathlib import Path
 import numpy as np, pandas as pd
@@ -28,7 +28,7 @@ repo_root = repo_root if (repo_root / "src").is_dir() else repo_root.parent
 sys.path.insert(0, str(repo_root / "src"))
 from battery_loader.bundle import load_bundle
 from battery_loader.detect import ARX, blind_cases, history_reference, limits_score, twin_score_blind
-from battery_loader.soh_curves import reference_capacity
+from battery_loader.soh_curves import cycle_soh, merged_cycles
 from battery_loader.twin import cell_cycles, fit_twin
 OUTPUTS = Path(os.environ.get("REAL_OUT", repo_root / "outputs"))
 OUT_DIR = OUTPUTS / "m3_tier_c"
@@ -42,7 +42,8 @@ STREAM_CELLS = set(b.streams.cell.unique())
 audit = pd.DataFrame(b.manifest["audit"])
 timed = set(audit.loc[audit.time_source.isin(["recorded", "recorded_stitched"]), "cell"])
 ctrl = [c for c in b.manifest["splits"]["control"] if c in timed and c in STREAM_CELLS]
-cyc = b.cycles.copy(); cyc["soh"] = 100.0 * cyc.capacity / cyc.cell.map(reference_capacity(cyc))
+cyc = b.cycles.copy(); cyc["soh"] = cycle_soh(cyc)   # NaN for merged cycles (two test cycles segmented as one)
+print(f"merged cycles left without SoH: {int(merged_cycles(cyc[cyc.cell.isin(ctrl)]).sum())}")
 SOH = cyc.set_index(["cell", "cycle"]).soh
 print(f"{len(ctrl)} Tier C cells; thresholds twin {THR_TWIN:.1f}, range check {THR_LIM:.1f}")"""),
 code("""def _cell(stream, cell):
@@ -59,9 +60,9 @@ code("""def _cell(stream, cell):
             tw0 = None
     for base, hist, tw, (t, v, i), _ in blind_cases(stream, cell, {}, (), 2, TWIN_KW, None):
         ref = history_reference(tw, ARX.fit(hist), hist, "none", ekf=False)
-        n = len(tw.knots); r0 = abs(float(tw.coef[n])); ocv = tw.coef[:n]
+        n = len(tw.knots); r0_signed = float(tw.coef[n]); r0 = abs(r0_signed); ocv = tw.coef[:n]
         hist_v = np.concatenate([h[1] for h in hist])
-        row = {"cell": cell, "dataset": cell.split("/")[0], "cycle": base["cycle"], "r0_mohm": r0 * 1000.0,
+        row = {"cell": cell, "dataset": cell.split("/")[0], "cycle": base["cycle"], "r0_mohm": r0 * 1000.0, "r0_signed_mohm": r0_signed * 1000.0,
                "ocv_span_V": float(ocv[-1] - ocv[0]), "ocv_mid_V": float(ocv[n // 2]), "fit_rmse_mV": tw.fit_rmse_mV,
                "twin": twin_score_blind(tw, ref, t, v, i, "none"), "limits": limits_score(hist_v, v, 0)}
         row["frozen"] = twin_score_blind(tw0, ref0, t, v, i, "none") if tw0 is not None else np.nan
@@ -71,7 +72,8 @@ t0 = time.time()
 groups = {c: g for c, g in b.streams[b.streams.cell.isin(ctrl)].groupby("cell")}
 res = pd.DataFrame([r for p in Parallel(n_jobs=N_JOBS)(delayed(_cell)(groups[c], c) for c in ctrl) for r in p])
 res["soh"] = [SOH.get((c, k), np.nan) for c, k in zip(res.cell, res.cycle)]
-res["r0_rel"] = res.r0_mohm / res.groupby("cell").r0_mohm.transform("first")
+_first = res.groupby("cell").r0_mohm.transform("first")
+res["r0_rel"] = (res.r0_mohm / _first).where(_first > 0.5)   # undefined when the first fit is ~0 (R0 at its bound)
 res["alarm_twin"] = res.twin > THR_TWIN
 res["alarm_combined"] = res.alarm_twin | (res.limits > THR_LIM)
 res["alarm_frozen"] = res.frozen > THR_TWIN
@@ -94,7 +96,7 @@ by.to_csv(OUT_DIR / "tier_c_by_soh.csv"); by_ds.to_csv(OUT_DIR / "tier_c_by_data
 sp = {}
 for ds, g in res[res.soh.notna()].groupby("dataset"):
     sp[ds] = {"spearman_r0_vs_soh": float(g.soh.corr(g.r0_rel, method="spearman")), "spearman_ocvspan_vs_soh": float(g.soh.corr(g.ocv_span_V, method="spearman")),
-              "soh_min": float(g.soh.min()), "soh_median": float(g.soh.median()), "r0_rel_median": float(g.r0_rel.median()), "r0_rel_p95": float(g.r0_rel.quantile(0.95))}
+              "soh_min": float(g.soh.min()), "soh_median": float(g.soh.median()), "r0_rel_median": float(g.r0_rel.median()), "r0_rel_p95": float(g.r0_rel.quantile(0.95)), "r0_negative_share": float((g.r0_signed_mohm < 0).mean())}
 pd.DataFrame(sp).T.to_csv(OUT_DIR / "tier_c_drift_summary.csv")
 print("by SoH range (all Tier C datasets):"); print(by.round(3).to_string())
 print(); print("by dataset and range:"); print(by_ds.round(3).to_string())

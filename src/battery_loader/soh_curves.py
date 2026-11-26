@@ -23,12 +23,38 @@ from .bundle import Bundle
 SCALAR_FEATURES = ["temp_mean_C", "i_chg_mean_A", "i_dis_mean_A"]
 
 
+def merged_cycles(cycles: pd.DataFrame, cap_ratio: float = 1.5, dur_ratio: float = 1.35,
+                  window: int = 11) -> pd.Series:
+    """True for cycles that are two (or more) test cycles segmented as one.
+
+    Such a cycle moves about twice the charge of its neighbours over about twice their
+    duration (e.g. SNL LFP cycle 3: 2.03 Ah over 6.5 h, against 1.0 Ah over 3.1 h), so
+    its capacity is not a capacity measurement and would give SoH near 200 %. A cycle is
+    flagged when both its capacity and its duration exceed the given multiples of the
+    rolling median (``window`` cycles, centred) of the same cell."""
+    c = cycles.sort_values(["cell", "cycle"])
+    roll = lambda s: s.rolling(window, center=True, min_periods=3).median()   # noqa: E731
+    cap_med = c.groupby("cell")["capacity"].transform(roll)
+    dur_med = c.groupby("cell")["duration_s"].transform(roll)
+    flag = (c["capacity"] > cap_ratio * cap_med) & (c["duration_s"] > dur_ratio * dur_med)
+    return flag.reindex(cycles.index).fillna(False).astype(bool)
+
+
 def reference_capacity(cycles: pd.DataFrame) -> pd.Series:
-    """Per-cell reference capacity: median of complete cycles 2-11 (chronological)."""
+    """Per-cell reference capacity: median of complete cycles 2-11 (chronological),
+    leaving out merged cycles (see :func:`merged_cycles`)."""
+    c = cycles.assign(_ok=cycles["complete"] & ~merged_cycles(cycles))
+
     def ref(g: pd.DataFrame) -> float:
-        cap = g.loc[g["complete"], "capacity"].to_numpy()
+        cap = g.loc[g["_ok"], "capacity"].to_numpy()
         return float(np.median(cap[1:11])) if len(cap) >= 4 else float("nan")
-    return cycles.sort_values("cycle").groupby("cell")[["capacity", "complete"]].apply(ref)
+    return c.sort_values("cycle").groupby("cell")[["capacity", "_ok"]].apply(ref)
+
+
+def cycle_soh(cycles: pd.DataFrame) -> pd.Series:
+    """SoH (%) of every cycle against its cell's reference capacity; NaN for merged cycles."""
+    soh = 100.0 * cycles["capacity"] / cycles["cell"].map(reference_capacity(cycles))
+    return soh.mask(merged_cycles(cycles))
 
 
 def discharge_depth_index(b: Bundle, rows: np.ndarray) -> np.ndarray:
@@ -47,7 +73,7 @@ def label_cycles(b: Bundle, soh_range: Tuple[float, float] = (50.0, 110.0),
     discharges measure less than the cell's capacity and would mislabel SOH."""
     c = b.cycles.copy()
     c["row"] = np.arange(len(c))
-    c["soh"] = 100.0 * c["capacity"] / c["cell"].map(reference_capacity(c))
+    c["soh"] = cycle_soh(c)
     keep = c["complete"] & c["soh"].between(*soh_range)
     if full_discharge:
         depth = discharge_depth_index(b, c["row"].to_numpy())
@@ -190,7 +216,8 @@ def drop_constant(X_train: np.ndarray, *others: np.ndarray) -> List[np.ndarray]:
     return [X_train[:, keep]] + [o[:, keep] for o in others]
 
 
-__all__ = ["SCALAR_FEATURES", "reference_capacity", "label_cycles", "discharge_depth_index", "ica_features",
+__all__ = ["SCALAR_FEATURES", "merged_cycles", "reference_capacity", "cycle_soh", "label_cycles",
+           "discharge_depth_index", "ica_features",
            "CurveBand", "choose_band", "curve_features", "features_from_curves", "stream_curves",
            "regression_metrics", "bootstrap_ci", "make_models",
            "drop_constant", "curve_tensor", "train_cnn"]

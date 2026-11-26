@@ -1,0 +1,67 @@
+dataset,check,attack,gap,rate,n
+HUST,two_cycle,clean,0,0.005305039787798408,754
+HUST,two_cycle,replay,1,0.003978779840848806,754
+HUST,two_cycle,replay,4,0.012362637362637362,728
+HUST,two_cycle,replay,10,0.007692307692307693,650
+HUST,two_cycle,replay,24,0.0,468
+HUST,two_cycle,replay+2mV noise,1,0.0,754
+HUST,two_cycle,replay+2mV noise,4,0.0,728
+HUST,two_cycle,replay+2mV noise,10,0.0,650
+HUST,two_cycle,replay+2mV noise,24,0.0,468
+HUST,archive_distance,clean,0,0.01856763925729443,754
+HUST,archive_distance,replay,1,0.7758620689655172,754
+HUST,archive_distance,replay,4,0.510989010989011,728
+HUST,archive_distance,replay,10,0.27384615384615385,650
+HUST,archive_distance,replay,24,0.36324786324786323,468
+HUST,archive_distance,replay+2mV noise,1,0.0,754
+HUST,archive_distance,replay+2mV noise,4,0.0,728
+HUST,archive_distance,replay+2mV noise,10,0.0,650
+HUST,archive_distance,replay+2mV noise,24,0.0,468
+HUST,archive_correlation,clean,0,0.015915119363395226,754
+HUST,archive_correlation,replay,1,0.09681697612732096,754
+HUST,archive_correlation,replay,4,0.03159340659340659,728
+HUST,archive_correlation,replay,10,0.0,650
+HUST,archive_correlation,replay,24,0.002136752136752137,468
+HUST,archive_correlation,replay+2mV noise,1,0.0,754
+HUST,archive_correlation,replay+2mV noise,4,0.0,728
+HUST,archive_correlation,replay+2mV noise,10,0.0,650
+HUST,archive_correlation,replay+2mV noise,24,0.0,468
+XJTU,two_cycle,clean,0,0.008620689655172414,232
+XJTU,two_cycle,replay,1,0.7241379310344828,232
+XJTU,two_cycle,replay,4,0.004464285714285714,224
+XJTU,two_cycle,replay,10,0.0,200
+XJTU,two_cycle,replay,24,0.0,144
+XJTU,two_cycle,replay+2mV noise,1,0.0,232
+XJTU,two_cycle,replay+2mV noise,4,0.0,224
+XJTU,two_cycle,replay+2mV noise,10,0.0,200
+XJTU,two_cycle,replay+2mV noise,24,0.0,144
+XJTU,archive_distance,clean,0,0.0,232
+XJTU,archive_distance,replay,1,0.9224137931034483,232
+XJTU,archive_distance,replay,4,0.9419642857142857,224
+XJTU,archive_distance,replay,10,0.95,200
+XJTU,archive_distance,replay,24,0.9166666666666666,144
+XJTU,archive_distance,replay+2mV noise,1,0.0,232
+XJTU,archive_distance,replay+2mV noise,4,0.0,224
+XJTU,archive_distance,replay+2mV noise,10,0.0,200
+XJTU,archive_distance,replay+2mV noise,24,0.0,144
+XJTU,archive_correlation,clean,0,0.0,232
+XJTU,archive_correlation,replay,1,0.23275862068965517,232
+XJTU,archive_correlation,replay,4,0.25,224
+XJTU,archive_correlation,replay,10,0.22,200
+XJTU,archive_correlation,replay,24,0.2361111111111111,144
+XJTU,archive_correlation,replay+2mV noise,1,0.0,232
+XJTU,archive_correlation,replay+2mV noise,4,0.0,224
+XJTU,archive_correlation,replay+2mV noise,10,0.0,200
+XJTU,archive_correlation,replay+2mV noise,24,0.0,144
+Tier C RWTH,two_cycle,clean,0,0.0,870
+Tier C RWTH,archive_distance,clean,0,0.0,870
+Tier C RWTH,archive_correlation,clean,0,0.0,870
+Tier C SDU,two_cycle,clean,0,0.10689655172413794,870
+Tier C SDU,archive_distance,clean,0,0.0034482758620689655,870
+Tier C SDU,archive_correlation,clean,0,0.009195402298850575,870
+Tier C SNL_LFP,two_cycle,clean,0,0.0,870
+Tier C SNL_LFP,archive_distance,clean,0,0.5701149425287356,870
+Tier C SNL_LFP,archive_correlation,clean,0,0.18850574712643678,870
+Tier C UL_Purdue,two_cycle,clean,0,0.0,870
+Tier C UL_Purdue,archive_distance,clean,0,0.0,870
+Tier C UL_Purdue,archive_correlation,clean,0,0.0,870

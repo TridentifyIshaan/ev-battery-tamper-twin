@@ -1,0 +1,95 @@
+{
+ "budget": 0.01,
+ "repeat_score": {
+  "HUST": "repeat_distance",
+  "XJTU": "repeat_distance",
+  "pooled": "repeat_norm"
+ },
+ "twin_kw": {
+  "hysteresis": false,
+  "r0_min": 0.0,
+  "r0_weight": 0.1
+ },
+ "detectors": {
+  "HUST": {
+   "components": [
+    "twin",
+    "soc_check",
+    "repeat"
+   ],
+   "thresholds": {
+    "twin": 17.747044888439458,
+    "soc_check": 11013.87838977249,
+    "repeat": -0.16274556444555338
+   },
+   "scales": {
+    "twin": 11.981018036701066,
+    "soc_check": 10954.724062387091,
+    "repeat": 0.52050361856891
+   },
+   "alpha": 0.0019011406844107737,
+   "budget": 0.01,
+   "union_fpr": 0.0056925996204933585,
+   "component_fpr": {
+    "twin": 0.0018975332068311196,
+    "soc_check": 0.0018975332068311196,
+    "repeat": 0.0018975332068311196
+   },
+   "n_clean": 527
+  },
+  "XJTU": {
+   "components": [
+    "twin",
+    "soc_check",
+    "repeat"
+   ],
+   "thresholds": {
+    "twin": 359.48132612313884,
+    "soc_check": 6359.774312717255,
+    "repeat": -0.20076227545941586
+   },
+   "scales": {
+    "twin": 344.2309067702611,
+    "soc_check": 6278.563492247305,
+    "repeat": 0.8981203577638781
+   },
+   "alpha": 0.003086419753086489,
+   "budget": 0.01,
+   "union_fpr": 0.009230769230769232,
+   "component_fpr": {
+    "twin": 0.003076923076923077,
+    "soc_check": 0.003076923076923077,
+    "repeat": 0.003076923076923077
+   },
+   "n_clean": 325
+  },
+  "pooled": {
+   "components": [
+    "twin",
+    "soc_check",
+    "repeat"
+   ],
+   "thresholds": {
+    "twin": 344.69062008852745,
+    "soc_check": 7395.405512007101,
+    "repeat": 1.6639759473527072
+   },
+   "scales": {
+    "twin": 336.8156983537437,
+    "soc_check": 7320.393221472507,
+    "repeat": 1.5291440688585805
+   },
+   "alpha": 0.002350176263219816,
+   "budget": 0.01,
+   "union_fpr": 0.007042253521126761,
+   "component_fpr": {
+    "twin": 0.002347417840375587,
+    "soc_check": 0.002347417840375587,
+    "repeat": 0.002347417840375587
+   },
+   "n_clean": 852
+  }
+ },
+ "rule": "per-dataset detector for HUST and XJTU; pooled detector (calibrated on HUST and XJTU validation together) for datasets without validation cells",
+ "rebuild": "calibrate() on the clean rows of outputs/m3_fused/fused_val_scores.parquet with the repeat column above reproduces each detector exactly"
+}

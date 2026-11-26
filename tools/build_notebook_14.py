@@ -91,7 +91,11 @@ val = add_m3(val, comp_thr)
 for ds in val.dataset.unique():
     thresholds[(ds, "m3")] = 1.0
 import json
-(OUT_DIR / "twin_config.json").write_text(json.dumps({"variant": best_variant, "twin_kw": TWIN_KW}))
+_prev = json.loads((OUT_DIR / "twin_config.json").read_text()) if (OUT_DIR / "twin_config.json").is_file() else {}
+_r0 = _prev.get("r0_constraint")   # R0 settings adopted later (Notebook 41) are kept
+(OUT_DIR / "twin_config.json").write_text(json.dumps({"variant": best_variant,
+    "twin_kw": {**TWIN_KW, **({k: _r0[k] for k in ("r0_min", "r0_weight")} if _r0 else {})},
+    **({"r0_constraint": _r0} if _r0 else {})}))
 print("Selected twin variant:", best_variant)
 print(pd.Series({f"{ds}/{d}": round(v, 3) for (ds, d), v in thresholds.items()}).to_string())"""),
 md("## 2. Held-out test cells (scored once)"),

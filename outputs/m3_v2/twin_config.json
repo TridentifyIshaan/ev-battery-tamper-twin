@@ -1,1 +1,1 @@
-{"variant": "charge from cycle start", "twin_kw": {"hysteresis": false}}
+{"variant": "charge from cycle start", "twin_kw": {"hysteresis": false, "r0_min": 0.0, "r0_weight": 0.1}, "r0_constraint": {"r0_min": 0.0, "r0_weight": 0.1, "source": "Notebook 41 (outputs/m1_r0_constraint): R0 >= 0 and a pull towards the previous fit's R0; adopted after the Draft 11 faculty review (no change in detection; R0 stays physical and stable)"}}

@@ -19,12 +19,12 @@ Detectors (higher score = more suspicious):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 
-from .twin import CellTwin, _assemble, _current_terms, cell_cycles, fit_twin
+from .twin import CellTwin, _assemble, _current_terms, cell_cycles, fit_twin, r0_index
 
 ONSET = 0.3
 
@@ -167,6 +167,51 @@ def ekf_trace(tw: CellTwin, t, v, i, q_noise_frac: float = 1e-3, r_scale: float 
     return out
 
 
+def ekf_batch(tw: CellTwin, t, v, i, q_noise_fracs: Sequence[float], r_scales: Sequence[float],
+              x0: float = 0.0) -> Dict[str, np.ndarray]:
+    """The charge-offset EKF of :func:`ekf_trace` run for many noise settings at once.
+
+    ``q_noise_fracs`` and ``r_scales`` are paired (one filter per pair); ``x0`` is the
+    initial charge offset (Ah), e.g. a deliberate initial state-of-charge error. Returns
+    arrays of shape (n_settings, n_samples) for ``nu``, ``S``, ``x`` and ``K``. Same
+    equations as ``ekf_trace``; only for twins without hysteresis branches or a
+    charge-dependent R0, where the measurement function is an interpolation."""
+    if tw.hysteresis or tw.soc_resistance:
+        raise ValueError("ekf_batch needs a twin with hysteresis=False and soc_resistance=False")
+    ic = -tw.dis_sign * np.asarray(i, float)
+    q, _, lp = _current_terms(t, ic, tw.taus, False, False, tw.anchor_full)
+    n_k = len(tw.knots)
+    ocv = tw.coef[:n_k]
+    rest = tw.coef[n_k] * ic + sum(tw.coef[n_k + 1 + j] * lp[j][:, 0] for j in range(len(lp)))
+    span = float(tw.knots[-1] - tw.knots[0])
+    Qn = (np.asarray(q_noise_fracs, float) * span) ** 2
+    Rn = np.asarray(r_scales, float) * max(tw.sigma_v, 1e-4) ** 2
+    m = len(Qn)
+    x = np.full(m, float(x0))
+    P = np.full(m, (0.1 * span) ** 2)
+    d = 1e-3 * span
+    out = {name: np.empty((m, len(t))) for name in ("nu", "S", "x", "K")}
+    for k in range(len(t)):
+        P = P + Qn
+        hk = np.interp(q[k] + x, tw.knots, ocv) + rest[k]
+        H = (np.interp(q[k] + x + d, tw.knots, ocv) + rest[k] - hk) / d
+        S = H * P * H + Rn
+        nu = v[k] - hk
+        K = P * H / S
+        x = x + K * nu
+        P = (1.0 - K * H) * P
+        out["nu"][:, k], out["S"][:, k], out["x"][:, k], out["K"][:, k] = nu, S, x, K
+    return out
+
+
+def chi2_blocks(nu: np.ndarray, S: np.ndarray, window: int = 20) -> np.ndarray:
+    """Window means of nu^2/S (half-overlapping windows) along the last axis, as ``_ekf_blocks``."""
+    chi = nu * nu / S
+    starts = np.arange(0, chi.shape[-1] - window + 1, window // 2)
+    return np.stack([chi[..., s0:s0 + window].mean(axis=-1) for s0 in starts], axis=-1) if len(starts) else \
+        np.zeros(chi.shape[:-1] + (0,))
+
+
 def _ekf_blocks(tw: CellTwin, t, v, i, q_noise_frac: float = 1e-3,
                 window: int = 20, r_scale: float = 1.0) -> Tuple[np.ndarray, np.ndarray]:
     """Window means of the normalized innovations nu^2/S of the charge-offset EKF
@@ -238,6 +283,7 @@ def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[flo
     dur = np.array([cyc[k][0][-1] - cyc[k][0][0] for k in ks])
     typical = float(np.median(dur)) if len(dur) else 0.0
     regular = [k for k, d in zip(ks, dur) if typical > 0 and 0.5 * typical <= d <= 1.5 * typical]
+    prev_r0 = None                      # previous fit's R0, the prior when twin_kw sets r0_weight
     for j in evals:
         # history: the most recent regular-duration cycles before this one (skips
         # characterisation / check-up cycles whose profile differs)
@@ -258,7 +304,8 @@ def evaluate_cell(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[flo
         if len(t) < 40 or not np.isfinite(v).all() or not np.isfinite(i).all():
             continue
         onset = int(ONSET * len(t))
-        base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV}
+        base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV,
+                "r0_mohm": np.nan if prev_r0 is None else prev_r0 * 1000.0}
         cases = [("clean", 0.0, v, i)] + [(f, m, *apply_attack(v, i, f, m, onset, r0))
                                          for f, ms in attacks.items() for m in ms]
         keep = operating_mask(hist_v, v, edge_frac)      # from the clean measured voltage's history range
@@ -356,6 +403,19 @@ def ekf_score_blind(tw: CellTwin, ref: HistoryReference, t, v, i) -> float:
     return float(np.max(blocks) / ref.ekf_med) if len(blocks) else 0.0
 
 
+def _with_prior(twin_kw: Optional[dict], prev_r0: Optional[float]) -> dict:
+    """Twin keyword arguments with the previous fit's R0 as prior (only when ``r0_weight`` is set)."""
+    kw = dict(twin_kw or {})
+    if kw.get("r0_weight", 0.0) > 0 and prev_r0 is not None:
+        kw["r0_prior"] = prev_r0
+    return kw
+
+
+def _r0(tw: CellTwin) -> Optional[float]:
+    r = r0_index(len(tw.knots), tw.hysteresis, tw.soc_resistance)
+    return None if r is None else float(tw.coef[r])
+
+
 def blind_cases(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
                 modes: Tuple[str, ...] = ONSET_MODES, history: int = 2, twin_kw: Optional[dict] = None,
                 max_eval_cycles: Optional[int] = None, seed: int = 0):
@@ -374,6 +434,7 @@ def blind_cases(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float
     dur = np.array([cyc[k][0][-1] - cyc[k][0][0] for k in ks])
     typical = float(np.median(dur)) if len(dur) else 0.0
     regular = [k for k, d in zip(ks, dur) if typical > 0 and 0.5 * typical <= d <= 1.5 * typical]
+    prev_r0 = None                      # previous fit's R0, the prior when twin_kw sets r0_weight
     for j in evals:
         prev = [k for k in regular if k < ks[j]][-history:]
         if len(prev) < history:
@@ -382,9 +443,10 @@ def blind_cases(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float
         if any(len(h[0]) < 20 for h in hist):
             continue
         try:
-            tw = fit_twin(hist, **(twin_kw or {}))
+            tw = fit_twin(hist, **_with_prior(twin_kw, prev_r0))
         except np.linalg.LinAlgError:
             continue
+        prev_r0 = _r0(tw)
         r0 = float(abs(tw.coef[-1 - len(tw.taus)])) if len(tw.coef) > len(tw.taus) else 0.0
         t, v, i, _ = cyc[ks[j]]
         if len(t) < 40 or not np.isfinite(v).all() or not np.isfinite(i).all():
@@ -396,7 +458,8 @@ def blind_cases(streams: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float
                 for m in ms:
                     onset, developed = onset_for(mode, len(t), rng)
                     cases.append((mode, f, m, onset / len(t), *apply_attack(v, i, f, m, onset, r0, developed)))
-        base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV}
+        base = {"cell": cell, "dataset": cell.split("/")[0], "cycle": ks[j], "fit_rmse_mV": tw.fit_rmse_mV,
+                "r0_mohm": np.nan if prev_r0 is None else prev_r0 * 1000.0}
         yield base, hist, tw, (t, v, i), cases
 
 
@@ -447,8 +510,12 @@ def _regular_cycles(cyc: Dict[int, tuple]) -> List[int]:
             and len(cyc[k][0]) >= 40 and np.isfinite(cyc[k][1]).all() and np.isfinite(cyc[k][2]).all()]
 
 
-def _fit_and_reference(hist, twin_kw, align):
-    tw = fit_twin(hist, **(twin_kw or {}))
+def _fit_and_reference(hist, twin_kw, align, prev: Optional[Dict[str, float]] = None, key: str = ""):
+    """Fit a twin and its history reference; with ``prev`` the previous R0 of strategy
+    ``key`` is used as prior (when ``twin_kw`` sets ``r0_weight``) and updated."""
+    tw = fit_twin(hist, **_with_prior(twin_kw, None if prev is None else prev.get(key)))
+    if prev is not None:
+        prev[key] = _r0(tw)
     return tw, history_reference(tw, ARX.fit(hist), hist, align, ekf=False)
 
 
@@ -487,6 +554,7 @@ def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = No
         received.append((t, v, i))
     anchor = _fit_and_reference(received[:history], twin_kw, align)
     accepted = list(range(history))          # positions usable as gated history (start cycles assumed clean)
+    prev: Dict[str, float] = {k: _r0(anchor[0]) for k in ("oracle", "naive", "gated")}
     rows = []
     for pos in range(history, len(reg)):
         t, v, i = received[pos]
@@ -495,11 +563,11 @@ def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = No
                "attacked": bool(family is not None and pos >= start), "since_start": pos - start}
         try:
             for name, hist in (("oracle", clean[pos - history:pos]), ("naive", received[pos - history:pos])):
-                tw, ref = _fit_and_reference(hist, twin_kw, align)
+                tw, ref = _fit_and_reference(hist, twin_kw, align, prev, name)
                 row[name] = twin_score_blind(tw, ref, t, v, i, align)
             row["anchor"] = twin_score_blind(anchor[0], anchor[1], t, v, i, align)
             if gate_threshold is not None:
-                tw, ref = _fit_and_reference([received[p] for p in accepted[-history:]], twin_kw, align)
+                tw, ref = _fit_and_reference([received[p] for p in accepted[-history:]], twin_kw, align, prev, "gated")
                 row["gated"] = twin_score_blind(tw, ref, t, v, i, align)
                 row["accepted"] = bool(row["gated"] <= gate_threshold)
                 if row["accepted"]:

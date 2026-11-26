@@ -1,0 +1,61 @@
+{
+ "q_grid": [
+  1e-06,
+  1e-05,
+  0.0001,
+  0.001,
+  0.01,
+  0.1
+ ],
+ "r_grid": [
+  0.01,
+  0.1,
+  1.0,
+  10.0,
+  100.0,
+  1000.0
+ ],
+ "x0_fracs": [
+  -0.1,
+  0.0,
+  0.1
+ ],
+ "picked_on_validation": {
+  "best SoC (val)": "q-5_r+2",
+  "best SoC under sensor error (val)": "q-3_r+3",
+  "best detection (val)": "q-6_r+3",
+  "default (Draft 11)": "q-3_r+0",
+  "tuned (Draft 11)": "q-4_r+1"
+ },
+ "twin_kw": {
+  "hysteresis": false,
+  "r0_min": 0.0,
+  "r0_weight": 0.1
+ },
+ "attacks": {
+  "voltage_bias_mV": [
+   15,
+   25,
+   50
+  ],
+  "voltage_drift_mV": [
+   50
+  ],
+  "current_gain_pct": [
+   2,
+   5,
+   10
+  ],
+  "current_offset_pct": [
+   1,
+   2
+  ],
+  "voltage_freeze": [
+   1
+  ],
+  "coordinated_pct": [
+   5,
+   10
+  ]
+ }
+}

@@ -15,7 +15,7 @@ The attacks of ``detect.ATTACKS`` are blind to the defence. Three smarter attack
 """
 from __future__ import annotations
 
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -83,6 +83,21 @@ def stretch(src: Tuple[np.ndarray, np.ndarray, np.ndarray], n: int) -> Tuple[np.
     return np.interp(g, u, v), np.interp(g, u, i)
 
 
+def replay_onto(src: Tuple[np.ndarray, np.ndarray, np.ndarray], t: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Voltage and current of a recorded cycle replayed onto the received cycle's timestamps.
+
+    The recording is mapped by normalised *time* (the attacker substitutes each message with
+    the recorded value at the same point of the cycle), so a replay keeps the recorded
+    shape whatever the sampling pattern. :func:`stretch` instead puts the recording on a
+    uniform grid of ``len(t)`` samples, which warps it when the received cycle is sampled
+    irregularly (HUST logs on voltage change)."""
+    ts, vs, is_ = src
+    us = (ts - ts[0]) / max(ts[-1] - ts[0], 1e-9)
+    t = np.asarray(t, float)
+    u = (t - t[0]) / max(t[-1] - t[0], 1e-9)
+    return np.interp(u, us, vs), np.interp(u, us, is_)
+
+
 def repeat_score(hist: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], v: np.ndarray) -> float:
     """Closeness of a cycle's voltage to its closest history cycle (median |dV| in mV, negated):
     a replayed cycle matches a recorded one far better than any genuine cycle does."""
@@ -91,6 +106,48 @@ def repeat_score(hist: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]], v: n
         hv, _ = stretch(h, len(v))
         best = min(best, float(np.median(np.abs(v - hv))) * 1000.0)
     return -best
+
+
+class RepeatArchive:
+    """Fingerprints of every cycle a cell has delivered, for a replay check against all of them.
+
+    The two-cycle :func:`repeat_score` only compares with the twin's history, so a replay
+    of an older cycle passes. Here each received cycle's voltage is resampled to
+    ``n_points`` over normalised time and kept; a new cycle is compared with every stored
+    fingerprint by
+
+    * ``distance``: the smallest mean |dV| (mV) to any stored cycle, negated (higher =
+      more like a recording). The mean, not the median: late-life cycles hold a constant
+      voltage for over half the cycle, so two honest cycles agree exactly on most points;
+    * ``correlation``: the largest Pearson correlation of the sample-to-sample voltage
+      changes with any stored cycle (a replay reproduces the recorded noise, which an
+      honest repeat of the same test protocol does not)."""
+
+    def __init__(self, n_points: int = 256):
+        self.n = n_points
+        self.v: List[np.ndarray] = []
+
+    def _fp(self, t: np.ndarray, v: np.ndarray) -> np.ndarray:
+        u = (t - t[0]) / max(t[-1] - t[0], 1e-9)
+        return np.interp(np.linspace(0.0, 1.0, self.n), u, v)
+
+    def add(self, t: np.ndarray, v: np.ndarray) -> None:
+        self.v.append(self._fp(np.asarray(t, float), np.asarray(v, float)))
+
+    def scores(self, t: np.ndarray, v: np.ndarray, upto: Optional[int] = None) -> Dict[str, float]:
+        """Scores against the stored cycles (only the first ``upto`` of them, if given)."""
+        stored = self.v if upto is None else self.v[:upto]
+        if not stored:
+            return {"distance": float("nan"), "correlation": float("nan")}
+        f = self._fp(np.asarray(t, float), np.asarray(v, float))
+        A = np.vstack(stored)
+        dist = np.mean(np.abs(A - f), axis=1) * 1000.0
+        da, df = np.diff(A, axis=1), np.diff(f)
+        da = da - da.mean(axis=1, keepdims=True)
+        df = df - df.mean()
+        den = np.linalg.norm(da, axis=1) * max(float(np.linalg.norm(df)), 1e-12)
+        corr = (da @ df) / np.maximum(den, 1e-12)
+        return {"distance": -float(dist.min()), "correlation": float(corr.max())}
 
 
 def adaptive_cell_scores(streams: pd.DataFrame, cell: str, typ: TypicalCell, twin_kw: Optional[dict] = None,
@@ -129,4 +186,4 @@ def adaptive_cell_scores(streams: pd.DataFrame, cell: str, typ: TypicalCell, twi
 
 
 __all__ = ["TypicalCell", "build_typical_cell", "ocv_consistent_attack", "stretch", "repeat_score",
-           "adaptive_cell_scores"]
+           "RepeatArchive", "replay_onto", "adaptive_cell_scores"]

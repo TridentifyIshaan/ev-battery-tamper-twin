@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "base": {},
+  "bound": {
+   "r0_min": 0.0
+  },
+  "bound+prior 0.1": {
+   "r0_min": 0.0,
+   "r0_weight": 0.1
+  },
+  "bound+prior 1": {
+   "r0_min": 0.0,
+   "r0_weight": 1.0
+  },
+  "bound+prior 10": {
+   "r0_min": 0.0,
+   "r0_weight": 10.0
+  }
+ },
+ "chosen": "base",
+ "thresholds": {
+  "base/HUST": 14.496051024298167,
+  "base/XJTU": 336.27544680897563,
+  "bound/HUST": 14.496051024298167,
+  "bound/XJTU": 336.27544680897563,
+  "bound+prior 0.1/HUST": 14.83411204426019,
+  "bound+prior 0.1/XJTU": 331.4282764372572,
+  "bound+prior 1/HUST": 15.03218165414111,
+  "bound+prior 1/XJTU": 329.86668589334346,
+  "bound+prior 10/HUST": 15.078142419972908,
+  "bound+prior 10/XJTU": 329.9762086726176
+ },
+ "validation_mean_auc": {
+  "HUST": {
+   "base": 0.9895,
+   "bound": 0.9895,
+   "bound+prior 0.1": 0.9895,
+   "bound+prior 1": 0.9894,
+   "bound+prior 10": 0.9894
+  },
+  "XJTU": {
+   "base": 0.7192,
+   "bound": 0.7192,
+   "bound+prior 0.1": 0.7189,
+   "bound+prior 1": 0.7189,
+   "bound+prior 10": 0.7189
+  }
+ }
+}

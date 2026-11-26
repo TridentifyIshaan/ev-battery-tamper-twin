@@ -1,0 +1,42 @@
+{
+ "repeat_thresholds": {
+  "HUST/two_cycle": -0.5299918450610132,
+  "HUST/archive_distance": -0.21161565347448902,
+  "HUST/archive_correlation": 0.9999851750528039,
+  "XJTU/two_cycle": -0.1537352341613563,
+  "XJTU/archive_distance": -0.22996975653136303,
+  "XJTU/archive_correlation": 0.9999912589107027
+ },
+ "repeat_thresholds_tier_c": {
+  "two_cycle": -0.1537352341613563,
+  "archive_distance": -0.21161565347448902,
+  "archive_correlation": 0.9999912589107027
+ },
+ "gaps": [
+  1,
+  4,
+  10,
+  24
+ ],
+ "anchor": {
+  "start": 4,
+  "n_run": 5,
+  "rates": [
+   0.0,
+   1.0,
+   2.0,
+   3.0,
+   5.0
+  ],
+  "thr5": {
+   "naive": 12.012100374793077,
+   "gated": 25.253261110829545,
+   "anchor": 26.828106449490335
+  },
+  "thr1": {
+   "naive": 14.83411204426019,
+   "gated": 22.207056073659103,
+   "anchor": 22.207056073661295
+  }
+ }
+}
