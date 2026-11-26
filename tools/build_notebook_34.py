@@ -8,7 +8,7 @@ md("""# How Much Target Data Fixes Cross-Laboratory Transfer?
 
 Notebook 13 showed that an SoH model trained on one laboratory's cells fails on another's (10 to 29 % RMSE between datasets of the same chemistry). This notebook asks how much target data brings the error down:
 
-* **Pooled few-shot.** Gradient boosting trained on the source dataset's training cells **plus k training cells of the target dataset** (k = 0, 1, 2, 4, 8, 16), tested on the target's test cells. Features use the **target** dataset's voltage window (what a deployment on the target would use); source features outside that window are missing and imputed by the median, as in the model pipeline. Three random draws of the k target cells per k.
+* **Pooled few-shot.** Gradient boosting trained on the source dataset's training cells **plus k training cells of the target dataset** (k = 0, 1, 2, 4, 8, 16), tested on the target's test cells. Features use the **target** dataset's voltage window (what a deployment on the target would use); source features outside that window are missing and imputed by the median, as in the model pipeline. **Ten random draws** of the k target cells per k (faculty review of Draft 11, comment 14), reported as mean ± standard deviation with the range; when k reaches the number of target training cells every draw is the same, so it is run once.
 * **Target only.** The same k target cells alone, no source data.
 * **Early cycles.** Source cells plus the first n labelled cycles of **every** target training cell (n = 5, 10, 25, 50), to see whether early life alone is enough.
 
@@ -32,7 +32,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 b = load_bundle(os.environ.get("REAL_BUNDLE", repo_root / "outputs" / "real_bundle"))
 cyc = label_cycles(b)
 PAIRS = [("Stanford", "HUST"), ("HUST", "Stanford"), ("XJTU", "Farasis"), ("Farasis", "XJTU")]
-KS, DRAWS, NS = (0, 1, 2, 4, 8, 16), 3, (5, 10, 25, 50)
+KS, DRAWS, NS = (0, 1, 2, 4, 8, 16), 10, (5, 10, 25, 50)
 ref = pd.read_csv(OUTPUTS / "m2_v2" / "m2_v2_cross_dataset.csv").set_index(["train on", "test on"])
 def fit_eval(Xs, ys, Xt, yt):
     m = make_models()["Gradient boosting"].fit(Xs, ys)
@@ -48,7 +48,7 @@ for src, dst in PAIRS:
     print(f"{src} -> {dst}: {len(s_tr)} source cycles, {len(cells_d)} target training cells, {len(d_te)} target test cycles, "
           f"source feature coverage under the target window {np.isfinite(Xs).mean():.2f}")
     for k in KS:
-        for draw in range(DRAWS if k else 1):
+        for draw in range(DRAWS if 0 < k < len(cells_d) else 1):
             pick = np.random.default_rng([k, draw]).choice(cells_d, min(k, len(cells_d)), replace=False) if k else []
             msk = d_tr.cell.isin(pick).to_numpy()
             Xp = np.vstack([Xs, Xtr[msk]]); yp = np.concatenate([s_tr.soh.to_numpy(), d_tr.soh.to_numpy()[msk]])
@@ -63,7 +63,7 @@ for src, dst in PAIRS:
         rows.append({"pair": f"{src} to {dst}", "mode": "pooled, early cycles", "k_cells": len(cells_d), "n_cycles": n, "draw": 0, "rmse": fit_eval(Xp, yp, Xte, yt)})
     print(f"  done ({time.time() - t0:.0f} s)")
 res = pd.DataFrame(rows); res.to_csv(OUT_DIR / "few_shot_runs.csv", index=False)
-summ = res.groupby(["pair", "mode", "k_cells", "n_cycles"]).rmse.agg(["mean", "std", "count"]).reset_index()
+summ = res.groupby(["pair", "mode", "k_cells", "n_cycles"]).rmse.agg(["mean", "std", "min", "max", "count"]).reset_index()
 summ["in_dataset_rmse"] = summ.pair.map(lambda p: ref.loc[tuple(p.split(" to ")), "in-dataset rmse"])
 summ.to_csv(OUT_DIR / "few_shot_summary.csv", index=False)
 print(summ.round(2).to_string(index=False))"""),
@@ -90,7 +90,7 @@ axes[0].set_ylabel("target test RMSE (pp)"); axes[0].legend(fontsize=7)
 plt.tight_layout(); plt.savefig(OUT_DIR / "few_shot.png", dpi=150); plt.close(); display(Image(OUT_DIR / "few_shot.png"))
 (OUT_DIR / "few_shot_report.md").write_text("\\n".join([
     "# Few-shot transfer across laboratories (Notebook 34)", "",
-    "Gradient boosting; the target dataset's voltage window; mean over three random draws of the k target training cells.", "",
+    "Gradient boosting; the target dataset's voltage window; mean ± std (min, max) over ten random draws of the k target training cells.", "",
     "```", summ.round(2).to_string(index=False), "```", "", "## Smallest k (or n early cycles) below 2 pp, and the best result", "```",
     smallest.round(2).to_string(index=False), "```"]))
 print("✓ report:", OUT_DIR / "few_shot_report.md")"""),

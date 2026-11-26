@@ -1,0 +1,15 @@
+dataset,true_family,n,accuracy,most_common_wrong
+HUST,coordinated_pct,4869,0.9969192852741836,current_gain_pct
+HUST,current_gain_pct,6504,0.9976937269372693,coordinated_pct
+HUST,current_offset_pct,4627,1.0,
+HUST,replay,3731,1.0,
+HUST,voltage_bias_mV,6385,0.8023492560689115,voltage_drift_mV
+HUST,voltage_drift_mV,2375,0.9903157894736843,voltage_bias_mV
+HUST,voltage_freeze,2496,1.0,
+XJTU,coordinated_pct,203,0.916256157635468,current_gain_pct
+XJTU,current_gain_pct,239,0.8493723849372385,coordinated_pct
+XJTU,current_offset_pct,253,1.0,
+XJTU,replay,1513,1.0,
+XJTU,voltage_bias_mV,210,0.719047619047619,voltage_drift_mV
+XJTU,voltage_drift_mV,73,0.8493150684931506,voltage_bias_mV
+XJTU,voltage_freeze,684,1.0,

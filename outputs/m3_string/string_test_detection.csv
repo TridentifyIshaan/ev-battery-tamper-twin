@@ -1,128 +1,164 @@
 mode,attack,magnitude,detector,auc,rate
 fixed30,"coordinated_pct, pack frame rewritten",5.0,twin,0.6209077380952381,0.43154761904761907
-fixed30,"coordinated_pct, pack frame rewritten",5.0,soc_check,0.9236288265306123,0.5565476190476191
+fixed30,"coordinated_pct, pack frame rewritten",5.0,soc_check,0.9236022534013606,0.5565476190476191
 fixed30,"coordinated_pct, pack frame rewritten",5.0,neighbour,0.6412007511337868,0.008928571428571428
-fixed30,"coordinated_pct, pack frame rewritten",5.0,string_sum,0.5000265731292517,0.005952380952380952
-fixed30,"coordinated_pct, pack frame rewritten",5.0,consistency,0.5067274305555556,0.01488095238095238
+fixed30,"coordinated_pct, pack frame rewritten",5.0,string_sum,0.4999468537414966,0.005952380952380952
+fixed30,"coordinated_pct, pack frame rewritten",5.0,consistency,0.506687570861678,0.01488095238095238
+fixed30,"coordinated_pct, pack frame rewritten",5.0,fused,0.974671378968254,0.8839285714285714
+fixed30,"coordinated_pct, pack frame rewritten",5.0,"fused, per-cell only",0.9815803925736961,0.8839285714285714
 fixed30,"coordinated_pct, pack frame rewritten",5.0,string_sum@0mV,0.5,0.0
-fixed30,"coordinated_pct, pack frame rewritten",5.0,string_sum@50mV,0.5000398596938775,0.008928571428571428
+fixed30,"coordinated_pct, pack frame rewritten",5.0,string_sum@50mV,0.5000177154195011,0.008928571428571428
 fixed30,"coordinated_pct, pack frame rewritten",10.0,twin,0.6868046697845805,0.4375
-fixed30,"coordinated_pct, pack frame rewritten",10.0,soc_check,0.9594936933106576,0.8244047619047619
+fixed30,"coordinated_pct, pack frame rewritten",10.0,soc_check,0.959546839569161,0.8244047619047619
 fixed30,"coordinated_pct, pack frame rewritten",10.0,neighbour,0.7446277990362812,0.008928571428571428
-fixed30,"coordinated_pct, pack frame rewritten",10.0,string_sum,0.499968998015873,0.005952380952380952
-fixed30,"coordinated_pct, pack frame rewritten",10.0,consistency,0.527671485260771,0.01488095238095238
+fixed30,"coordinated_pct, pack frame rewritten",10.0,string_sum,0.500062003968254,0.005952380952380952
+fixed30,"coordinated_pct, pack frame rewritten",10.0,consistency,0.527702487244898,0.01488095238095238
+fixed30,"coordinated_pct, pack frame rewritten",10.0,fused,0.9964657738095238,0.9970238095238095
+fixed30,"coordinated_pct, pack frame rewritten",10.0,"fused, per-cell only",0.9978387188208617,0.9970238095238095
 fixed30,"coordinated_pct, pack frame rewritten",10.0,string_sum@0mV,0.5,0.0
-fixed30,"coordinated_pct, pack frame rewritten",10.0,string_sum@50mV,0.5000265731292517,0.008928571428571428
+fixed30,"coordinated_pct, pack frame rewritten",10.0,string_sum@50mV,0.49999114229024944,0.008928571428571428
 fixed30,"coordinated_pct, pack sensor independent",5.0,twin,0.6209077380952381,0.43154761904761907
-fixed30,"coordinated_pct, pack sensor independent",5.0,soc_check,0.9236288265306123,0.5565476190476191
+fixed30,"coordinated_pct, pack sensor independent",5.0,soc_check,0.9236022534013606,0.5565476190476191
 fixed30,"coordinated_pct, pack sensor independent",5.0,neighbour,0.6412007511337868,0.008928571428571428
 fixed30,"coordinated_pct, pack sensor independent",5.0,string_sum,1.0,1.0
 fixed30,"coordinated_pct, pack sensor independent",5.0,consistency,1.0,1.0
+fixed30,"coordinated_pct, pack sensor independent",5.0,fused,1.0,1.0
+fixed30,"coordinated_pct, pack sensor independent",5.0,"fused, per-cell only",0.9815803925736961,0.8839285714285714
 fixed30,"coordinated_pct, pack sensor independent",5.0,string_sum@0mV,1.0,1.0
 fixed30,"coordinated_pct, pack sensor independent",5.0,string_sum@50mV,0.9949245323129252,0.9077380952380952
 fixed30,"coordinated_pct, pack sensor independent",10.0,twin,0.6868046697845805,0.4375
-fixed30,"coordinated_pct, pack sensor independent",10.0,soc_check,0.9594936933106576,0.8244047619047619
+fixed30,"coordinated_pct, pack sensor independent",10.0,soc_check,0.959546839569161,0.8244047619047619
 fixed30,"coordinated_pct, pack sensor independent",10.0,neighbour,0.7446277990362812,0.008928571428571428
 fixed30,"coordinated_pct, pack sensor independent",10.0,string_sum,1.0,1.0
 fixed30,"coordinated_pct, pack sensor independent",10.0,consistency,1.0,1.0
+fixed30,"coordinated_pct, pack sensor independent",10.0,fused,1.0,1.0
+fixed30,"coordinated_pct, pack sensor independent",10.0,"fused, per-cell only",0.9978387188208617,0.9970238095238095
 fixed30,"coordinated_pct, pack sensor independent",10.0,string_sum@0mV,1.0,1.0
 fixed30,"coordinated_pct, pack sensor independent",10.0,string_sum@50mV,1.0,1.0
 fixed30,current_gain_pct,2.0,twin,0.6061507936507936,0.2976190476190476
-fixed30,current_gain_pct,2.0,soc_check,0.5797858205782312,0.041666666666666664
+fixed30,current_gain_pct,2.0,soc_check,0.5794979450113379,0.041666666666666664
 fixed30,current_gain_pct,2.0,neighbour,0.5,0.008928571428571428
 fixed30,current_gain_pct,2.0,string_sum,0.5,0.005952380952380952
 fixed30,current_gain_pct,2.0,consistency,0.5,0.01488095238095238
+fixed30,current_gain_pct,2.0,fused,0.5941840277777778,0.25
+fixed30,current_gain_pct,2.0,"fused, per-cell only",0.6177455357142857,0.2767857142857143
 fixed30,current_gain_pct,2.0,string_sum@0mV,0.5,0.0
 fixed30,current_gain_pct,2.0,string_sum@50mV,0.5,0.008928571428571428
 fixed30,current_gain_pct,5.0,twin,0.787857851473923,0.46130952380952384
-fixed30,current_gain_pct,5.0,soc_check,0.7357125141723356,0.07142857142857142
+fixed30,current_gain_pct,5.0,soc_check,0.7354910714285714,0.07142857142857142
 fixed30,current_gain_pct,5.0,neighbour,0.5,0.008928571428571428
 fixed30,current_gain_pct,5.0,string_sum,0.5,0.005952380952380952
 fixed30,current_gain_pct,5.0,consistency,0.5,0.01488095238095238
+fixed30,current_gain_pct,5.0,fused,0.7190954506802721,0.44642857142857145
+fixed30,current_gain_pct,5.0,"fused, per-cell only",0.7713072208049887,0.45535714285714285
 fixed30,current_gain_pct,5.0,string_sum@0mV,0.5,0.0
 fixed30,current_gain_pct,5.0,string_sum@50mV,0.5,0.008928571428571428
 fixed30,current_gain_pct,10.0,twin,0.9521949404761905,0.7767857142857143
-fixed30,current_gain_pct,10.0,soc_check,0.8822633219954649,0.2767857142857143
+fixed30,current_gain_pct,10.0,soc_check,0.8822987528344671,0.2767857142857143
 fixed30,current_gain_pct,10.0,neighbour,0.5,0.008928571428571428
 fixed30,current_gain_pct,10.0,string_sum,0.5,0.005952380952380952
 fixed30,current_gain_pct,10.0,consistency,0.5,0.01488095238095238
+fixed30,current_gain_pct,10.0,fused,0.9155993126417233,0.6517857142857143
+fixed30,current_gain_pct,10.0,"fused, per-cell only",0.940905789399093,0.7053571428571429
 fixed30,current_gain_pct,10.0,string_sum@0mV,0.5,0.0
 fixed30,current_gain_pct,10.0,string_sum@50mV,0.5,0.008928571428571428
 fixed30,current_offset_pct,2.0,twin,0.6305360685941043,0.43452380952380953
-fixed30,current_offset_pct,2.0,soc_check,0.6379854024943311,0.06845238095238096
+fixed30,current_offset_pct,2.0,soc_check,0.6378348214285714,0.06845238095238096
 fixed30,current_offset_pct,2.0,neighbour,0.5,0.008928571428571428
 fixed30,current_offset_pct,2.0,string_sum,0.5,0.005952380952380952
 fixed30,current_offset_pct,2.0,consistency,0.5,0.01488095238095238
+fixed30,current_offset_pct,2.0,fused,0.6340835813492064,0.43154761904761907
+fixed30,current_offset_pct,2.0,"fused, per-cell only",0.6465020904195011,0.43154761904761907
 fixed30,current_offset_pct,2.0,string_sum@0mV,0.5,0.0
 fixed30,current_offset_pct,2.0,string_sum@50mV,0.5,0.008928571428571428
 fixed30,voltage_bias_mV,25.0,twin,0.7758890415140415,0.4310897435897436
-fixed30,voltage_bias_mV,25.0,soc_check,0.9735409989316239,0.8557692307692307
+fixed30,voltage_bias_mV,25.0,soc_check,0.973550538003663,0.8557692307692307
 fixed30,voltage_bias_mV,25.0,neighbour,0.8733998206654456,0.06570512820512821
 fixed30,voltage_bias_mV,25.0,string_sum,1.0,1.0
 fixed30,voltage_bias_mV,25.0,consistency,1.0,1.0
+fixed30,voltage_bias_mV,25.0,fused,1.0,1.0
+fixed30,voltage_bias_mV,25.0,"fused, per-cell only",0.9881572420634921,0.9487179487179487
 fixed30,voltage_bias_mV,25.0,string_sum@0mV,1.0,1.0
 fixed30,voltage_bias_mV,25.0,string_sum@50mV,0.9382583562271062,0.5400641025641025
 fixed30,voltage_bias_mV,50.0,twin,0.9493117559523809,0.7516025641025641
-fixed30,voltage_bias_mV,50.0,soc_check,0.9867812309218559,0.9182692307692307
+fixed30,voltage_bias_mV,50.0,soc_check,0.9868050786019537,0.9182692307692307
 fixed30,voltage_bias_mV,50.0,neighbour,0.9418569711538461,0.23076923076923078
 fixed30,voltage_bias_mV,50.0,string_sum,1.0,1.0
 fixed30,voltage_bias_mV,50.0,consistency,1.0,1.0
+fixed30,voltage_bias_mV,50.0,fused,1.0,1.0
+fixed30,voltage_bias_mV,50.0,"fused, per-cell only",0.9981899610805861,0.9919871794871795
 fixed30,voltage_bias_mV,50.0,string_sum@0mV,1.0,1.0
 fixed30,voltage_bias_mV,50.0,string_sum@50mV,0.9995039682539683,0.9839743589743589
 fixed30,voltage_drift_mV,50.0,twin,0.7688778235653235,0.3926282051282051
-fixed30,voltage_drift_mV,50.0,soc_check,0.9574032738095238,0.6362179487179487
+fixed30,voltage_drift_mV,50.0,soc_check,0.9574104281135531,0.6362179487179487
 fixed30,voltage_drift_mV,50.0,neighbour,0.8665960775335775,0.0625
 fixed30,voltage_drift_mV,50.0,string_sum,1.0,1.0
 fixed30,voltage_drift_mV,50.0,consistency,1.0,1.0
+fixed30,voltage_drift_mV,50.0,fused,1.0,1.0
+fixed30,voltage_drift_mV,50.0,"fused, per-cell only",0.9672309027777778,0.7708333333333334
 fixed30,voltage_drift_mV,50.0,string_sum@0mV,1.0,1.0
 fixed30,voltage_drift_mV,50.0,string_sum@50mV,0.9564159798534798,0.5961538461538461
 fixed30,voltage_freeze,1.0,twin,0.9603508470695971,0.7676282051282052
-fixed30,voltage_freeze,1.0,soc_check,0.9853408310439561,0.9038461538461539
+fixed30,voltage_freeze,1.0,soc_check,0.9853360615079365,0.9038461538461539
 fixed30,voltage_freeze,1.0,neighbour,0.9412202380952381,0.22435897435897437
 fixed30,voltage_freeze,1.0,string_sum,1.0,1.0
 fixed30,voltage_freeze,1.0,consistency,1.0,1.0
+fixed30,voltage_freeze,1.0,fused,1.0,1.0
+fixed30,voltage_freeze,1.0,"fused, per-cell only",0.9985786782661783,0.9903846153846154
 fixed30,voltage_freeze,1.0,string_sum@0mV,1.0,1.0
 fixed30,voltage_freeze,1.0,string_sum@50mV,0.9993418040293041,0.9791666666666666
 random,"coordinated_pct, pack frame rewritten",5.0,twin,0.5880987811791383,0.3005952380952381
-random,"coordinated_pct, pack frame rewritten",5.0,soc_check,0.8637905683106576,0.3392857142857143
+random,"coordinated_pct, pack frame rewritten",5.0,soc_check,0.863781710600907,0.3392857142857143
 random,"coordinated_pct, pack frame rewritten",5.0,neighbour,0.6105132157029478,0.008928571428571428
-random,"coordinated_pct, pack frame rewritten",5.0,string_sum,0.5000221442743764,0.005952380952380952
-random,"coordinated_pct, pack frame rewritten",5.0,consistency,0.5052039044784581,0.01488095238095238
+random,"coordinated_pct, pack frame rewritten",5.0,string_sum,0.4999247094671202,0.005952380952380952
+random,"coordinated_pct, pack frame rewritten",5.0,consistency,0.50515518707483,0.01488095238095238
+random,"coordinated_pct, pack frame rewritten",5.0,fused,0.8398304634353742,0.49107142857142855
+random,"coordinated_pct, pack frame rewritten",5.0,"fused, per-cell only",0.8746855513038548,0.5029761904761905
 random,"coordinated_pct, pack frame rewritten",5.0,string_sum@0mV,0.5,0.0
-random,"coordinated_pct, pack frame rewritten",5.0,string_sum@50mV,0.5000708616780045,0.008928571428571428
+random,"coordinated_pct, pack frame rewritten",5.0,string_sum@50mV,0.5000354308390023,0.008928571428571428
 random,"coordinated_pct, pack frame rewritten",10.0,twin,0.6652095734126984,0.375
-random,"coordinated_pct, pack frame rewritten",10.0,soc_check,0.8951955782312925,0.5386904761904762
+random,"coordinated_pct, pack frame rewritten",10.0,soc_check,0.8951335742630385,0.5386904761904762
 random,"coordinated_pct, pack frame rewritten",10.0,neighbour,0.6853608630952381,0.008928571428571428
-random,"coordinated_pct, pack frame rewritten",10.0,string_sum,0.4999468537414966,0.005952380952380952
-random,"coordinated_pct, pack frame rewritten",10.0,consistency,0.5217678217120182,0.01488095238095238
+random,"coordinated_pct, pack frame rewritten",10.0,string_sum,0.5000221442743764,0.005952380952380952
+random,"coordinated_pct, pack frame rewritten",10.0,consistency,0.5218076814058957,0.01488095238095238
+random,"coordinated_pct, pack frame rewritten",10.0,fused,0.9110243055555556,0.7261904761904762
+random,"coordinated_pct, pack frame rewritten",10.0,"fused, per-cell only",0.9301170989229025,0.7321428571428571
 random,"coordinated_pct, pack frame rewritten",10.0,string_sum@0mV,0.5,0.0
-random,"coordinated_pct, pack frame rewritten",10.0,string_sum@50mV,0.5000044288548753,0.008928571428571428
+random,"coordinated_pct, pack frame rewritten",10.0,string_sum@50mV,0.5000265731292517,0.008928571428571428
 random,"coordinated_pct, pack sensor independent",5.0,twin,0.5918854520975056,0.30952380952380953
-random,"coordinated_pct, pack sensor independent",5.0,soc_check,0.8530417375283447,0.31547619047619047
+random,"coordinated_pct, pack sensor independent",5.0,soc_check,0.8530328798185941,0.31547619047619047
 random,"coordinated_pct, pack sensor independent",5.0,neighbour,0.6098931760204082,0.008928571428571428
 random,"coordinated_pct, pack sensor independent",5.0,string_sum,0.9999468537414966,0.9940476190476191
 random,"coordinated_pct, pack sensor independent",5.0,consistency,0.99953054138322,0.9940476190476191
+random,"coordinated_pct, pack sensor independent",5.0,fused,0.9984720450680272,0.9851190476190477
+random,"coordinated_pct, pack sensor independent",5.0,"fused, per-cell only",0.8631926729024944,0.4732142857142857
 random,"coordinated_pct, pack sensor independent",5.0,string_sum@0mV,0.9970238095238095,0.9940476190476191
 random,"coordinated_pct, pack sensor independent",5.0,string_sum@50mV,0.9126319798752834,0.6904761904761905
 random,"coordinated_pct, pack sensor independent",10.0,twin,0.6621935232426304,0.3601190476190476
-random,"coordinated_pct, pack sensor independent",10.0,soc_check,0.8845574688208617,0.5059523809523809
+random,"coordinated_pct, pack sensor independent",10.0,soc_check,0.8846017573696145,0.5059523809523809
 random,"coordinated_pct, pack sensor independent",10.0,neighbour,0.688173185941043,0.008928571428571428
 random,"coordinated_pct, pack sensor independent",10.0,string_sum,0.9980335884353742,0.9970238095238095
 random,"coordinated_pct, pack sensor independent",10.0,consistency,0.9977944302721088,0.9970238095238095
+random,"coordinated_pct, pack sensor independent",10.0,fused,0.9972452522675737,0.9910714285714286
+random,"coordinated_pct, pack sensor independent",10.0,"fused, per-cell only",0.9209272250566893,0.6904761904761905
 random,"coordinated_pct, pack sensor independent",10.0,string_sum@0mV,0.9955357142857143,0.9910714285714286
 random,"coordinated_pct, pack sensor independent",10.0,string_sum@50mV,0.9580676020408163,0.8511904761904762
 random,current_gain_pct,2.0,twin,0.5833643353174603,0.25892857142857145
-random,current_gain_pct,2.0,soc_check,0.5627745890022676,0.03273809523809524
+random,current_gain_pct,2.0,soc_check,0.5627657312925171,0.03273809523809524
 random,current_gain_pct,2.0,neighbour,0.5,0.008928571428571428
 random,current_gain_pct,2.0,string_sum,0.5,0.005952380952380952
 random,current_gain_pct,2.0,consistency,0.5,0.01488095238095238
+random,current_gain_pct,2.0,fused,0.5755341198979592,0.22321428571428573
+random,current_gain_pct,2.0,"fused, per-cell only",0.5936304209183674,0.24702380952380953
 random,current_gain_pct,2.0,string_sum@0mV,0.5,0.0
 random,current_gain_pct,2.0,string_sum@50mV,0.5,0.008928571428571428
 random,current_gain_pct,5.0,twin,0.7210264314058957,0.35714285714285715
-random,current_gain_pct,5.0,soc_check,0.63742293792517,0.10119047619047619
+random,current_gain_pct,5.0,soc_check,0.6372457837301587,0.10119047619047619
 random,current_gain_pct,5.0,neighbour,0.5,0.008928571428571428
 random,current_gain_pct,5.0,string_sum,0.5,0.005952380952380952
 random,current_gain_pct,5.0,consistency,0.5,0.01488095238095238
+random,current_gain_pct,5.0,fused,0.6489291028911565,0.31845238095238093
+random,current_gain_pct,5.0,"fused, per-cell only",0.6942540036848073,0.33035714285714285
 random,current_gain_pct,5.0,string_sum@0mV,0.5,0.0
 random,current_gain_pct,5.0,string_sum@50mV,0.5,0.008928571428571428
 random,current_gain_pct,10.0,twin,0.8791675524376418,0.5773809523809523
@@ -130,20 +166,26 @@ random,current_gain_pct,10.0,soc_check,0.7329356221655329,0.16071428571428573
 random,current_gain_pct,10.0,neighbour,0.5,0.008928571428571428
 random,current_gain_pct,10.0,string_sum,0.5,0.005952380952380952
 random,current_gain_pct,10.0,consistency,0.5,0.01488095238095238
+random,current_gain_pct,10.0,fused,0.8147365717120182,0.5059523809523809
+random,current_gain_pct,10.0,"fused, per-cell only",0.8548398526077098,0.5297619047619048
 random,current_gain_pct,10.0,string_sum@0mV,0.5,0.0
 random,current_gain_pct,10.0,string_sum@50mV,0.5,0.008928571428571428
 random,current_offset_pct,2.0,twin,0.6229582979024944,0.38392857142857145
-random,current_offset_pct,2.0,soc_check,0.5993790745464853,0.07142857142857142
+random,current_offset_pct,2.0,soc_check,0.5990336238662132,0.07142857142857142
 random,current_offset_pct,2.0,neighbour,0.5,0.008928571428571428
 random,current_offset_pct,2.0,string_sum,0.5,0.005952380952380952
 random,current_offset_pct,2.0,consistency,0.5,0.01488095238095238
+random,current_offset_pct,2.0,fused,0.6196809452947846,0.36607142857142855
+random,current_offset_pct,2.0,"fused, per-cell only",0.6350845025510204,0.37202380952380953
 random,current_offset_pct,2.0,string_sum@0mV,0.5,0.0
 random,current_offset_pct,2.0,string_sum@50mV,0.5,0.008928571428571428
 random,voltage_bias_mV,25.0,twin,0.7099454365079365,0.3269230769230769
-random,voltage_bias_mV,25.0,soc_check,0.9073422237484737,0.5128205128205128
+random,voltage_bias_mV,25.0,soc_check,0.9072897588522588,0.5128205128205128
 random,voltage_bias_mV,25.0,neighbour,0.8192274305555556,0.046474358974358976
 random,voltage_bias_mV,25.0,string_sum,0.9995802808302808,0.9935897435897436
 random,voltage_bias_mV,25.0,consistency,0.9988362332112332,0.9935897435897436
+random,voltage_bias_mV,25.0,fused,0.9976390796703297,0.9871794871794872
+random,voltage_bias_mV,25.0,"fused, per-cell only",0.8901957417582418,0.592948717948718
 random,voltage_bias_mV,25.0,string_sum@0mV,0.9983974358974359,0.9967948717948718
 random,voltage_bias_mV,25.0,string_sum@50mV,0.8663432921245421,0.3926282051282051
 random,voltage_bias_mV,50.0,twin,0.8540521978021978,0.5673076923076923
@@ -151,41 +193,53 @@ random,voltage_bias_mV,50.0,soc_check,0.9263416704822954,0.6233974358974359
 random,voltage_bias_mV,50.0,neighbour,0.8926210508241759,0.13782051282051283
 random,voltage_bias_mV,50.0,string_sum,0.9997949099511599,0.9983974358974359
 random,voltage_bias_mV,50.0,consistency,0.999670902014652,0.9983974358974359
+random,voltage_bias_mV,50.0,fused,0.9992416437728938,0.9951923076923077
+random,voltage_bias_mV,50.0,"fused, per-cell only",0.9285499656593407,0.7724358974358975
 random,voltage_bias_mV,50.0,string_sum@0mV,0.9975961538461539,0.9951923076923077
 random,voltage_bias_mV,50.0,string_sum@50mV,0.9668087988400489,0.7948717948717948
 random,voltage_drift_mV,50.0,twin,0.6966336614774115,0.3141025641025641
-random,voltage_drift_mV,50.0,soc_check,0.8716875572344323,0.36698717948717946
+random,voltage_drift_mV,50.0,soc_check,0.8717257135225885,0.36698717948717946
 random,voltage_drift_mV,50.0,neighbour,0.8097718253968254,0.04807692307692308
 random,voltage_drift_mV,50.0,string_sum,0.9971812042124543,0.9839743589743589
 random,voltage_drift_mV,50.0,consistency,0.9961796016483516,0.9839743589743589
+random,voltage_drift_mV,50.0,fused,0.9913909874847375,0.9567307692307693
+random,voltage_drift_mV,50.0,"fused, per-cell only",0.8508589934371185,0.4855769230769231
 random,voltage_drift_mV,50.0,string_sum@0mV,0.9959935897435898,0.9919871794871795
 random,voltage_drift_mV,50.0,string_sum@50mV,0.8627446771978022,0.3958333333333333
 random,voltage_freeze,1.0,twin,0.8366553151709402,0.6025641025641025
-random,voltage_freeze,1.0,soc_check,0.9248106494200244,0.6778846153846154
+random,voltage_freeze,1.0,soc_check,0.9248249580280831,0.6778846153846154
 random,voltage_freeze,1.0,neighbour,0.8450210813492064,0.21634615384615385
 random,voltage_freeze,1.0,string_sum,0.9865212912087912,0.9567307692307693
 random,voltage_freeze,1.0,consistency,0.9851428952991453,0.9567307692307693
+random,voltage_freeze,1.0,fused,0.9770394536019537,0.9471153846153846
+random,voltage_freeze,1.0,"fused, per-cell only",0.9298568185286935,0.7628205128205128
 random,voltage_freeze,1.0,string_sum@0mV,0.9967948717948718,0.9935897435897436
 random,voltage_freeze,1.0,string_sum@50mV,0.9096149076617827,0.6634615384615384
 start,"coordinated_pct, pack frame rewritten",5.0,twin,0.6177721088435374,0.4375
-start,"coordinated_pct, pack frame rewritten",5.0,soc_check,0.9658978174603174,0.7648809523809523
+start,"coordinated_pct, pack frame rewritten",5.0,soc_check,0.9658712443310657,0.7648809523809523
 start,"coordinated_pct, pack frame rewritten",5.0,neighbour,0.6815564767573696,0.008928571428571428
-start,"coordinated_pct, pack frame rewritten",5.0,string_sum,0.5000132865646258,0.005952380952380952
-start,"coordinated_pct, pack frame rewritten",5.0,consistency,0.5146196499433107,0.01488095238095238
+start,"coordinated_pct, pack frame rewritten",5.0,string_sum,0.4999291383219955,0.005952380952380952
+start,"coordinated_pct, pack frame rewritten",5.0,consistency,0.5146019345238095,0.01488095238095238
+start,"coordinated_pct, pack frame rewritten",5.0,fused,0.9662166950113379,0.7976190476190477
+start,"coordinated_pct, pack frame rewritten",5.0,"fused, per-cell only",0.9742683531746031,0.7976190476190477
 start,"coordinated_pct, pack frame rewritten",5.0,string_sum@0mV,0.5,0.0
-start,"coordinated_pct, pack frame rewritten",5.0,string_sum@50mV,0.5000265731292517,0.008928571428571428
+start,"coordinated_pct, pack frame rewritten",5.0,string_sum@50mV,0.5,0.008928571428571428
 start,"coordinated_pct, pack frame rewritten",10.0,twin,0.7641989087301587,0.46130952380952384
 start,"coordinated_pct, pack frame rewritten",10.0,soc_check,0.9848798894557823,0.9553571428571429
 start,"coordinated_pct, pack frame rewritten",10.0,neighbour,0.7858382936507936,0.008928571428571428
-start,"coordinated_pct, pack frame rewritten",10.0,string_sum,0.49996456916099774,0.005952380952380952
-start,"coordinated_pct, pack frame rewritten",10.0,consistency,0.5520700467687075,0.01488095238095238
+start,"coordinated_pct, pack frame rewritten",10.0,string_sum,0.5000398596938775,0.005952380952380952
+start,"coordinated_pct, pack frame rewritten",10.0,consistency,0.5521276218820862,0.01488095238095238
+start,"coordinated_pct, pack frame rewritten",10.0,fused,0.9965233489229025,0.9970238095238095
+start,"coordinated_pct, pack frame rewritten",10.0,"fused, per-cell only",0.997094671201814,0.9970238095238095
 start,"coordinated_pct, pack frame rewritten",10.0,string_sum@0mV,0.5,0.0
-start,"coordinated_pct, pack frame rewritten",10.0,string_sum@50mV,0.499968998015873,0.008928571428571428
+start,"coordinated_pct, pack frame rewritten",10.0,string_sum@50mV,0.4999778557256236,0.008928571428571428
 start,"coordinated_pct, pack sensor independent",5.0,twin,0.6177721088435374,0.4375
-start,"coordinated_pct, pack sensor independent",5.0,soc_check,0.9658978174603174,0.7648809523809523
+start,"coordinated_pct, pack sensor independent",5.0,soc_check,0.9658712443310657,0.7648809523809523
 start,"coordinated_pct, pack sensor independent",5.0,neighbour,0.6815564767573696,0.008928571428571428
 start,"coordinated_pct, pack sensor independent",5.0,string_sum,1.0,1.0
 start,"coordinated_pct, pack sensor independent",5.0,consistency,1.0,1.0
+start,"coordinated_pct, pack sensor independent",5.0,fused,1.0,1.0
+start,"coordinated_pct, pack sensor independent",5.0,"fused, per-cell only",0.9742683531746031,0.7976190476190477
 start,"coordinated_pct, pack sensor independent",5.0,string_sum@0mV,1.0,1.0
 start,"coordinated_pct, pack sensor independent",5.0,string_sum@50mV,1.0,1.0
 start,"coordinated_pct, pack sensor independent",10.0,twin,0.7641989087301587,0.46130952380952384
@@ -193,55 +247,71 @@ start,"coordinated_pct, pack sensor independent",10.0,soc_check,0.98487988945578
 start,"coordinated_pct, pack sensor independent",10.0,neighbour,0.7858382936507936,0.008928571428571428
 start,"coordinated_pct, pack sensor independent",10.0,string_sum,1.0,1.0
 start,"coordinated_pct, pack sensor independent",10.0,consistency,1.0,1.0
+start,"coordinated_pct, pack sensor independent",10.0,fused,1.0,1.0
+start,"coordinated_pct, pack sensor independent",10.0,"fused, per-cell only",0.997094671201814,0.9970238095238095
 start,"coordinated_pct, pack sensor independent",10.0,string_sum@0mV,1.0,1.0
 start,"coordinated_pct, pack sensor independent",10.0,string_sum@50mV,1.0,1.0
 start,current_gain_pct,2.0,twin,0.6200839710884354,0.43452380952380953
-start,current_gain_pct,2.0,soc_check,0.707358985260771,0.08928571428571429
+start,current_gain_pct,2.0,soc_check,0.7074829931972789,0.08928571428571429
 start,current_gain_pct,2.0,neighbour,0.5,0.008928571428571428
 start,current_gain_pct,2.0,string_sum,0.5,0.005952380952380952
 start,current_gain_pct,2.0,consistency,0.5,0.01488095238095238
+start,current_gain_pct,2.0,fused,0.6458731930272109,0.43452380952380953
+start,current_gain_pct,2.0,"fused, per-cell only",0.6806131306689343,0.43452380952380953
 start,current_gain_pct,2.0,string_sum@0mV,0.5,0.0
 start,current_gain_pct,2.0,string_sum@50mV,0.5,0.008928571428571428
 start,current_gain_pct,5.0,twin,0.8662928713151927,0.5238095238095238
-start,current_gain_pct,5.0,soc_check,0.8830073696145124,0.3392857142857143
+start,current_gain_pct,5.0,soc_check,0.8829453656462585,0.3392857142857143
 start,current_gain_pct,5.0,neighbour,0.5,0.008928571428571428
 start,current_gain_pct,5.0,string_sum,0.5,0.005952380952380952
 start,current_gain_pct,5.0,consistency,0.5,0.01488095238095238
+start,current_gain_pct,5.0,fused,0.8226155045351474,0.49702380952380953
+start,current_gain_pct,5.0,"fused, per-cell only",0.8735340490362812,0.5029761904761905
 start,current_gain_pct,5.0,string_sum@0mV,0.5,0.0
 start,current_gain_pct,5.0,string_sum@50mV,0.5,0.008928571428571428
 start,current_gain_pct,10.0,twin,0.9880952380952381,0.9494047619047619
-start,current_gain_pct,10.0,soc_check,0.9679793792517006,0.5863095238095238
+start,current_gain_pct,10.0,soc_check,0.9679528061224489,0.5863095238095238
 start,current_gain_pct,10.0,neighbour,0.5,0.008928571428571428
 start,current_gain_pct,10.0,string_sum,0.5,0.005952380952380952
 start,current_gain_pct,10.0,consistency,0.5,0.01488095238095238
+start,current_gain_pct,10.0,fused,0.9821650014172335,0.8630952380952381
+start,current_gain_pct,10.0,"fused, per-cell only",0.9867665816326531,0.8928571428571429
 start,current_gain_pct,10.0,string_sum@0mV,0.5,0.0
 start,current_gain_pct,10.0,string_sum@50mV,0.5,0.008928571428571428
 start,current_offset_pct,2.0,twin,0.6204825680272109,0.43452380952380953
-start,current_offset_pct,2.0,soc_check,0.7249769699546486,0.24702380952380953
+start,current_offset_pct,2.0,soc_check,0.7251364087301587,0.24702380952380953
 start,current_offset_pct,2.0,neighbour,0.5,0.008928571428571428
 start,current_offset_pct,2.0,string_sum,0.5,0.005952380952380952
 start,current_offset_pct,2.0,consistency,0.5,0.01488095238095238
+start,current_offset_pct,2.0,fused,0.6465773809523809,0.43452380952380953
+start,current_offset_pct,2.0,"fused, per-cell only",0.6810427295918368,0.43452380952380953
 start,current_offset_pct,2.0,string_sum@0mV,0.5,0.0
 start,current_offset_pct,2.0,string_sum@50mV,0.5,0.008928571428571428
 start,voltage_bias_mV,25.0,twin,0.8698846726190477,0.5368589743589743
-start,voltage_bias_mV,25.0,soc_check,0.9862375038156288,0.9375
+start,voltage_bias_mV,25.0,soc_check,0.9862708905677655,0.9375
 start,voltage_bias_mV,25.0,neighbour,0.901480463980464,0.11538461538461539
 start,voltage_bias_mV,25.0,string_sum,1.0,1.0
 start,voltage_bias_mV,25.0,consistency,1.0,1.0
+start,voltage_bias_mV,25.0,fused,1.0,1.0
+start,voltage_bias_mV,25.0,"fused, per-cell only",0.9933727297008547,0.9775641025641025
 start,voltage_bias_mV,25.0,string_sum@0mV,1.0,1.0
 start,voltage_bias_mV,25.0,string_sum@50mV,0.9888917506105006,0.8349358974358975
 start,voltage_bias_mV,50.0,twin,0.9850618131868132,0.9342948717948718
-start,voltage_bias_mV,50.0,soc_check,0.9951779990842491,0.9519230769230769
+start,voltage_bias_mV,50.0,soc_check,0.9951827686202687,0.9519230769230769
 start,voltage_bias_mV,50.0,neighbour,0.9578826121794872,0.30288461538461536
 start,voltage_bias_mV,50.0,string_sum,1.0,1.0
 start,voltage_bias_mV,50.0,consistency,1.0,1.0
+start,voltage_bias_mV,50.0,fused,1.0,1.0
+start,voltage_bias_mV,50.0,"fused, per-cell only",0.9996351304945055,0.9983974358974359
 start,voltage_bias_mV,50.0,string_sum@0mV,1.0,1.0
 start,voltage_bias_mV,50.0,string_sum@50mV,0.9999952304639804,1.0
 start,voltage_drift_mV,50.0,twin,0.8748116033272283,0.5641025641025641
-start,voltage_drift_mV,50.0,soc_check,0.9810673267704517,0.9134615384615384
+start,voltage_drift_mV,50.0,soc_check,0.9810720963064713,0.9134615384615384
 start,voltage_drift_mV,50.0,neighbour,0.9037507631257631,0.11698717948717949
 start,voltage_drift_mV,50.0,string_sum,1.0,1.0
 start,voltage_drift_mV,50.0,consistency,1.0,1.0
+start,voltage_drift_mV,50.0,fused,1.0,1.0
+start,voltage_drift_mV,50.0,"fused, per-cell only",0.994100083943834,0.9839743589743589
 start,voltage_drift_mV,50.0,string_sum@0mV,1.0,1.0
 start,voltage_drift_mV,50.0,string_sum@50mV,0.9919442536630036,0.8509615384615384
 start,voltage_freeze,1.0,twin,1.0,1.0
@@ -249,5 +319,7 @@ start,voltage_freeze,1.0,soc_check,0.9993894993894994,0.9871794871794872
 start,voltage_freeze,1.0,neighbour,0.9993179563492064,1.0
 start,voltage_freeze,1.0,string_sum,1.0,1.0
 start,voltage_freeze,1.0,consistency,1.0,1.0
+start,voltage_freeze,1.0,fused,1.0,1.0
+start,voltage_freeze,1.0,"fused, per-cell only",1.0,1.0
 start,voltage_freeze,1.0,string_sum@0mV,1.0,1.0
 start,voltage_freeze,1.0,string_sum@50mV,1.0,1.0

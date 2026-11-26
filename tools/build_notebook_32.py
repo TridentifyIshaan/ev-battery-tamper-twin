@@ -14,7 +14,12 @@ The M5 classifier must name one of the six attack families it was trained on, so
 2. set the confidence threshold with cell-grouped cross-validation on those training cells, so that 5 % of the correctly alarmed known-family cycles are rejected (other rejection levels are reported as a sensitivity);
 3. on the held-out test cells, take the cycles the twin detector flags (alarm threshold: 1 % false alarms on clean validation cycles, per dataset, as in Notebook 15), and count for the **left-out family** how often it is rejected as unknown against how often it is given a wrong known name, and for the **known families** how often they are wrongly rejected and how accurate the accepted names are.
 
-Without the unknown output every cycle of the left-out family is necessarily misnamed."""),
+Without the unknown output every cycle of the left-out family is necessarily misnamed.
+
+**Faculty review of Draft 11, comment 13:** confidence alone rejected only about a quarter of the left-out families. Two distance-based detectors that do not rely on the classifier are added, each held to the same 5 % budget of wrongly rejected known cycles in cross-validation:
+* **Mahalanobis**: the smallest Mahalanobis distance from the cycle's features to the mean of each known family (shared Ledoit-Wolf covariance);
+* **isolation forest** on the known families' features;
+* **combined**: the largest of the three novelty scores, each expressed as its percentile among correctly alarmed known cycles in cross-validation, with one threshold for the 5 % budget."""),
 code("""import sys, os, time, warnings
 from pathlib import Path
 import numpy as np, pandas as pd
@@ -66,36 +71,63 @@ print(f"training attacked cycles {len(tr):,} ({int(tr.alarm.sum()):,} alarmed); 
 print(al.attack.value_counts().to_string())
 clf = lambda: HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=0, class_weight="balanced")
 LEVELS = (0.02, 0.05, 0.10, 0.20)
+from sklearn.covariance import LedoitWolf
+from sklearn.ensemble import IsolationForest
+METHODS = ("confidence", "mahalanobis", "isolation_forest", "combined")
+def _prep(fit_X):
+    med = np.nanmedian(fit_X, axis=0)
+    def tf(X):
+        X = np.where(np.isfinite(X), X, med)
+        return np.sign(X) * np.log1p(np.abs(X))          # heavy-tailed residual features
+    Z = tf(fit_X); mu, sd = Z.mean(0), Z.std(0) + 1e-9
+    return lambda X: (tf(X) - mu) / sd
+class Novelty:
+    # the three novelty scores fitted on known-family training cycles (higher = more novel)
+    def __init__(self, X, y):
+        self.clf = clf().fit(X, y); self.std = _prep(X.to_numpy(float)); Z = self.std(X.to_numpy(float))
+        yy = y.to_numpy(); self.means = np.vstack([Z[yy == c].mean(0) for c in self.clf.classes_])
+        cls_idx = pd.Series(range(len(self.clf.classes_)), index=self.clf.classes_).loc[yy].to_numpy()
+        self.P = LedoitWolf().fit(Z - self.means[cls_idx]).precision_      # shared within-family covariance
+        self.iso = IsolationForest(n_estimators=300, random_state=0).fit(Z)
+    def scores(self, X):
+        p = self.clf.predict_proba(X); Z = self.std(X.to_numpy(float))
+        d = np.stack([np.einsum("ij,jk,ik->i", Z - m, self.P, Z - m) for m in self.means], 1).min(1)
+        return np.array(self.clf.classes_)[p.argmax(1)], {"confidence": -p.max(1), "mahalanobis": d, "isolation_forest": -self.iso.score_samples(Z)}
 def run(held):
     known = [f for f in FAMS if f != held]
     t = tr[tr.attack.isin(known)].reset_index(drop=True)
-    oof = np.zeros((len(t), len(known)))
+    oof = {m: np.zeros(len(t)) for m in METHODS[:3]}; oof_pred = np.empty(len(t), object)
     for a, bb in GroupKFold(n_splits=5).split(t[FEATS], t.attack, t.cell):
-        m = clf().fit(t[FEATS].iloc[a], t.attack.iloc[a]); oof[bb] = m.predict_proba(t[FEATS].iloc[bb])
-    cls = list(clf().fit(t[FEATS], t.attack).classes_)
-    oofmax = oof.max(1); ok = (np.array(cls)[oof.argmax(1)] == t.attack.to_numpy()) & t.alarm.to_numpy()
-    model = clf().fit(t[FEATS], t.attack)
-    p = model.predict_proba(al[FEATS]); mx = p.max(1); pred = np.array(model.classes_)[p.argmax(1)]
+        nv = Novelty(t[FEATS].iloc[a], t.attack.iloc[a]); pr, sc = nv.scores(t[FEATS].iloc[bb])
+        oof_pred[bb] = pr
+        for m in sc:
+            oof[m][bb] = sc[m]
+    ok = (oof_pred == t.attack.to_numpy()) & t.alarm.to_numpy()
+    ref = {m: np.sort(oof[m][ok]) for m in oof}
+    pct = lambda m, x: np.searchsorted(ref[m], x, side="right") / len(ref[m])
+    oof["combined"] = np.max([pct(m, oof[m]) for m in METHODS[:3]], 0)
+    nv = Novelty(t[FEATS], t.attack); pred, sc = nv.scores(al[FEATS])
+    sc["combined"] = np.max([pct(m, sc[m]) for m in METHODS[:3]], 0)
+    is_h = (al.attack == held).to_numpy(); kn = ~is_h; truth = al.attack.to_numpy()
     rows = []
-    for lev in LEVELS:
-        tau = float(np.quantile(oofmax[ok], lev))
-        rej = mx < tau
-        is_h = (al.attack == held).to_numpy()
-        kn = ~is_h
-        wrong = pred[is_h]
-        rows.append({"held_out": held, "reject_level": lev, "tau": tau, "n_held": int(is_h.sum()),
-                     "held_rejected": float(rej[is_h].mean()) if is_h.any() else np.nan,
-                     "held_misnamed": float((~rej[is_h]).mean()) if is_h.any() else np.nan,
-                     "held_most_common_wrong_name": pd.Series(wrong[~rej[is_h]]).mode().iloc[0] if (~rej[is_h]).any() else "",
-                     "n_known": int(kn.sum()), "known_wrongly_rejected": float(rej[kn].mean()),
-                     "known_acc_accepted": float((pred[kn & ~rej] == al.attack.to_numpy()[kn & ~rej]).mean()),
-                     "known_acc_forced": float((pred[kn] == al.attack.to_numpy()[kn]).mean())})
+    for meth in METHODS:
+        for lev in LEVELS:
+            tau = float(np.quantile(oof[meth][ok], 1 - lev))
+            rej = sc[meth] > tau
+            rows.append({"method": meth, "held_out": held, "reject_level": lev, "tau": tau, "n_held": int(is_h.sum()),
+                         "held_rejected": float(rej[is_h].mean()) if is_h.any() else np.nan,
+                         "held_misnamed": float((~rej[is_h]).mean()) if is_h.any() else np.nan,
+                         "held_most_common_wrong_name": pd.Series(pred[is_h][~rej[is_h]]).mode().iloc[0] if (~rej[is_h]).any() else "",
+                         "n_known": int(kn.sum()), "known_wrongly_rejected": float(rej[kn].mean()),
+                         "known_acc_accepted": float((pred[kn & ~rej] == truth[kn & ~rej]).mean()),
+                         "known_acc_forced": float((pred[kn] == truth[kn]).mean())})
     return rows
 res = pd.DataFrame([r for held in FAMS for r in run(held)])
 res.to_csv(OUT_DIR / "unknown_by_family.csv", index=False)
-main = res[res.reject_level == 0.05].set_index("held_out")
-print(main.drop(columns="reject_level").round(3).to_string())
-tot = res.groupby("reject_level").apply(lambda g: pd.Series({
+main_all = res[res.reject_level == 0.05].set_index(["method", "held_out"])
+print(main_all[["n_held", "held_rejected", "held_most_common_wrong_name", "known_wrongly_rejected", "known_acc_accepted"]].round(3).to_string())
+main = main_all.xs("combined", level="method")
+tot = res.groupby(["method", "reject_level"]).apply(lambda g: pd.Series({
     "held_rejected_mean": g.held_rejected.mean(), "held_rejected_pooled": (g.held_rejected * g.n_held).sum() / g.n_held.sum(),
     "known_wrongly_rejected_mean": g.known_wrongly_rejected.mean(), "known_acc_accepted_mean": g.known_acc_accepted.mean(),
     "known_acc_forced_mean": g.known_acc_forced.mean()}))
@@ -105,13 +137,14 @@ x = np.arange(len(FAMS)); w = 0.38
 ax.bar(x - w / 2, main.loc[FAMS, "held_rejected"], w, label="left-out family rejected as unknown")
 ax.bar(x + w / 2, main.loc[FAMS, "known_wrongly_rejected"], w, label="known families wrongly rejected")
 ax.set_xticks(x, [f.replace("_", " ") for f in FAMS], rotation=25, ha="right"); ax.set_ylabel("share of alarmed test cycles"); ax.set_ylim(0, 1.05)
-ax.legend(fontsize=8); ax.grid(axis="y", alpha=0.3); ax.set_title("Leave-one-family-out, 5 % rejection of known families in CV")
+ax.legend(fontsize=8); ax.grid(axis="y", alpha=0.3); ax.set_title("Leave-one-family-out, combined novelty score, 5 % rejection of known families in CV")
 plt.tight_layout(); plt.savefig(OUT_DIR / "unknown.png", dpi=150); plt.close(); display(Image(OUT_DIR / "unknown.png"))
 (OUT_DIR / "unknown_report.md").write_text("\\n".join([
     "# Unknown output for the M5 family classifier (Notebook 32)", "",
     f"Alarmed attacked test cycles: {len(al)}. Confidence threshold from cell-grouped CV (rejects 5 % of correctly alarmed known cycles).", "",
-    "## Leave-one-family-out at 5 % rejection", "```", main.drop(columns="reject_level").round(3).to_string(), "```", "",
-    "## Mean over left-out families by rejection level", "```", tot.round(3).to_string(), "```"]))
+    "## Leave-one-family-out at 5 % rejection, every method", "```",
+    main_all[["n_held", "held_rejected", "held_most_common_wrong_name", "known_wrongly_rejected", "known_acc_accepted"]].round(3).to_string(), "```", "",
+    "## Mean over left-out families by method and rejection level", "```", tot.round(3).to_string(), "```"]))
 print("✓ report:", OUT_DIR / "unknown_report.md")"""),
 ]
 nb = nbf.v4.new_notebook(cells=cells, metadata={

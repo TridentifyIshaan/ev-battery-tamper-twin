@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import zlib
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -131,8 +131,8 @@ def _received_sequence(stream: pd.DataFrame, cell: str) -> List[Tuple[int, int, 
 def evaluate_cell_fused(stream: pd.DataFrame, cell: str, attacks: Dict[str, Tuple[float, ...]] = ATTACKS,
                         modes: Tuple[str, ...] = ONSET_MODES, twin_kw: Optional[dict] = None,
                         replay_gaps: Sequence[int] = REPLAY_GAPS, history: int = 2, seed: int = 0,
-                        repeat: str = "distance", ekf_settings: Optional[Dict[str, Tuple[float, float]]] = None
-                        ) -> List[dict]:
+                        repeat: str = "distance", ekf_settings: Optional[Dict[str, Tuple[float, float]]] = None,
+                        extra_cases: Optional[Callable] = None, case_hook: Optional[Callable] = None) -> List[dict]:
     """Every per-cell component on the same cases: clean, the attacks of ``blind_cases`` in
     every onset mode, and replays of the cycle received ``gap`` cycles earlier (voltage only,
     and voltage with current). Runs (if the stream has a ``run`` column) are taken in order;
@@ -143,7 +143,12 @@ def evaluate_cell_fused(stream: pd.DataFrame, cell: str, attacks: Dict[str, Tupl
     far / this cycle's nearest distance), a scale-free version for datasets without
     validation cells, whose honest cycles may be far more alike (LFP plateaus).
     ``ekf_settings`` ({name: (q_noise_frac, r_scale)}) adds the onset-free chi-square score of
-    the charge-offset EKF for each setting as ``ekf_<name>`` (closed-loop baselines)."""
+    the charge-offset EKF for each setting as ``ekf_<name>`` (closed-loop baselines).
+
+    ``extra_cases(tw, t, v, i)`` returns more ``(mode, family, magnitude, onset_frac, v, i)``
+    cases for each evaluated cycle (e.g. an adaptive attacker); ``case_hook(ctx)`` returns extra
+    columns for each case, where ``ctx`` holds the twin, its history reference, the history
+    cycles, the clean cycle and the received case (diagnosis features, repair)."""
     seq = _received_sequence(stream, cell)
     pos = {(r, k): p for p, (r, k, _) in enumerate(seq)}
     arch = RepeatArchive()
@@ -173,7 +178,7 @@ def evaluate_cell_fused(stream: pd.DataFrame, cell: str, attacks: Dict[str, Tupl
                 hist_blocks = [chi2_blocks(o["nu"], o["S"]) for o in (ekf_batch(tw, *h, qq, rr) for h in hist)]
                 ekf_ref = np.maximum(np.median(np.concatenate(hist_blocks, axis=1), axis=1), 1e-12)
             rng = np.random.default_rng([seed, p, zlib.crc32(cell.encode())])
-            all_cases = list(cases)
+            all_cases = list(cases) + (list(extra_cases(tw, t, v, i)) if extra_cases else [])
             for gap in replay_gaps:
                 if p - gap >= 0:
                     rv, ri = replay_onto(seq[p - gap][2], t)
@@ -191,6 +196,10 @@ def evaluate_cell_fused(stream: pd.DataFrame, cell: str, attacks: Dict[str, Tupl
                              "repeat_distance": rep["distance"], "repeat_correlation": rep["correlation"],
                              "repeat_norm": rep["norm"],
                              "repeat": rep[repeat]})
+                if case_hook:
+                    ctx = {"tw": tw, "ref": ref, "hist": hist, "t": t, "v": v, "i": i, "vv": vv, "ii": ii,
+                           "mode": mode, "family": fam, "magnitude": mag, "onset_frac": frac}
+                    rows[-1].update(case_hook(ctx))
                 if ekf_settings:
                     o = ekf_batch(tw, t, vv, ii, qq, rr)
                     bl = chi2_blocks(o["nu"], o["S"])
