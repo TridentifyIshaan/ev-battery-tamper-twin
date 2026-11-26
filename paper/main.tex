@@ -1,20 +1,19 @@
 % Research paper, LaTeX source (IEEEtran journal format). Draft 12: response to the faculty review of Draft 11.
 %
-%   python3 paper/export_figures.py                     # figure files and every *_table.tex, from the saved outputs
-%   cd paper && tectonic --keep-intermediates supplement.tex && tectonic main.tex
+%   python3 paper/export_figures.py      # figure files and every *_table.tex, from the saved outputs
+%   cd paper && tectonic --keep-intermediates supplement.tex && tectonic --keep-intermediates main.tex
+%            && tectonic --keep-intermediates supplement.tex
 %
-% The supplement is built first so that main.tex can refer to its tables and sections (xr).
+% main.tex and supplement.tex refer to each other's labels (xr), hence the three builds.
 % Rule for this file: every statement about the method or a number must match the
 % code in src/battery_loader and the saved outputs under outputs/. Where the paper
-% describes something the code does not do, it says so explicitly.
+% describes something the code does not do, it says so explicitly. Limit: 10 pages.
 \documentclass[journal]{IEEEtran}
 \usepackage{newtxtext,newtxmath}
 \usepackage{amsmath}
 \usepackage{adjustbox}
 \usepackage{graphicx}
 \usepackage{array}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
 \usepackage{xr}
 \externaldocument[S-]{supplement}
 \usepackage[hidelinks]{hyperref}
@@ -49,26 +48,20 @@ Battery management system, state of health, false data injection, open-loop digi
 \end{IEEEkeywords}
 
 \section{Introduction}
-\IEEEPARstart{L}{ithium-ion} batteries are the dominant energy store of electric vehicles (EVs), and the battery management system (BMS) keeps each cell inside its safe operating window. Rahmani \textit{et al.}~\cite{rahmani} trace the BMS from terminal-voltage monitoring to advanced systems with state-of-X (SoX) estimation, balancing and fault diagnosis, and describe the next step as a connected BMS that exchanges data with cloud services and digital twins and reports to the battery passport.
+\IEEEPARstart{T}{he} battery management system (BMS) of an electric vehicle infers state of health (SoH) and takes protective decisions from cell voltage, pack current and temperature. As the BMS becomes connected to cloud services, digital twins and the battery passport~\cite{rahmani}, these measurements become an attack surface: the sensing chain, in-vehicle buses such as the Controller Area Network (CAN) and cloud links can all be used to falsify data~\cite{murlidharan,naseri,kim}. A voltage bias, a current gain error, a frozen or replayed signal or a coordinated change of voltage and current can distort SoH, conceal degradation or delay a protective shutdown~\cite{rahmani,basic}.
 
-Every BMS function rests on cell voltage, pack current and temperature. State of health (SoH), the ratio of present to initial capacity, cannot be read from a sensor and must be inferred from these signals, and protective actions are decided from the same measurements. As the BMS becomes connected, these measurements become an attack surface: threat-modelling studies~\cite{murlidharan} and security reviews of cloud BMSs~\cite{naseri,kim} show that the sensing chain, in-vehicle buses such as the Controller Area Network (CAN) and cloud links can all be used to falsify data. A persistent voltage bias, a current gain error, a frozen or replayed signal or a coordinated change of voltage and current can distort SoH, conceal degradation or delay a protective shutdown~\cite{rahmani,basic}.
-
-Detecting such manipulation is difficult because genuine sensor drift and ageing move the signals in the same directions as an attack. Model-based observers such as the extended Kalman filter (EKF) already run in most BMSs~\cite{plett2004}, and they correct their state with every new voltage sample. That a closed-loop observer can follow a corrupted measurement has been noted in simulation~\cite{ghosh2025koopman}. What has not been measured is how much this matters on real aged cells when the observer and an uncorrected reference share the identical model, and how it depends on the observer's tuning.
-
-This paper makes three contributions.
+Model-based observers such as the extended Kalman filter (EKF) already run in most BMSs~\cite{plett2004}, and they correct their state with every voltage sample. That a closed-loop observer can follow a corrupted measurement has been noted in simulation~\cite{ghosh2025koopman}. What has not been measured is how much this matters on real aged cells when the observer and an uncorrected reference share the identical model, and how it depends on the observer's tuning. This paper makes three contributions.
 \begin{enumerate}
-\item \emph{The estimation-detection trade-off of a closed-loop observer, measured on real cells.} An EKF and an open-loop per-cell twin are built on the identical equivalent-circuit model and compared over a grid of 36 noise settings. The gain decides which attack channel the EKF absorbs: a high gain absorbs current attacks, as a proposition shows, and the low gain that gives the best state-of-charge (SoC) accuracy leaves the filter nearly blind to voltage biases. No setting matches the open-loop reference on both channels, while SoC can still come from the best-tuned EKF.
-\item \emph{A fused open-loop detector under one false-alarm budget.} The twin, an open-loop charge-consistency check and an archive replay check are combined so that their union raises 1\% false alarms on clean validation cycles. It is evaluated without a known onset, on consecutive cycles, on held-out laboratory cells and on held-out cells of a drive-cycle ageing dataset, against slow drifts, replays and an attacker who keeps the voltage consistent with a falsified current.
-\item \emph{A negative control on genuine ageing.} False alarms are measured on 60 genuinely aged, never-attacked cells from four further laboratories, including the full life of each cell, which also tests how a refitted reference keeps up with ageing.
+\item \emph{The estimation-detection trade-off of a closed-loop observer, measured on real cells.} An EKF and an open-loop per-cell twin built on the identical equivalent-circuit model are compared over 36 noise settings. A high gain absorbs current attacks, as a proposition shows, and the low gain that gives the best state-of-charge (SoC) accuracy leaves the filter nearly blind to voltage biases. No setting matches the open-loop reference on both channels, while SoC can still come from the best-tuned EKF.
+\item \emph{A fused open-loop detector under one false-alarm budget.} The twin, an open-loop charge-consistency check and an archive replay check are combined so that their union raises 1\% false alarms on clean validation cycles, and evaluated without a known onset, on consecutive cycles of held-out laboratory and drive-cycle cells, against slow drifts, replays and an attacker who keeps the voltage consistent with a falsified current.
+\item \emph{A negative control on genuine ageing.} False alarms are measured on 60 genuinely aged, never-attacked cells from four further laboratories, including their full life, which also tests how a refitted reference keeps up with ageing.
 \end{enumerate}
-An SoH estimator on partial voltage-aligned curves, the attribution of alarmed attacks and the repair of the alarmed voltage are supporting parts of the framework and are evaluated under the same protocol. The twin is not a better defence against data poisoning than a learned imputer: a test of this earlier claim did not support it (Supplementary Section~\supp{sec:repair}). The framework is a data-integrity layer that scores each cycle when it ends, not a real-time protection function.
-
-Section~II reviews related work and the threat model, Section~III describes the framework and data, Section~IV collects the equations, Section~V gives the experimental setup, Section~VI the results, and Section~VII concludes. A supplement holds the earlier stored-cycle and known-onset results, the reconstruction and poisoning tests, the delay study, few-shot transfer and further detail.
+An SoH estimator on partial voltage-aligned curves, the attribution of alarmed attacks and the repair of the alarmed voltage are supporting parts, evaluated under the same protocol. The twin is not a better defence against data poisoning than a learned imputer; a test of this earlier claim did not support it (Supplementary Section~\supp{sec:repair}). The framework is a data-integrity layer that scores each cycle when it ends, not a real-time protection function. A supplement holds the method details, the earlier stored-cycle and known-onset results, reconstruction, delay and few-shot transfer.
 
 \section{Related Work and Threat Model}
 
 \begin{table}[!t]
-\caption{Attack families and the magnitudes of the primary evaluation. Each attack is applied from its onset to the end of the cycle; onsets are the first sample, a random point in the first 90\% of the cycle, an earlier cycle (active from the first sample, a drift already at its final value) or 30\% of the cycle. Replays substitute the cycle received 1, 4, 10 or 24 cycles earlier.}
+\caption{Attack families and magnitudes. Each attack runs from its onset to the end of the cycle; onsets are the first sample, a random point in the first 90\% of the cycle, an earlier cycle (a drift already at its final value) or 30\% of the cycle. Replays substitute the cycle received 1, 4, 10 or 24 cycles earlier.}
 \label{tab:attacks}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -88,42 +81,11 @@ Replay & V or V, I & gap 1 to 24 cycles & Earlier cycle of the cell\\
 \end{adjustbox}
 \end{table}
 
-\subsection{BMS Attack Surface and Threat Model}
-BMS architectures are centralised, modular, distributed or decentralised, and wired (CAN with I$^2$C or SPI links) or wireless~\cite{rahmani}. Each topology determines where the measured signals travel and can be altered, from sense wiring and slave-to-master links to a radio or cloud link open to spoofing~\cite{murlidharan,naseri}. The natural failure modes of shunt, Hall-effect and voltage front-end sensors (bias, drift, gain error, frozen readings) are the same signatures that a deliberate manipulation produces~\cite{rahmani}, so a tamper detector must also tolerate ordinary sensor imperfection.
+\subsection{Threat Model}
+The adversary can modify voltage and current between the cell and the controller, on the in-vehicle bus, or between the vehicle and a cloud service (Supplementary Fig.~\supp{fig:threat})~\cite{murlidharan,naseri}. The natural failure modes of shunt, Hall-effect and voltage front-end sensors (bias, drift, gain error, frozen readings) are the same signatures that a deliberate manipulation produces~\cite{rahmani}, so a detector must also tolerate ordinary sensor imperfection. The adversary does not know the twin parameters. The attack families are listed in Table~\ref{tab:attacks}; the coordinated attack keeps the apparent resistance unchanged, and a replay substitutes a physically valid recorded cycle of the same cell. Three stronger attackers are added in Section~VI-E.
 
-The adversary can modify voltage and current between the cell and the controller, on the in-vehicle bus, or between the vehicle and a cloud service (Fig.~\ref{fig:threat}). The adversary is assumed not to know the twin parameters. The attack families are listed in Table~\ref{tab:attacks}; the coordinated attack keeps the apparent resistance unchanged, and a replay substitutes a physically valid recorded cycle of the same cell. Three stronger attackers are added in Section~VI-E: one who keeps the voltage consistent with a falsified current, a slow drift tuned to stay under the detector, and a replay with added noise.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.82\textwidth]{threat_model.pdf}
-\caption{Threat model and placement of the defence. Manipulation can be injected at the sensor (bias, drift, gain or offset), on the in-vehicle bus (frozen or replayed messages, coordinated voltage-current changes) or on the telematics and cloud path (record manipulation, data poisoning). The defence is a set of open-loop references (the per-cell twin, a charge-consistency check and a replay check), which can run in the BMS controller or in the cloud and are not corrected by the voltage channel under test.}
-\label{fig:threat}
-\end{figure*}
-
-\subsection{State-of-Health Estimation and Fault Diagnosis}
-Battery models range from empirical formulations, through equivalent-circuit models (ECMs) such as the Rint and Thevenin models, to electrochemical and data-driven models~\cite{rahmani,plett2015}. Model-based SoX estimators correct an ECM with a filter or observer, while data-driven estimators use Gaussian process regression, random forests, gradient boosting or neural networks. For SoH, early-cycle features predict cycle life~\cite{severson}, voltage-aligned capacity differences track SoH across chemistries~\cite{wang2023}, and partial-recharge features suit vehicles that rarely complete a full cycle~\cite{li2024}; incremental capacity analysis (ICA)~\cite{dubarry} is the usual physically motivated baseline. Representative accuracies are listed in Table~\ref{tab:sox}.
-
-Rahmani \textit{et al.} divide BMS faults into battery, sensor and actuator faults~\cite{rahmani}; tampered telemetry is a deliberate sensor-type fault, so tamper detection can reuse the diagnosis pipeline of feature extraction, detection and isolation. Several model-based detectors define their residual between two estimates driven by the same measurements, so a coordinated manipulation can move both, and learned detectors reach high accuracy on natural faults~\cite{qiao,gan} but are trained on the data they monitor.
-
-\begin{table}[!t]
-\caption{Representative SoX estimators from~\cite{rahmani} and this work. Values come from different cells and protocols, so they show typical accuracy rather than a ranking.}
-\label{tab:sox}
-\centering\footnotesize
-\begin{adjustbox}{max width=\columnwidth}
-\begin{tabular}{p{0.07\columnwidth}p{0.27\columnwidth}p{0.24\columnwidth}p{0.24\columnwidth}}
-\hline
-Ref. & Method & Cells / profile & Reported accuracy\\
-\hline
-\cite{xiong2013} & Adaptive EKF, Thevenin ECM & LiMn$_2$O$_4$; UDDS & SoC RMSE, MAE $<$2\%\\
-\cite{huang2018} & EKF / UKF, first-order ECM & NMC; DST, FUDS & SoC RMSE 0.72 / 0.40\%\\
-\cite{deng2020} & GPR, autoregressive & NMC pack; FUDS & SoC RMSE 0.67 / 0.12\%\\
-\cite{lipu2023} & Optimised random forest & NMC, NCA; HPPC & SoC RMSE 0.38 to 0.82\%\\
-\cite{wang2023} & Aging-feature library & Several chemistries & SoH RMSE $<$0.29\%\\
-This work & Gradient boosting on partial Q(V), twin-checked & LFP, NMC; 43 held-out cells, 4 labs & SoH RMSE 1.60\% overall (0.71 to 3.42\%)\\
-\hline
-\end{tabular}
-\end{adjustbox}
-\end{table}
+\subsection{SoH Estimation and Fault Diagnosis}
+Model-based SoX estimators correct an equivalent-circuit model (ECM) with a filter or observer~\cite{plett2015}, while data-driven estimators learn from early-cycle features~\cite{severson}, voltage-aligned capacity differences~\cite{wang2023} or partial recharges~\cite{li2024}; incremental capacity analysis (ICA)~\cite{dubarry} is the usual physically motivated baseline (Supplementary Table~\supp{tab:sox}). Tampered telemetry is a deliberate sensor-type fault~\cite{rahmani}, so tamper detection can reuse the fault-diagnosis pipeline, but learned fault detectors~\cite{qiao,gan} are trained on the data they monitor.
 
 \begin{table*}[!t]
 \caption{Comparison with 2023 to 2026 studies on false data injection and BMS security. Y: covered; N: not covered; A: attack-side study; n.s.: not stated in the parts of the paper that were read (full text for~\cite{obrien2023,xiao2025}, abstract for the others). Y (control): corrective control, not data repair; Y (faults): classifies natural faults, not attacks. ``Ageing control'' means false alarms measured on genuinely aged, never-attacked cells. For this work, explanation is a depth-3 rule tree beside the classifier and repair is by the twin, chosen by the diagnosis.}
@@ -154,25 +116,23 @@ This work & 2026 & Real, 392 cells, lab and drive & Y, 60 cells & Y & Y & Y & Y 
 \end{adjustbox}
 \end{table*}
 
-\subsection{Digital Twins, Security and Explainability}
-Cloud-connected twins relieve the computational limits of on-board BMSs~\cite{rahmani} but enlarge the attack surface~\cite{naseri}. Cryptographic authentication~\cite{murlidharan}, blockchain integrity~\cite{kim} and secure acquisition hardware~\cite{basic} protect data in transit but not a value falsified at the sensor. Learned false-data-injection detectors have been shown on simulator data~\cite{srinath}, fleet anomaly detection~\cite{zhang2023} targets natural faults without attribution, and explainable SoH methods use post-hoc SHAP attributions~\cite{lundberg,wangxai,hossen}, which do not test whether an input is physically plausible.
-
-Recent work addresses false data injection in battery systems directly. Kharlamova \textit{et al.}~\cite{kharlamova} review cyberattack detection for battery energy storage. O'Brien \textit{et al.} detect injections on the voltage and current sensors of battery stacks from the residuals of a noise-aware EKF with a CUSUM test~\cite{obrien2023}, and identify the corrupted sensor with a single particle model~\cite{obrien2024}; Naseri \textit{et al.}~\cite{naseri2024} use the residual of an adaptive EKF on a cloud BMS. Tian \textit{et al.}~\cite{tian2023} design an SoC observer whose error stays bounded under deception attacks on the voltage and current sensors and test it on measured DST and FUDS driving cycles, and Huang \textit{et al.}~\cite{huang2026} defend SoC estimation with chaotic signal coding. Tang \textit{et al.}~\cite{tang2025} detect, localise and classify anomalies of 25 real vehicles in the cloud, and Li \textit{et al.}~\cite{li2025survey} survey anomaly detection in EV batteries; these two address natural faults, not attacks. In these detectors the residual comes from an observer that is corrected by the measurements under test, which is the closed-loop setting examined in Section~VI-B. Ghosh and Roy observe in simulated charging studies that a closed-loop observer follows a corrupted terminal voltage, and propose a Koopman-based estimator for secure voltage estimation~\cite{ghosh2025koopman}; this paper credits that observation and measures it on real aged cells. A transfer-learned gradient-boosting model detects voltage-sensor swapping and replay in simulated battery packs~\cite{ghosh2025xgb}. Yuan \textit{et al.}~\cite{yuan2024} remove attacked samples with an isolation forest and restore them before a joint estimate of state of charge and SoH, and Mohammadi and Sohn~\cite{mohammadi} harden a learned SoH predictor against adversarial inputs. On the attack side, reinforcement learning has been used to craft measurements that pass residual-based bad-data detection~\cite{xiao2025} and to shift learned SoH estimates stealthily~\cite{lin2026}, which motivates a reference that the attacker cannot steer through the measured voltage. Table~\ref{tab:related} compares these studies with this work.
+\subsection{False Data Injection in Battery Systems}
+Cryptographic authentication~\cite{murlidharan}, blockchain integrity~\cite{kim} and secure acquisition hardware~\cite{basic} protect data in transit but not a value falsified at the sensor, and explainable SoH methods use post-hoc attributions~\cite{lundberg,wangxai,hossen}, which do not test whether an input is physically plausible. Kharlamova \textit{et al.}~\cite{kharlamova} review cyberattack detection for battery storage. O'Brien \textit{et al.} detect injections on battery stacks from the residuals of a noise-aware EKF with a CUSUM test~\cite{obrien2023} and identify the corrupted sensor with a single particle model~\cite{obrien2024}; Naseri \textit{et al.}~\cite{naseri2024} use an adaptive EKF on a cloud BMS, Tian \textit{et al.}~\cite{tian2023} bound the SoC error under deception attacks on measured driving cycles, and Huang \textit{et al.}~\cite{huang2026} defend SoC estimation with chaotic signal coding. In these detectors the residual comes from an observer corrected by the measurements under test, the closed-loop setting examined in Section~VI-B. Ghosh and Roy observe in simulation that a closed-loop observer follows a corrupted terminal voltage~\cite{ghosh2025koopman}; this paper credits that observation and measures it on real aged cells. Learned detectors have been shown on simulated packs~\cite{srinath,ghosh2025xgb} and fleet data with natural faults~\cite{zhang2023,tang2025,li2025survey}, Yuan \textit{et al.}~\cite{yuan2024} restore attacked samples before a joint SoC and SoH estimate, and Mohammadi and Sohn~\cite{mohammadi} harden a learned SoH predictor. Reinforcement learning can craft measurements that pass residual-based detection~\cite{xiao2025} and shift learned SoH estimates stealthily~\cite{lin2026}, which motivates a reference that the attacker cannot steer through the measured voltage (Table~\ref{tab:related}).
 
 \section{Proposed Framework}
 
 \subsection{Overview}
-The framework (Fig.~\ref{fig:framework}) produces, for each cell and cycle, an SoH estimate, a tamper decision, the attack family and subsystem, a rule-based explanation and, where needed, a repaired voltage. The design follows from one idea, that the evidence for tampering must not pass through the channel under test. The data-driven judge (M2) estimates SoH from the shape of charge and discharge curves. The physics judge (M1) is a small ECM fitted to each cell from its own earlier cycles that predicts voltage from measured current alone and is not corrected by measured voltage during the evaluated cycle. Two further open-loop references join it in the fused detector (M3): a charge-consistency check, also built from the cell's history, and a repeat check against every cycle the cell has delivered. When the fused detector alarms, the SoH estimate of the cycle is withheld, the attack is attributed (M4, M5) and the voltage is repaired (M6).
+The framework (Fig.~\ref{fig:framework}) produces, for each cell and cycle, an SoH estimate, a tamper decision, the attack family and subsystem, a rule-based explanation and, where needed, a repaired voltage. Its design rule is that the evidence for tampering must not pass through the channel under test. The data-driven judge (M2) estimates SoH from the shape of charge and discharge curves. The physics judge (M1) is a small ECM fitted to each cell from its own earlier cycles, which predicts voltage from measured current alone and is not corrected by the measured voltage of the evaluated cycle. Two further open-loop references join it in the fused detector (M3): a charge-consistency check built from the cell's history and a repeat check against every cycle the cell has delivered. On an alarm the SoH estimate is withheld, a gradient-boosting classifier (M5) names the attack family and subsystem beside a depth-3 rule tree whose disagreements go to an operator, a novelty score refers unknown attacks to the operator, and the voltage is repaired (M6).
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.78\textwidth]{framework.pdf}
+\includegraphics[width=0.72\textwidth]{framework.pdf}
 \caption{Proposed framework. The data-driven judge (M2) estimates SoH from partial voltage-aligned curves, while the per-cell open-loop twin (M1), independent of the measured voltage, supplies the residual used for detection (M3), provenance and diagnosis (M4, M5) with a rule view, and repair (M6). Attacks are injected only into evaluation copies of cells whose trust tier permits it.}
 \label{fig:framework}
 \end{figure*}
 
 \begin{table}[!t]
-\caption{Data (392 cells). Tier V cells are split for training, validation and testing; Tier C cells are genuinely aged and never attacked and only measure false alarms; the drive and field cells are used for detection only. Cycles: all labelled cycles for Tiers V and C, complete drive cycles for Onori, evaluated clean cycles for the field cells. Cap.: median reference capacity; - where cycles cover only part of the charge range.}
+\caption{Data (392 cells). Tier V cells are split for training, validation and testing; Tier C cells are genuinely aged, never attacked and only measure false alarms; drive and field cells are used for detection only. Cycles: labelled cycles (Tiers V, C), complete drive cycles (Onori), evaluated clean cycles (field). Cap.: median reference capacity; - where cycles cover only part of the charge range.}
 \label{tab:data}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -197,83 +157,18 @@ CALCE drive profiles~\cite{calce} & NMC & Field & 1 & 36 & - & Yes\\
 \end{adjustbox}
 \end{table}
 
-\subsection{Data Corpus, Trust Tiers and Preprocessing}
-The public datasets, from the original repositories or the BatteryLife collection~\cite{batterylife}, were converted to one Parquet schema with unit scale factors read from the files (Table~\ref{tab:data}; every registered dataset view is listed in Supplementary Table~\supp{tab:views}). Each cell is assigned once to a trust tier that the code enforces, and the attack injector refuses to modify cells in protected tiers. Tier V cells are used for development and testing. Tier C cells are genuinely aged, never attacked, took part in no choice of model or threshold, and serve as a negative control. Preprocessing rebuilds a monotonic clock, segments cycles from current where no index exists, removes cycles that merge two test cycles (capacity over 1.5 times and duration over 1.35 times the cell's rolling median), and computes for every cycle the charge moved as a function of voltage, $Q(V)$, on a fixed 64-point grid per chemistry (Fig.~\ref{fig:qv}).
-
-Detection is evaluated on runs of consecutive cycles: for each cell with a recorded clock, six runs of ten consecutive cycles spread over its life, 30-cycle runs for the drift study, and every consecutive cycle of the full life of the Tier C cells for the refit study. The Onori dataset~\cite{onori} ages ten NMC cells with the Urban Dynamometer Driving Schedule (UDDS) between 80 and 20\% SoC, followed by a constant-current constant-voltage charge; its 0.1~s files were averaged into 4~s blocks, which keeps the charge moved, and each cycle runs from the start of the discharge to the end of the charge. Its cycles cover only part of the charge range, so Onori is used for detection and not for SoH.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.78\textwidth]{qv_curves.png}
-\caption{Voltage-aligned discharge curves $Q(V)$ of a HUST (LFP, left) and an XJTU (NMC, right) test cell at 14 points of their lives, coloured by SoH. Ageing shortens each curve and changes its shape well before the cut-off voltage, which is why the SoH estimator can use a partial voltage window and never needs the end point of discharge.}
-\label{fig:qv}
-\end{figure*}
-
-\subsection{Provenance, Diagnosis and Repair}
-When the fused detector alarms, a gradient-boosting classifier (M5) names the attack family and the subsystem (voltage sensor, current sensor, coordinated attack, frozen bus signal or replay) from a signature of the cycle's twin residual relative to its history cycles and from the scores of the fused components. As a second view, a depth-3 decision tree is trained only on the residual signature; its rules read physically, for example ``no voltage variability'' for a bus freeze, and disagreements between the two views are referred to an operator. A novelty score refers cycles that resemble no known family to the operator. The repair (M6) depends on the diagnosis: a bias or drift is removed from the measured voltage, and a frozen or replayed voltage, whose samples carry no information about the cell, is replaced by the twin's prediction from the measured current.
+\subsection{Data, Trust Tiers and Preprocessing}
+The public datasets (Table~\ref{tab:data}; every registered view in Supplementary Table~\supp{tab:views}) were converted to one schema with unit scale factors read from the files. Each cell is assigned once to a trust tier that the code enforces, and the attack injector refuses to modify protected cells. Tier C cells took part in no choice of model or threshold. Preprocessing rebuilds a monotonic clock, segments cycles from current where no index exists, removes cycles that merge two test cycles (capacity over 1.5 times and duration over 1.35 times the cell's rolling median), and computes the charge moved as a function of voltage, $Q(V)$, on a 64-point grid per chemistry (Supplementary Fig.~\supp{fig:qv}). Detection is evaluated on runs of consecutive cycles: six runs of ten per cell spread over its life, 30-cycle runs for slow drift, and the full life of the Tier C cells. The Onori dataset~\cite{onori} ages ten NMC cells with the Urban Dynamometer Driving Schedule (UDDS) between 80 and 20\% SoC, followed by a constant-current constant-voltage charge; its 0.1~s files were averaged into 4~s blocks, which keeps the charge moved. Its cycles cover only part of the charge range, so it is used for detection and not for SoH.
 
 \section{Mathematical Formulation}
-This section collects every equation of the framework in processing order; Algorithm~\ref{alg:cycle} shows how they are combined for one received cycle, and Table~\ref{tab:nomen} lists the symbols.
+The symbols are listed in Supplementary Table~\supp{tab:nomen}, and Supplementary Algorithm~\supp{alg:cycle} combines the equations for one received cycle.
 
-\begin{table}[!t]
-\caption{Nomenclature}
-\label{tab:nomen}
-\centering\footnotesize
-\begin{adjustbox}{max width=\columnwidth}
-\begin{tabular}{ll}
-\hline
-Symbol & Meaning\\
-\hline
-$V$, $\hat V$ & Terminal voltage: measured (received), predicted by the twin (V)\\
-$I$, $I_{f,j}$ & Current (A, positive on charge); current low-pass filtered with time constant $\tau_j$\\
-$k$, $\Delta t_k$ & Sample index; sampling interval (s)\\
-$q$ & Coulomb-counted charge since the start of the cycle (Ah)\\
-$\mathrm{OCV}(q)$ & Fitted voltage-against-charge curve (piecewise linear, 20 knots)\\
-$R_0$, $R_j$, $\tau_j$ & Ohmic resistance; RC-branch resistances; time constants 10, 60, 300 s\\
-$\boldsymbol\theta$, $\lambda$, $w$ & Twin parameters; ridge penalty ($10^{-4}$); pull of $R_0$ to its previous fit (0.1)\\
-$r$, $z$ & Twin residual (mV); residual standardised on the history cycles\\
-$\bar z_b$, $B$ & Median of residual block $b$ (about 20 samples); number of blocks\\
-$s_c$, $h_c$ & Score of component $c$; its alarm threshold\\
-$\alpha$ & Common per-component clean quantile of the fused detector\\
-$S_b^{\pm}$, $\kappa$ & Two-sided CUSUM statistics; CUSUM slack (0.5)\\
-$K$ & Rejected cycles after which the gated twin re-baselines (5)\\
-$\hat k_0$ & Estimated attack onset within the cycle\\
-$Q_{\mathrm{dis},c}$, $Q_{\mathrm{ref}}$ & Discharge capacity of cycle $c$; reference capacity of the cell (Ah)\\
-$\SoH_c$, $\mathbf{x}_c$ & State of health of cycle $c$ (\%); partial-curve input of the SoH estimator\\
-\hline
-\end{tabular}
-\end{adjustbox}
-\end{table}
-
-\subsection{SoH Label and Estimator Input (M2)}
-The SoH label of cycle $c$ is its discharge capacity relative to the cell's reference capacity $Q_{\mathrm{ref}}$, the median of complete early cycles 2 to 11:
-\begin{equation}
-\SoH_c = 100 \cdot Q_{\mathrm{dis},c} / Q_{\mathrm{ref}}.
-\end{equation}
-Only cycles that reach the deep-discharge voltage are labelled. The input is the $Q(V)$ curve restricted to a voltage window that at least 90\% of training cycles cover, with the outer 20\% trimmed and charge counted from the window start:
+\subsection{SoH Label and Estimator (M2)}
+The SoH label of cycle $c$ is $\SoH_c = 100 \cdot Q_{\mathrm{dis},c} / Q_{\mathrm{ref}}$, with $Q_{\mathrm{ref}}$ the median capacity of complete early cycles 2 to 11; only cycles that reach the deep-discharge voltage are labelled. The input is the $Q(V)$ curve restricted to a voltage window that at least 90\% of training cycles cover, with the outer 20\% trimmed and charge counted from the window start,
 \begin{equation}
 \mathbf{x}_c = \big[\,Q_c(v_j) - Q_c(v_{\mathrm{lo}})\,\big], \quad v_{\mathrm{lo}} \le v_j \le v_{\mathrm{hi}},
 \end{equation}
-so that the capacity of the cycle, which defines the label, is never an input. The feature vector holds $\mathbf{x}_c$ for the charge and the discharge window, its increments (the incremental capacity $dQ/dV$ on the grid), and the mean temperature and mean charge and discharge currents of the cycle. The estimate is $\widehat{\SoH}_c = f(\cdot)$, where $f$ is ridge regression, gradient boosting or a one-dimensional convolutional network (1D CNN), selected per dataset on validation cells (settings in Table~\ref{tab:hyper}).
-
-The voltage grid has 64 points from 2.0 to 3.65 V for LFP and from 2.5 to 4.25 V for NMC cells. The window rule gave 17 discharge points and no charge points for Stanford, 19 charge and 31 discharge points for HUST, 14 and 31 for XJTU, and 25 discharge points for Farasis.
-
-\begin{table}[!t]
-\caption{Settings of the SoH models, fixed before model selection.}
-\label{tab:hyper}
-\centering\footnotesize
-\begin{adjustbox}{max width=\columnwidth}
-\begin{tabular}{lp{0.72\columnwidth}}
-\hline
-Model & Settings\\
-\hline
-Ridge & Median imputation, standardisation, ridge penalty chosen by internal cross-validation over 13 values from $10^{-3}$ to $10^{3}$\\
-Gradient boosting & Histogram gradient boosting, 600 iterations, learning rate 0.05, 31 leaves, L2 penalty 1.0, median imputation\\
-1D CNN & Input: relative charge curve, its increments and a mask per window, resampled to 32 points; convolutions 32 (kernel 5), 64 (kernel 5), max pooling, 64 (kernel 3), global average pooling, dense 64, output 1; ReLU; AdamW, learning rate $2\times10^{-3}$, weight decay $10^{-4}$, batch 512, up to 40 epochs, early stopping after 6 epochs without validation improvement\\
-\hline
-\end{tabular}
-\end{adjustbox}
-\end{table}
+so the capacity of the cycle, which defines the label, is never an input. The features are $\mathbf{x}_c$ for the charge and discharge windows, its increments ($dQ/dV$) and the mean temperature and currents of the cycle. Ridge regression, gradient boosting or a one-dimensional convolutional network (1D CNN) is selected per dataset on validation cells (Supplementary Table~\supp{tab:hyper}).
 
 \subsection{Per-Cell Open-Loop Twin (M1)}
 The twin is an ECM that is linear in its parameters:
@@ -282,102 +177,63 @@ The twin is an ECM that is linear in its parameters:
 q[k] &= \textstyle\sum_{i\le k} I[i]\,\Delta t_i, \label{eq:q}\\
 I_{f,j}[k] &= I_{f,j}[k-1] + (\Delta t_k/\tau_j)\big(I[k] - I_{f,j}[k-1]\big), \label{eq:lp}
 \end{align}
-where $\mathrm{OCV}(q)$ is the cell's own voltage-against-charge curve on a piecewise-linear basis with 20 knots, $R_0$ an ohmic resistance and $I_{f,j}$ the current low-pass filtered with time constants of 10, 60 and 300 s, whose resistances form the RC branches of a Thevenin model~\cite{plett2015}. Stacking the basis functions of \eqref{eq:twin} for the two cycles received before the evaluated one into $\mathbf{X}$ and their voltages into $\mathbf{v}$, the parameters are identified by ridge least squares with $R_0 \ge 0$ and a pull of $R_0$ towards its previous fit $R_0^{\mathrm{prev}}$:
+where $\mathrm{OCV}(q)$ is the cell's voltage-against-charge curve on a piecewise-linear basis with 20 knots, $R_0$ an ohmic resistance and $I_{f,j}$ the current low-pass filtered with time constants of 10, 60 and 300 s, whose resistances form the RC branches of a Thevenin model~\cite{plett2015}. With the basis functions of the two cycles received before the evaluated one stacked into $\mathbf{X}$ and their voltages into $\mathbf{v}$,
 \begin{equation}
 \hat{\boldsymbol\theta} = \arg\min_{R_0\ge 0}\ \|\mathbf{X}\boldsymbol\theta - \mathbf{v}\|^2 + \lambda n \|\boldsymbol\theta\|^2 + w\,n\,(R_0 - R_0^{\mathrm{prev}})^2, \label{eq:ridge}
 \end{equation}
-with $\lambda = 10^{-4}$ and $w = 0.1$. The bound and the pull keep $R_0$ physical and stable (the 95th percentile of a refitted $R_0$ over its first fit fell from 4 to 39 times to 1.0 to 2.9 times on the Tier C cells) and did not change detection. The twin is run open loop over the evaluated cycle, and the residual is
+with $\lambda = 10^{-4}$ and a pull $w = 0.1$ of $R_0$ towards its previous fit. The bound and the pull keep $R_0$ physical (the 95th percentile of a refitted $R_0$ over its first fit fell from 4 to 39 times to 1.0 to 2.9 times on the Tier C cells) and did not change detection. The twin runs open loop over the evaluated cycle, and its residual is
 \begin{equation}
 r[k] = V[k] - \hat V[k]. \label{eq:res}
 \end{equation}
-The twin is fitted on loaded cycles, so the fitted $\mathrm{OCV}(q)$ is the cell's voltage-against-charge curve under its usual load rather than its true open-circuit voltage. Because $q$ is integrated from the measured current, a falsified current changes the predicted voltage, so the residual responds to current attacks as well as to voltage attacks. Separate charge and discharge OCV branches (hysteresis), more knots and extra knots near the ends of the charge range were compared on validation cells, including drive-cycle validation cells, and none was chosen.
+Because $q$ is integrated from the measured current, a falsified current changes the prediction, so the residual responds to current attacks as well. Hysteresis branches, more knots and extra knots near the ends of the charge range were compared on validation cells, including drive-cycle cells, and none was chosen.
 
 \subsection{Onset-Free Detection Scores (M3)}
-A deployed detector does not know when an attack started, so every score is computed over the whole received cycle against a reference from the history cycles. The twin residual is standardised with the median $m$ and the median absolute deviation (MAD) of the residual over the two history cycles,
-\begin{equation}
-z[k] = \big(r[k] - m\big)/(1.4826\,\mathrm{MAD}). \label{eq:z}
-\end{equation}
-To absorb autocorrelation, $z$ is summarised by medians $\bar z_b$ of $B$ blocks of about 20 samples, and the twin score is the larger of a robust shift statistic and a two-sided cumulative-sum (CUSUM) statistic~\cite{page}:
+A deployed detector does not know when an attack started, so every score covers the whole received cycle against a reference from the history cycles. The residual is standardised with the median $m$ and median absolute deviation (MAD) of the residual on the two history cycles, $z[k] = (r[k] - m)/(1.4826\,\mathrm{MAD})$, summarised by medians $\bar z_b$ of $B$ blocks of about 20 samples to absorb autocorrelation, and scored with a robust shift and a two-sided CUSUM~\cite{page}:
 \begin{align}
 s_{\mathrm{twin}} &= \max\Big(|\mathrm{median}(z)|\sqrt{B},\; \max_b S_b^{\pm}\Big), \label{eq:s}\\
 S_b^{\pm} &= \max\big(0,\, S_{b-1}^{\pm} \pm \bar z_b - \kappa\big), \quad \kappa = 0.5. \label{eq:cusum}
 \end{align}
-The SoC check $s_{\mathrm{soc}}$ compares the Coulomb-counted charge with the charge read from voltage and current through a five-nearest-neighbour lookup built from the history cycles; the difference is standardised by its spread on the second history cycle and scored with \eqref{eq:s} and \eqref{eq:cusum}. It is open loop like the twin but uses no circuit model. The repeat check compares the received voltage with every earlier cycle of the cell, mapped onto the received timestamps by normalised time:
+The SoC check $s_{\mathrm{soc}}$ compares the Coulomb-counted charge with the charge read from voltage and current through a five-nearest-neighbour lookup built from the history cycles, standardised on the second history cycle and scored with \eqref{eq:s} and \eqref{eq:cusum}; it is open loop like the twin but uses no circuit model. The repeat check compares the received voltage with every earlier cycle of the cell, mapped onto the received timestamps by normalised time,
 \begin{equation}
 s_{\mathrm{rep}} = -\min_{p<n}\ \mathrm{mean}_k\,\big|V[k] - V_p[k]\big|, \label{eq:rep}
 \end{equation}
-so that a replayed cycle, which matches a recorded one far better than any genuine cycle does, scores high. For datasets without validation cells the distance is divided by the cell's typical nearest distance between honest cycles.
+divided by the cell's typical nearest distance between honest cycles where no validation cells exist.
 
 \subsection{Fused Detector Under One Budget}
-Each component $c$ has its threshold $h_c$ at the same quantile $1-\alpha$ of its scores on clean validation cycles, and the fused detector alarms when any component exceeds its threshold. The level $\alpha$ is chosen as the largest value for which the union alarm rate on the same clean cycles stays within the budget of 1\%:
+Each component $c$ has its threshold $h_c(\alpha)$ at the quantile $1-\alpha$ of its clean validation scores, the fused detector alarms when any component exceeds its threshold, and
 \begin{equation}
-\alpha^\star = \max\Big\{\alpha : \tfrac{1}{N}\textstyle\sum_{n} \mathbb{1}\big[\exists c:\ s_{c,n} > h_c(\alpha)\big] \le 0.01\Big\}. \label{eq:fuse}
+\alpha^\star = \max\Big\{\alpha : \tfrac{1}{N}\textstyle\sum_{n} \mathbb{1}\big[\exists c:\ s_{c,n} > h_c(\alpha)\big] \le 0.01\Big\}, \label{eq:fuse}
 \end{equation}
-This gave $\alpha^\star$ of 0.2 to 0.3\% per component. Because the components' false alarms overlap, this is tighter than a Bonferroni split. For ranking (ROC curves) the fused score is the largest tail probability, $\max_c -\log_{10}\big((1 + \#\{\text{clean } s_c \ge s_c\})/(N+1)\big)$, which puts every component on one scale, so that a component that moves the wrong way under an attack (the repeat distance under a voltage bias) cannot outrank the others. On a string of cells a string-sum component, the pack voltage minus the sum of the cell voltages, joins the union.
+so the union raises at most 1\% false alarms on clean validation cycles. This gave $\alpha^\star$ of 0.2 to 0.3\% per component, tighter than a Bonferroni split because the components' alarms overlap. For ROC curves the fused score is the largest $-\log_{10}$ tail probability of the components under their clean scores, so a component that moves the wrong way under an attack cannot outrank the others. On a string of cells a string-sum component joins the union.
 
 \subsection{Refit, Gate, Recovery and Anchor}
-The twin and the SoC check are refitted on every new cycle, so a persistent attack can enter their history. Four references are compared: \emph{naive}, the two previous cycles as received; \emph{gated}, the two most recent received cycles that raised no alarm; \emph{gated with recovery}, which after $K$ consecutive rejected cycles accepts the two latest cycles as its new history and logs a re-baseline event for the operator; and an \emph{anchor} twin fitted once on verified cycles and re-anchored only at verified check-ups. The recovery rule exists because a gated history that rejects a cycle falls behind the cell's ageing and can reject every later cycle.
+The twin and the SoC check are refitted on every new cycle, so a persistent attack can enter their history. Four references are compared: \emph{naive}, the two previous cycles as received; \emph{gated}, the two most recent cycles that raised no alarm; \emph{gated with recovery}, which after $K=5$ consecutive rejected cycles accepts the two latest cycles as its new history and logs a re-baseline event for the operator; and an \emph{anchor} twin fitted on verified cycles and re-anchored only at verified check-ups.
 
 \subsection{Diagnosis and Repair Without a Known Onset}
-The diagnosis features describe the whole received residual $r$ relative to the residual $r_h$ of the history cycles: the shift of its mean in millivolts and in standard deviations of $r_h$, the change between its two halves, its slope relative to that of $r_h$, its spread ratio, its correlation with current and with accumulated charge, the ratios of the voltage and current spreads, the change of the share of flat voltage steps, its largest excursion and the twin's fit error. The onset is localised as the block boundary
+The diagnosis features describe the received residual $r$ relative to the history residual $r_h$: mean shift in millivolts and in standard deviations of $r_h$, change between halves, slope, spread ratio, correlation with current and with charge, voltage and current spread ratios, change of the share of flat voltage steps, largest excursion and fit error, plus the fused component scores. The onset is the block boundary
 \begin{equation}
 \hat b = \arg\max_{b}\ |\bar z_{\ge b}|\sqrt{B-b} - |\bar z_{<b}|\sqrt{b}, \label{eq:onset}
 \end{equation}
-where $\bar z_{<b}$ and $\bar z_{\ge b}$ are the means of the block medians before and after $b$, so that the stretch before $\hat k_0$ looks like the history and the stretch after it does not. With $o$ the median residual before $\hat k_0$ (the history median if that stretch is short), the repair from $\hat k_0$ on is
+where $\bar z_{<b}$ and $\bar z_{\ge b}$ are the means of the block medians before and after $b$. With $o$ the median residual before the estimated onset $\hat k_0$, the voltage from $\hat k_0$ on is repaired as
 \begin{align}
 \tilde V_{\mathrm{debias}}[k] &= V[k] - \big(\mathrm{median}_{k\ge \hat k_0} r[k] - o\big), \label{eq:debias}\\
 \tilde V_{\mathrm{detrend}}[k] &= V[k] - \ell(k), \label{eq:detrend}\\
 \tilde V_{\mathrm{predict}}[k] &= \hat V[k] + o, \label{eq:predict}
 \end{align}
-where $\ell$ is a straight line in time fitted to $r - o$ after $\hat k_0$. The diagnosis chooses: debias for a bias, detrend for a drift and predict for a freeze or replay. Every repaired sample is flagged.
-
-\subsection{Evaluation Metrics}
-SoH accuracy over $n$ cycles with true value $y_c$, estimate $\hat y_c$ and mean $\bar y$ is reported in percentage points as
-\begin{align}
-\mathrm{RMSE} &= \Big[\tfrac{1}{n}\textstyle\sum_c (y_c - \hat y_c)^2\Big]^{1/2},\\
-\mathrm{MAE} &= \tfrac{1}{n}\textstyle\sum_c |y_c - \hat y_c|,\\
-R^2 &= 1 - \textstyle\sum_c (y_c - \hat y_c)^2 \Big/ \textstyle\sum_c (y_c - \bar y)^2.
-\end{align}
-Detection is reported as the area under the ROC curve (AUC), the probability that an attacked cycle scores higher than a clean one (0.5 is chance), and as detection and false-alarm rates at the thresholds; diagnosis as accuracy on alarmed cycles; repair as the median RMSE over the truly attacked span.
-
-\begin{algorithm}[!t]
-\caption{Processing of one received cycle of one cell}
-\label{alg:cycle}
-\begin{algorithmic}[1]
-\Require history (two accepted cycles); archive of earlier cycles; received cycle $(V, I, t)$; SoH model $f$; thresholds $h_c$
-\State Fit $\hat{\boldsymbol\theta}$ by \eqref{eq:ridge} on the history; run the twin open loop: $\hat V$ by \eqref{eq:twin} to \eqref{eq:lp}
-\State $r \gets$ \eqref{eq:res}; $z \gets$ \eqref{eq:z}; $s_{\mathrm{twin}} \gets$ \eqref{eq:s}, \eqref{eq:cusum}; $s_{\mathrm{soc}}$; $s_{\mathrm{rep}} \gets$ \eqref{eq:rep}
-\If{$\exists c: s_c > h_c$}
-\State Withhold SoH; M5: family and subsystem; rule tree; novelty score
-\If{M5 and rule tree disagree, or novel} refer to operator \EndIf
-\State $\hat k_0 \gets$ \eqref{eq:onset}; repair $V$ by \eqref{eq:debias}, \eqref{eq:detrend} or \eqref{eq:predict} as diagnosed
-\State Keep the history; after $K$ rejections in a row, re-baseline and log the event
-\Else
-\State $\widehat{\SoH}_c \gets f(\mathbf{x}_c)$; the cycle joins the history
-\EndIf
-\State Add the cycle to the archive
-\end{algorithmic}
-\end{algorithm}
+where $\ell$ is a line in time fitted to $r - o$ after $\hat k_0$. The diagnosis chooses debias for a bias, detrend for a drift and predict for a freeze or replay, whose samples carry no information about the cell. Every repaired sample is flagged. SoH is reported as RMSE, MAE and $R^2$ in percentage points, detection as the area under the ROC curve (AUC; 0.5 is chance) and as alarm rates at the thresholds.
 
 \section{Experimental Setup}
-The 293 Tier V cells were split by physical cell into 206 training, 44 validation and 43 test cells with a fixed seed. SoH is reported on test cells from Stanford, HUST, XJTU and Farasis. Detection needs a time base and is reported on 13 HUST test cells (624 clean test cycles in runs of ten consecutive cycles) and 4 XJTU test cells (182), with every threshold set on validation cells (527 clean HUST and 325 XJTU cycles). The Onori cells were split into 3 validation and 7 test cells (292 clean test cycles) before any score was computed, and every choice for this dataset, including the twin variant, was made on the validation cells. The NASA random-usage cells, the CALCE drive cell, eight XJTU random-walk cells and the Tier C cells have no validation cells, so they are scored with a detector calibrated on the pooled HUST and XJTU validation cycles. Every test, Tier C and field cell was scored once. Each evaluated cycle is scored clean and under every attack of Table~\ref{tab:attacks} at every onset.
+The 293 Tier V cells were split by physical cell into 206 training, 44 validation and 43 test cells with a fixed seed. Detection is reported on 13 HUST test cells (624 clean test cycles) and 4 XJTU test cells (182), with thresholds from validation cells (527 and 325 clean cycles). The Onori cells were split into 3 validation and 7 test cells (292 clean test cycles) before any score was computed, and every choice for this dataset, including the twin variant, was made on the validation cells. The NASA random-usage cells, the CALCE drive cell, eight XJTU random-walk cells and the Tier C cells, which have no validation cells, are scored with a detector calibrated on the pooled HUST and XJTU validation cycles. Every test, Tier C and field cell was scored once, clean and under every attack of Table~\ref{tab:attacks} at every onset.
 
-The closed-loop baseline is an EKF whose single state is the charge offset, with the same twin as its measurement model, which re-estimates this state from every voltage sample~\cite{plett2004}; its score is the largest window mean of the normalised innovation $\nu^2/S$ relative to its median on the history cycles. Its process noise $Q$ (from $10^{-6}$ to $10^{-1}$ of the charge range) and measurement noise $R$ (from 0.01 to 1000 times the twin's fit variance) span a $6 \times 6$ grid. For each setting the SoC error is measured on clean cycles started with $-10$, 0 and $+10\%$ SoC error, and again with a 1\% current gain error and a 0.5\% offset of the current sensor. Two settings are carried into every comparison: the default of earlier work ($Q=10^{-3}$, $R=1$) and the setting with the best SoC accuracy on validation cells ($Q=10^{-5}$, $R=100$). The earlier stored-cycle protocol, in which successive evaluated cycles were spread over each cell's life and the attack started at a known point, is reported in the supplement as a robustness check (Supplementary Section~\supp{sec:stored}). Runtime was measured on a laptop CPU (Apple M5, single process).
+The closed-loop baseline is an EKF whose state is the charge offset, with the twin as its measurement model~\cite{plett2004}, scored by the largest window mean of the normalised innovation $\nu^2/S$ relative to its median on the history cycles. Its process noise $Q$ ($10^{-6}$ to $10^{-1}$ of the charge range) and measurement noise $R$ (0.01 to 1000 times the twin's fit variance) span a $6 \times 6$ grid. For each setting the SoC error is measured on clean cycles started with $-10$, 0 and $+10\%$ SoC error, and again with a 1\% gain and 0.5\% offset error of the current sensor. The default of earlier work ($Q=10^{-3}$, $R=1$) and the setting with the best SoC on validation cells ($Q=10^{-5}$, $R=100$) are carried into every comparison. The earlier stored-cycle protocol, whose evaluated cycles were spread over each cell's life, is a robustness check in Supplementary Section~\supp{sec:stored}.
 
 \section{Results and Discussion}
 
 \subsection{State-of-Health Estimation}
-On validation cells gradient boosting was selected for Stanford, HUST and XJTU (validation RMSE 0.70 to 1.06\%) and the 1D CNN for Farasis (1.87\% against 3.39\%); a linear ridge model was already within 0.3 to 0.4 points of the best model, so most of the information is carried by the representation. On the test cells (Table~\ref{tab:soh}, Fig.~\ref{fig:soh}) the selected model reduced the ICA error by 35 to 67\%.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.85\textwidth]{soh_results.png}
-\caption{SoH on held-out test cells. Left: estimated against true SoH for all 47,057 test cycles, coloured by dataset (RMSE 1.60\%, $R^2$ 0.958). Right: true (line) and estimated (dots) SoH over the life of one test cell per dataset; the knee of the XJTU curve is followed closely, and the largest deviations occur on late-life Stanford cycles and on Farasis modules, whose cycles are reconstructed from current.}
-\label{fig:soh}
-\end{figure*}
+Gradient boosting was selected on validation cells for Stanford, HUST and XJTU and the 1D CNN for Farasis; a ridge model was within 0.3 to 0.4 points of the best, so the representation carries most of the information. On the test cells (Table~\ref{tab:soh}) the selected model reduced the ICA error by 35 to 67\%. Giving the model the full curve down to cut-off changed the validation error little on HUST and Stanford, so the partial window suffices. Cross-validation (Supplementary Table~\supp{tab:cv}) shows that accuracy holds on unseen HUST protocols but not on unseen XJTU protocols, and transfer across laboratories failed (10 to 29\% RMSE); about 8 to 16 labelled target cells brought two of four pairs to about 2~pp, with large variation between draws below 4 cells (Supplementary Table~\supp{tab:fewshot}). The estimators rely on a few hundred millivolts of the curve (on HUST 97\% of the permutation importance lies between 3.3 and 3.44~V of charge), so an attack there distorts SoH most. Trained on constant-current XJTU cells, the estimator was 4.6~pp off on random-walk cells, so it needs training data from the load it will see.
 
 \begin{table}[!t]
-\caption{SoH estimation on 43 held-out test cells (percentage points). The model is gradient boosting except on Farasis (1D CNN); ICA is the baseline RMSE.}
+\caption{SoH estimation on 43 held-out test cells (percentage points). Gradient boosting except on Farasis (1D CNN); ICA is the baseline RMSE.}
 \label{tab:soh}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -395,31 +251,11 @@ All & 43 & 47,057 & 1.60 (1.02 to 2.12) & 0.97 & 0.958 & \\
 \end{adjustbox}
 \end{table}
 
-\begin{table}[!t]
-\caption{SoH RMSE by five-fold cell-grouped cross-validation (mean $\pm$ s.d.), against the fixed split and with each protocol group held out.}
-\label{tab:cv}
-\centering\footnotesize
-\begin{adjustbox}{max width=\columnwidth}
-\begin{tabular}{lrlrrl}
-\hline
-Dataset & Cells & CV RMSE & CV $R^2$ & Fixed split & Unseen group\\
-\hline
-Stanford & 139 & 1.18 $\pm$ 0.10 & 0.978 & 1.44 & -\\
-HUST & 77 & 0.79 $\pm$ 0.02 & 0.988 & 1.20 & 0.61 to 0.89\\
-XJTU & 39 & 1.07 $\pm$ 0.06 & 0.962 & 0.71 & 3.62 to 8.44\\
-Farasis & 30 & 2.88 $\pm$ 0.43 & 0.862 & 3.42 & -\\
-\hline
-\end{tabular}
-\end{adjustbox}
-\end{table}
-
-A leakage ablation that gave the model the full curve down to cut-off changed the validation error little on HUST and Stanford (0.70 to 0.68\%, 1.06 to 0.94\%), confirming that the partial window carries most of the information; on XJTU and Farasis the end point would help (0.72 to 0.52\%, 3.39 to 0.89\%), but a full discharge is rare in service. Cross-validation (Table~\ref{tab:cv}) shows that the four XJTU test cells were easy (1.07\% is the better estimate) and that accuracy holds on unseen HUST protocols but not on unseen XJTU protocols. Transfer across laboratories failed, with 10 to 29\% RMSE between datasets of the same chemistry. With 10 random draws of the target cells, about 8 to 16 labelled target cells covering their whole life brought two of four transfer pairs to about 2~pp, and with 1 to 4 target cells the result varied by up to $\pm 7$~pp between draws (Supplementary Table~\supp{tab:fewshot}). Permuting the features of one voltage point at a time shows that the estimators rely on a few hundred millivolts of the curve (on HUST 97\% of the importance lies between 3.3 and 3.44~V of the charge window), so an attack that distorts that part of the voltage distorts SoH most. The SoH estimator trained on constant-current XJTU cells was 4.6~pp off on the XJTU random-walk cells, so this estimator needs training data from the load it will see.
-
 \subsection{Closed-Loop Correction and the Estimation-Detection Trade-off}
-The EKF and the twin share the same model, so their difference isolates the effect of closed-loop correction. Table~\ref{tab:ekf} and Fig.~\ref{fig:tradeoff} show the EKF over the 36 noise settings on the held-out HUST and XJTU cells, with no known onset. On HUST the default high-gain setting has an SoC error of 11.1\% and detects current, offset and coordinated attacks at chance (mean AUC 0.58) while still seeing voltage attacks (0.79). The setting with the best SoC accuracy (1.1\%) is the reverse: it detects current attacks (0.95) and is nearly blind to voltage biases and drifts (0.59). Every setting in the grid falls on one side of this trade-off, and none reaches the open-loop twin on both families (0.99 and 0.98). With a 1\% current gain error of the sensor the low-gain filter still had the best SoC (0.48\%) and stayed blind to voltage biases, so the trade-off is not one of SoC accuracy against detection but of which channel the filter trusts. On XJTU every EKF setting is at chance (at most 0.53).
+The EKF and the twin share the same model, so their difference isolates closed-loop correction. On held-out HUST cells without a known onset (Table~\ref{tab:ekf}, Fig.~\ref{fig:tradeoff}), the default high-gain EKF has an SoC error of 11.1\% and detects current, offset and coordinated attacks at chance (mean AUC 0.58) while still seeing voltage attacks (0.79). The setting with the best SoC (1.1\%) is the reverse: current attacks 0.95, voltage biases and drifts 0.59. Every setting falls on one side of this trade-off, and none reaches the open-loop twin on both families (0.99 and 0.98). With a 1\% gain error of the current sensor the low-gain filter still had the best SoC (0.48\%) and stayed blind to voltage biases, so the trade-off is not SoC accuracy against detection but which channel the filter trusts. On XJTU every setting is at chance (at most 0.53).
 
 \begin{table}[!t]
-\caption{EKF settings on held-out test cells against the open-loop checks, without a known onset (mean AUC over current, offset and coordinated attacks, ``I'', and over voltage biases and drifts, ``V''). SoC: RMSE on clean cycles started with $-10$, 0 and $+10\%$ SoC error, in \% of the charge range. Settings were picked on validation cells; $Q$ in units of the charge range, $R$ in units of the twin's fit variance.}
+\caption{EKF settings (picked on validation cells) against the open-loop checks on held-out cells, without a known onset: mean AUC over current, offset and coordinated attacks (I) and over voltage biases and drifts (V). SoC: RMSE on clean cycles started with $-10$, 0 and $+10\%$ error, in \% of the charge range. $Q$ in units of the charge range, $R$ of the twin's fit variance.}
 \label{tab:ekf}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -429,36 +265,19 @@ The EKF and the twin share the same model, so their difference isolates the effe
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.98\textwidth]{ekf_tradeoff.png}
-\caption{The EKF over a $6 \times 6$ grid of process and measurement noise on held-out cells, without a known onset. Left and centre: mean detection AUC against SoC error, coloured by the median filter gain, with the open-loop twin and SoC check as dashed lines. Right (HUST): AUC on current-channel attacks against AUC on voltage attacks. High-gain settings absorb current attacks, low-gain settings miss voltage biases, and the open-loop twin (star) is the only point near the top right.}
+\includegraphics[width=0.92\textwidth]{ekf_tradeoff.png}
+\caption{The EKF over a $6 \times 6$ noise grid on held-out cells, without a known onset. Left and centre: mean AUC against SoC error, coloured by the median filter gain, with the open-loop twin and SoC check as dashed lines. Right (HUST): AUC on current-channel against voltage attacks; high-gain settings absorb current attacks, low-gain settings miss voltage biases, and only the open-loop twin (star) reaches the top right.}
 \label{fig:tradeoff}
 \end{figure*}
 
-The current-channel half of this trade-off follows from the structure of the filter.
+\textit{Proposition 1.} Let the measured current be $(1+\varepsilon)I$ with a constant gain error $\varepsilon$, let the OCV be locally linear with slope $H$, and let the EKF state be the charge offset with random-walk process noise. Over a stretch of constant current the EKF's estimate follows the drift $-\varepsilon q$ of the Coulomb count, and its innovation converges to a constant mean $a/K$, where $a = -\varepsilon I\Delta t$ is the drift per sample and $K$ the steady-state gain. The open-loop twin residual departs from its clean value by $-H\varepsilon q - R_0\varepsilon I$, which grows with the accumulated charge $q$.
 
-\textit{Proposition 1.} Let the measured current be $(1+\varepsilon)I$ with a constant gain error $\varepsilon$, let the OCV be locally linear with slope $H$, and let the EKF state be the charge offset with random-walk process noise. Over a stretch of constant current the EKF's charge-offset estimate follows the drift $-\varepsilon q$ of the Coulomb count, and its innovation converges to a constant mean $a/K$, where $a = -\varepsilon I\Delta t$ is the drift per sample and $K$ the steady-state gain. The open-loop twin residual departs from its clean value by $-H\varepsilon q - R_0\varepsilon I$, which grows with the accumulated charge $q$.
-
-The proof is in the Appendix. A smaller gain $K$, from lower process noise or higher measurement noise, raises the innovation mean $a/K$, which is why the low-gain settings detect current attacks. The other half has a simpler cause: a large measurement noise $R$ normalises a bias of a few tens of millivolts to a small innovation, so the same settings miss voltage attacks. Fig.~\ref{fig:theory} shows the absorption on a HUST cycle with a 5\% gain error from the first sample. Over 195 HUST test cycles the default EKF state absorbed the drift almost exactly (median absorbed share 1.000, interquartile range 0.996 to 1.003), and the twin residual departed about six times as much as the innovation (95th-percentile departure 102 mV against 16.5 mV). A BMS can therefore keep its best-tuned EKF for SoC and add an open-loop reference for detection; it does not have to choose.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.95\textwidth]{ekf_vs_twin.png}
-\caption{A 5\% current gain error from the first sample of a HUST test cycle, default EKF. (a) Departure (attacked minus clean) of the twin residual and of the EKF innovation. (b) The EKF's charge-offset estimate follows the drift $-\varepsilon q$ of the Coulomb count, absorbing the attack. (c) The twin's departure grows with the accumulated charge, most strongly where the OCV curve is steep near full charge.}
-\label{fig:theory}
-\end{figure*}
+The proof is in the Appendix. A smaller gain raises the innovation mean $a/K$, which is why low-gain settings detect current attacks; a large measurement noise $R$ also normalises a bias of a few tens of millivolts to a small innovation, which is why the same settings miss voltage attacks. Over 195 HUST test cycles with a 5\% gain error, the default EKF absorbed the drift almost exactly (median absorbed share 1.000) and the twin residual departed about six times as much as the innovation (Supplementary Fig.~\supp{fig:theory}). A BMS can therefore keep its best-tuned EKF for SoC and add an open-loop reference for detection.
 
 \subsection{Onset-Free Fused Detection on Laboratory and Drive-Cycle Cells}
-The twin follows a clean cycle with a residual of tens of millivolts, so a small voltage bias is visible as a constant shift, but near the end-of-discharge knee the model error itself reaches several hundred millivolts (Fig.~\ref{fig:residual}). The fused detector is calibrated per dataset on validation cycles; on HUST it uses $\alpha^\star = 0.19\%$ per component for a union of 0.57\% on the clean validation cycles.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.72\textwidth]{residual_example.png}
-\caption{Detection principle on an XJTU test cycle. Left: measured voltage over the cycle. Right: open-loop twin residual for the clean cycle and with a +15 mV voltage bias from 30\% of the cycle (dashed line); the bias lifts the residual by a constant amount, but the model error near the start of charge and at the end-of-discharge knee reaches several hundred millivolts.}
-\label{fig:residual}
-\end{figure*}
 
 \begin{table}[!t]
-\caption{Primary evaluation: mean AUC over every attack of Table~\ref{tab:attacks} by onset, without a known onset, on consecutive cycles of held-out cells. Bold: best per row. Onori uses its own validation cells (multi-day holds set apart); NASA, CALCE and the XJTU random-walk cells the pooled detector.}
+\caption{Primary evaluation: mean AUC over every attack of Table~\ref{tab:attacks} by onset, without a known onset, on consecutive cycles of held-out cells (bold: best per row). Onori uses its own validation cells (multi-day holds set apart); NASA, CALCE and XJTU random walk the pooled detector.}
 \label{tab:primary}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -466,10 +285,10 @@ The twin follows a clean cycle with a residual of tens of millivolts, so a small
 \end{adjustbox}
 \end{table}
 
-On HUST the fused detector reached a mean AUC of 0.96 to 1.00 for attacks starting at the first sample, at a random point or in an earlier cycle (Table~\ref{tab:primary}), at 0.8\% clean false alarms on the test cycles. It equals the twin within 0.01 on these attacks and adds the replays, which the twin sees poorly (0.89 against 0.76). The SoC check is the weaker open-loop component here (0.84 to 0.94), and both EKFs are well below. On the 7 held-out Onori drive-cycle cells (Table~\ref{tab:drive}) the result is the same: 0.95 to 1.00 for the fused detector and the twin, 0.94 for replays, and the default EKF at chance on every current attack (0.47 to 0.57), while the best-SoC EKF catches current attacks but is weaker on voltage biases (0.85). The trade-off of Section~VI-B therefore holds on real driving data with regenerative pulses. On Onori, hysteresis branches, more knots and edge knots were each worse on the validation cells than the plain twin (mean twin AUC 0.83 to 0.88 against 0.885), so no change of the model was needed for drive cycles.
+On HUST the fused detector reached a mean AUC of 0.96 to 1.00 for attacks starting at the first sample, at a random point or in an earlier cycle (Table~\ref{tab:primary}), at 0.8\% clean false alarms. It equals the twin within 0.01 and adds the replays, which the twin sees poorly (0.89 against 0.76); the SoC check is weaker (0.84 to 0.94) and both EKFs are well below. On the 7 held-out Onori drive-cycle cells (Table~\ref{tab:drive}) the picture is the same: 0.95 to 1.00 for the fused detector and the twin, 0.94 for replays, the default EKF at chance on every current attack (0.47 to 0.57), and the best-SoC EKF weaker on voltage biases (0.85). The trade-off therefore holds on real driving data with regenerative pulses. On the Onori validation cells, hysteresis branches, more knots and edge knots were all worse than the plain twin (mean twin AUC 0.83 to 0.88 against 0.885), so no model change was needed for drive cycles.
 
 \begin{table}[!t]
-\caption{Onori UDDS drive-cycle ageing, 7 held-out test cells: mean AUC by attack over every onset, and clean false alarms (FA) at the 1\% thresholds of three rules: in-domain validation thresholds on all cycles, the same with cycles over twice the cell's median duration set apart (multi-day holds, chosen on validation), and the pooled HUST and XJTU detector unchanged (transfer).}
+\caption{Onori UDDS drive-cycle ageing, 7 held-out cells: mean AUC by attack over every onset, and clean false alarms (FA) at 1\% thresholds with in-domain validation thresholds, the same with multi-day holds set apart (rule chosen on validation), and the pooled HUST and XJTU detector unchanged (transfer).}
 \label{tab:drive}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -477,19 +296,15 @@ On HUST the fused detector reached a mean AUC of 0.96 to 1.00 for attacks starti
 \end{adjustbox}
 \end{table}
 
-The clean false alarms on Onori depend on one property of the protocol. Some validation cycles hold 4.2~V for about three days, and these 72-hour cycles alone pushed the in-domain twin threshold up by two orders of magnitude. The rule chosen on validation sets apart cycles longer than twice the cell's median duration (8 validation and 9 test cycles); with it the fused detector raised 1.1\% clean false alarms on the other test cycles. The 9 multi-day test cycles raised 6 alarms, so a hold of several days has to be handled by the BMS logic (a new reference after the hold), not by the twin. The pooled HUST and XJTU detector transferred unchanged to Onori with 3.4\% false alarms and AUCs within 0.02 to 0.04 of the in-domain ones. With 136 to 144 clean validation cycles a 1\% threshold sits at the sample maximum, so the in-domain alarm rates are conservative, and AUC is the headline figure.
+Some Onori validation cycles hold 4.2~V for about three days, and these cycles alone raised the in-domain twin threshold by two orders of magnitude. A rule chosen on validation sets apart cycles longer than twice the cell's median duration; with it the fused detector raised 1.1\% clean false alarms, and the 9 multi-day test cycles raised 6 alarms, so a hold of several days needs a new reference from the BMS logic. The pooled detector transferred unchanged at 3.4\% false alarms. With 136 to 144 clean validation cycles a 1\% threshold sits at the sample maximum, so AUC is the headline figure.
 
-Detection is weaker in two settings. On XJTU, whose cells discharge into a sharp knee that the linear twin misses by up to 600 mV, the fused AUC is 0.62 to 0.71 (0.91 for replays), at 6.0\% clean false alarms on 182 test cycles of 4 cells; fusion adds 0.03 to 0.07 over the best single check. On randomized usage, every model-based detector, open or closed loop, is at chance (NASA 0.50 to 0.54, CALCE 0.53 to 0.54), and only replays and freezes are caught. The difference from Onori is the reference: Onori repeats one profile, so the two history cycles describe the evaluated one, whereas the NASA load changes every cycle and the CALCE cell has 36 short and varied cycles. The XJTU random-walk cells lie between (0.60 to 0.73). The method therefore needs a stable usage protocol between the history and the evaluated cycle, as a vehicle that repeats a commute provides and a randomized test does not.
-
-The earlier stored-cycle protocol, whose evaluated cycles were spread over each cell's life, gave a lower HUST twin AUC (0.86 to 0.93 by onset) because ageing between far-apart cycles makes the history reference less accurate, and the known-onset results there (Supplementary Section~\supp{sec:stored}) agree with these within that loss. Sliding-window scoring shortens the delay: a running CUSUM flags 90\% of attacked HUST cycles with a median delay of 26 min against 38 min at the end of the cycle (Supplementary Table~\supp{tab:delay}).
+Detection is weaker in two settings. On XJTU, whose sharp end-of-discharge knee the linear twin misses by up to 600 mV, the fused AUC is 0.62 to 0.71 (replays 0.91), and fusion adds 0.03 to 0.07 over the best single check. Under randomized usage every model-based detector, open or closed loop, is at chance (NASA 0.50 to 0.54, CALCE 0.53 to 0.54), and only replays and freezes are caught. Onori repeats one profile, so the two history cycles describe the evaluated one; the NASA load changes every cycle and the CALCE cell has 36 short, varied cycles. The method therefore needs a stable usage protocol between the history and the evaluated cycle. On the earlier stored-cycle protocol, ageing between far-apart cycles lowered the HUST twin AUC to 0.86 to 0.93 (Supplementary Section~\supp{sec:stored}). A running CUSUM flags 90\% of attacked HUST cycles with a median delay of 26 min, against 38 min at the end of the cycle (Supplementary Table~\supp{tab:delay}).
 
 \subsection{Persistent Attacks, Slow Drift and the Refit}
-A refitted twin can learn a persistent attack. On runs of ten consecutive HUST cycles with the attack from the fifth cycle, the naive refit flagged every first cycle of a 5\% gain attack, 33\% of second ones and 1\% thereafter. The gated refit kept flagging every attacked cycle of a 5\% gain or coordinated attack and 91 to 92\% of those of a 25~mV bias, with no clean false alarm in five-cycle windows (Supplementary Table~\supp{tab:persistentruns}).
-
-A drift that grows by a few millivolts per cycle passes the gate, because each step is small. On 30-cycle runs with the drift from the fourth cycle (Table~\ref{tab:longdrift}, Fig.~\ref{fig:longdrift}), the naive, gated and recovering refits flagged 3 to 15\% of HUST runs at 1 to 3~mV per cycle, the clean level, because 89 to 96\% of the drifted cycles entered their history. The anchor twin caught 97\% of runs at 1~mV per cycle (median 13 cycles after onset) and every run at 2~mV per cycle or more (median 7 cycles, about 14 mV of accumulated bias), with alarms on 2.6\% of clean runs and 0.1\% of clean cycles. A drift tuned with knowledge of the five-cycle CUSUM to stay under the refitted twin's threshold in 95\% of validation runs (2 to 3~mV per cycle) is therefore caught by the anchor. On XJTU, whose cells age fast, the anchor caught 42 to 92\% of drifted runs but alarmed on 33\% of clean runs within 30 cycles, so it has to be re-anchored more often there.
+A refitted twin can learn a persistent attack: on ten-cycle HUST runs with a 5\% gain from the fifth cycle, the naive refit flagged every first attacked cycle, 33\% of second ones and 1\% thereafter, whereas the gated refit kept flagging every attacked cycle (Supplementary Table~\supp{tab:persistentruns}). A drift of a few millivolts per cycle passes the gate, because each step is small. On 30-cycle runs (Table~\ref{tab:longdrift}), the naive, gated and recovering refits flagged 3 to 15\% of HUST runs at 1 to 3~mV per cycle, the clean level, because 89 to 96\% of the drifted cycles entered their history. The anchor twin caught 97\% of runs at 1~mV per cycle and every run at 2~mV per cycle or more (median 7 cycles after onset, about 14 mV of bias), with alarms on 2.6\% of clean runs. A drift tuned to stay under the refitted twin's five-cycle CUSUM (2 to 3~mV per cycle) is therefore caught by the anchor (Supplementary Fig.~\supp{fig:longdrift}). On XJTU, whose cells age fast, the anchor caught 42 to 92\% of drifted runs but alarmed on 33\% of clean runs within 30 cycles.
 
 \begin{table}[!t]
-\caption{Slow voltage drift from the fourth cycle of 30-cycle runs of held-out cells: share of runs with an alarm, by reference, at 1\% per-cycle thresholds from clean validation runs. After 25 cycles the drift reaches 25, 50, 75 and 125~mV.}
+\caption{Slow voltage drift from the fourth cycle of 30-cycle runs of held-out cells: share of runs alarmed, by reference, at 1\% per-cycle thresholds from clean validation runs. After 25 cycles the drift reaches 25 to 125~mV.}
 \label{tab:longdrift}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -497,17 +312,8 @@ A drift that grows by a few millivolts per cycle passes the gate, because each s
 \end{adjustbox}
 \end{table}
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.92\textwidth]{long_drift.png}
-\caption{Share of runs alarmed against cycles since a 3~mV-per-cycle drift started, for the four references (dotted: clean runs). On HUST the refitted references follow the drift, and the anchor twin flags every run within ten cycles; on XJTU the anchor also raises alarms on clean runs as the cells age.}
-\label{fig:longdrift}
-\end{figure*}
-
-The anchor cannot stay fixed over a whole life, and the gate has its own failure. Over the full life of the 60 Tier C cells (24,588 consecutive clean cycles, Table~\ref{tab:tiercl}), a gate with the strict HUST threshold locked out: after a rejected cycle the history fell behind the cell's ageing and later cycles were rejected too, so that 13 to 28\% of cycles on RWTH, SNL and UL-Purdue fell in lock-outs and up to 60\% of UL-Purdue cells ended locked. The recovery rule ($K=5$) removed the lock-outs on these three datasets and cut the UL-Purdue false alarms from 23.4 to 5.8\%, at about one logged re-baseline per 100 cycles. With the looser pooled gate there was no lock-out at all. SDU, second-life cells that age far from any validation set, stayed at 65\% false alarms even with recovery, and its naive refit raised 77\%; this is the SDU domain gap (Section~VI-G), not a refit problem. Re-baselining also accepts a drifting attack, which costs little: at 3~mV per cycle the share of attacked cycles alarmed fell from 9.9\% ($K=10$) to 7.1\% ($K=3$), with the share of runs detected unchanged. The adopted design is therefore a gated refit with recovery for sharp attacks, whose re-baselines are reported to the operator, and an anchor twin for slow drift, re-anchored at verified check-ups.
-
 \begin{table}[!t]
-\caption{Gated refit over the full life of the Tier C cells (clean consecutive cycles), with the strict HUST gate: false alarms (FA), share of cycles inside a lock-out (10 or more rejections in a row) and, with the recovery rule, re-baselines per 100 cycles. The pooled-gate column uses the looser pooled threshold.}
+\caption{Gated refit over the full life of the Tier C cells (clean consecutive cycles) with the strict HUST gate: false alarms (FA), share of cycles inside a lock-out (10 or more rejections in a row), FA with the looser pooled gate, and with the recovery rule its re-baselines per 100 cycles.}
 \label{tab:tiercl}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -515,38 +321,18 @@ The anchor cannot stay fixed over a whole life, and the gate has its own failure
 \end{adjustbox}
 \end{table}
 
+Over the full life of the 60 Tier C cells (24,588 consecutive clean cycles, Table~\ref{tab:tiercl}), the gate with the strict HUST threshold locked out: after a rejected cycle the history fell behind the cell's ageing, so 13 to 28\% of cycles on RWTH, SNL and UL-Purdue fell in lock-outs. The recovery rule removed these lock-outs and cut the UL-Purdue false alarms from 23.4 to 5.8\%, at about one logged re-baseline per 100 cycles; with the pooled gate there was no lock-out at all. SDU, second-life cells, stayed at 65\% with recovery and 77\% with a naive refit, a domain gap rather than a refit problem. Re-baselining also accepts a drift, at little cost: at 3~mV per cycle the share of attacked cycles alarmed fell from 9.9\% ($K=10$) to 7.1\% ($K=3$). The adopted design is a gated refit with recovery for sharp attacks, its re-baselines reported to the operator, and an anchor twin for slow drift, re-anchored at verified check-ups.
+
 \subsection{Adaptive Attackers}
-\emph{OCV-consistent attacker.} The attacker scales the current by a gain from the first sample and moves the voltage so that it stays consistent with the falsified charge, using the median open-circuit curve and resistance of the training cells of the same dataset (never of the attacked cell). Against the fused detector on consecutive HUST cycles (Table~\ref{tab:adaptive}) this attack was flagged in 74, 89 and 93\% of cycles at gains of 5, 10 and 25\% (AUC 0.96 to 0.99), against 53\% at 5\% for the twin or SoC check on stored cycles (Supplementary Table~\supp{tab:adaptivestored}). The twin carries the detection on consecutive cycles (69\% at 5\%), because a reference from the cell's own recent cycles differs from the typical curve the attacker uses. Gains of 1 and 2\% still escape (6 and 15\%), and on XJTU the attack is flagged in 13 to 45\% of cycles at 5 to 25\%.
+\emph{OCV-consistent attacker.} The attacker scales the current from the first sample and moves the voltage to stay consistent with the falsified charge, using the median open-circuit curve and resistance of the training cells (never of the attacked cell). The fused detector flagged 74, 89 and 93\% of HUST cycles at gains of 5, 10 and 25\% (AUC 0.96 to 0.99; Supplementary Table~\supp{tab:adaptive}), against 53\% at 5\% on stored cycles (Supplementary Table~\supp{tab:adaptivestored}); the twin carries the detection, because the cell's own recent cycles differ from the typical curve the attacker uses. Gains of 1 and 2\% escape (6 and 15\%), and on XJTU 13 to 45\% of cycles are flagged at 5 to 25\%.
 
-\begin{table}[!t]
-\caption{OCV-consistent attacker (current gain from the first sample, voltage moved consistently with a typical curve of the chemistry) against the fused detector on held-out consecutive cycles: AUC and share of cycles flagged by the fused detector and by its components at the 1\% budget.}
-\label{tab:adaptive}
-\centering\footnotesize
-\begin{adjustbox}{max width=\columnwidth}
-\input{adaptive_fused_table.tex}
-\end{adjustbox}
-\end{table}
-
-\emph{Replay.} A replayed cycle of the same cell is physically valid. The repeat check against every earlier cycle flagged 78, 51, 27 and 36\% of HUST replays from 1, 4, 10 and 24 cycles back and 92 to 95\% on XJTU, at 1.9 and 0\% clean false alarms; a check against only the two history cycles caught almost none once the replay was mapped onto the received timestamps. Adding 2~mV of white noise to the replay defeated the repeat check (0\% flagged), because honest laboratory cycles are more alike than a noisy replay is to its source. The fused detector still ranked noisy replays above clean cycles with AUC 0.74 on HUST and 0.91 on Onori, through the twin and SoC check, but a noisy replay of a recent cycle remains the clearest escape.
-
-\emph{Slow drift.} See Section~VI-D: a drift tuned to stay under the refitted twin escapes it and is caught by the anchor twin.
+\emph{Replay.} The repeat check against every earlier cycle flagged 78, 51, 27 and 36\% of HUST replays from 1, 4, 10 and 24 cycles back and 92 to 95\% on XJTU, at 1.9 and 0\% clean false alarms; a check against only the two history cycles caught almost none. Adding 2~mV of white noise defeated the repeat check (0\%), because honest laboratory cycles are more alike than a noisy replay is to its source; the fused detector still ranked noisy replays above clean cycles (AUC 0.74 on HUST, 0.91 on Onori) through the twin and SoC check, but a noisy replay of a recent cycle remains the clearest escape. The slow drift tuned to the detector is covered in Section~VI-D.
 
 \subsection{Diagnosis and Repair Without a Known Onset}
-On the 34,162 attacked test cycles on which the fused detector alarmed, the onset-free diagnosis named the family correctly in 95.8\% of cases (balanced accuracy 96.7\%, Table~\ref{tab:diag}), against 97.1\% with a known onset (Supplementary Table~\supp{tab:diagknown}), so removing the onset costs about one point. Attacks starting mid-cycle were named in 98 to 99.7\% of cases and attacks present from the first sample in 91 to 92\%. The main confusion is a voltage bias named a drift (80\% correct on HUST, 72\% on XJTU), and on XJTU current gain and coordinated attacks are confused with each other (85 and 92\%).
+On the 34,162 attacked test cycles on which the fused detector alarmed, the onset-free diagnosis named the family correctly in 95.8\% of cases (balanced 96.7\%; Supplementary Table~\supp{tab:diag}), against 97.1\% with a known onset (Supplementary Table~\supp{tab:diagknown}). Attacks starting mid-cycle were named in 98 to 99.7\% of cases and attacks present from the first sample in 91 to 92\%; the main confusion is a voltage bias named a drift (80\% correct on HUST, 72\% on XJTU). The twin's open-loop prediction error, about 30~mV, exceeds a small attack, so replacing a biased voltage with the prediction made it worse (32.4~mV against 25.0). The repair chosen by the diagnosis (Table~\ref{tab:repair}) cut the median error over the attacked span to 2.2~mV for biases, 4.1~mV for drifts and 59~mV for freezes (from 537), improving 97 to 100\% of these cycles, with the onset estimated within 0 to 9\% of the cycle. A recent replay is already close to the truth, so only 39\% of replays improved. A Mahalanobis novelty score rejected 46\% of an attack family left out of training at 3.9\% wrongly rejected known cycles, twice the 23\% of a confidence threshold; families with a close sibling in training (a drift beside a bias) were absorbed by it (Supplementary Table~\supp{tab:unknown}). Withholding SoH on alarmed cycles removed the gross SoH distortions and left shifts of a few percentage points from attacks the detector missed (Supplementary Section~\supp{sec:gate}).
 
 \begin{table}[!t]
-\caption{Onset-free diagnosis of attacked test cycles on which the fused detector alarmed: cycles and share named correctly, by true family (replays of voltage, voltage and current, and with noise merged).}
-\label{tab:diag}
-\centering\footnotesize
-\begin{adjustbox}{max width=\columnwidth}
-\input{diagnosis_table.tex}
-\end{adjustbox}
-\end{table}
-
-The twin's open-loop prediction error is about 30~mV, larger than a small attack, so replacing the voltage with the prediction made a 25~mV bias worse (32.4~mV). With the repair chosen by the diagnosis (Table~\ref{tab:repair}, Fig.~\ref{fig:onsetfree}), the median error over the attacked span fell from 25.0 to 2.2~mV for biases, from 28.9 to 4.1~mV for drifts and from 537 to 59~mV for freezes, and improved 97 to 100\% of these cycles; the estimated onset was within 0 to 9\% of the cycle of the true one. A replay of a recent cycle is already close to the truth, so the prediction improved only 39\% of replays, mostly old ones. A novelty score on the diagnosis features, the Mahalanobis distance with a shared covariance, rejected 46\% of an attack family left out of training at 3.9\% wrongly rejected known cycles, twice the 23\% of a confidence threshold; families with a close sibling in training (a drift beside a bias, a gain beside the coordinated attack) were absorbed by the sibling (Supplementary Table~\supp{tab:unknown}). The SoH gate withholds the estimate of every alarmed cycle; on stored cycles it removed the gross SoH distortions and left shifts of a few percentage points from attacks it missed (Supplementary Section~\supp{sec:gate}).
-
-\begin{table}[!t]
-\caption{Onset-free repair of alarmed voltage attacks on test cells: median RMSE over the truly attacked span (mV) of the received voltage, the twin prediction and the repair chosen by the diagnosis, and the share of cycles the chosen repair improved.}
+\caption{Onset-free repair of alarmed voltage attacks on test cells: median RMSE over the truly attacked span (mV) of the received voltage, the twin prediction and the repair chosen by the diagnosis, and the share of cycles improved.}
 \label{tab:repair}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -554,18 +340,11 @@ The twin's open-loop prediction error is about 30~mV, larger than a small attack
 \end{adjustbox}
 \end{table}
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.9\textwidth]{onset_free.png}
-\caption{Left: the OCV-consistent attacker against the fused detector, AUC and alarm rate by current gain. Right: onset-free repair of alarmed voltage attacks; the twin prediction alone is worse than the received voltage for a bias or drift, and the repair chosen by the diagnosis removes most of the error.}
-\label{fig:onsetfree}
-\end{figure*}
-
 \subsection{Negative Control on Genuinely Aged Cells}
-Ageing changes the capacity, the resistance and the shape of the voltage curve of a cell, so a detector that compares a cycle with a fixed model would flag ordinary degradation. Table~\ref{tab:negative} gives the clean false-alarm rate of every detector under one rule: each at its own 1\% validation threshold, the per-dataset detector where validation cells exist and the pooled HUST and XJTU detector elsewhere. On the Tier C cells, which took part in no design choice, the fused detector raised no false alarm on RWTH, 3.3\% on SNL LFP and 1.4\% on UL-Purdue, but 15.4\% on SDU. The SDU cells are second-life cells, and the alarms fall on late-life cycles, through the SoC check (12.5\%) and the twin (9.4\%); the EKFs raised 2.3 to 8.1\% there. A per-dataset threshold would need SDU validation cells, which a negative control deliberately lacks, so this number is reported as it stands. The twin itself has no fixed-model problem: a frozen twin fitted once on the first two cycles of each Tier C cell flagged up to 60\% of cycles below 85\% SoH, against 1.5\% for the refitted twin (Supplementary Table~\supp{tab:tiercsoh}).
+Table~\ref{tab:negative} gives the clean false-alarm rate of every detector under one rule: each at its own 1\% validation threshold, the per-dataset detector where validation cells exist and the pooled detector elsewhere. On the Tier C cells, which took part in no design choice, the fused detector raised no false alarm on RWTH, 3.3\% on SNL LFP and 1.4\% on UL-Purdue, but 15.4\% on SDU. The SDU cells are second-life cells, and the alarms fall on late-life cycles through the SoC check (12.5\%) and the twin (9.4\%); the EKFs raised 2.3 to 8.1\%. A per-dataset threshold would need SDU validation cells, which a negative control deliberately lacks, so the number stands. Refitting itself absorbs ageing: a twin frozen after the first two cycles of each Tier C cell flagged up to 60\% of cycles below 85\% SoH, against 1.5\% for the refitted twin (Supplementary Table~\supp{tab:tiercsoh}).
 
 \begin{table}[!t]
-\caption{Negative control: clean false-alarm rate of every detector at its own 1\% validation threshold, without a known onset, on consecutive cycles. ``Own val.'': thresholds from validation cells of the same dataset; ``pooled'': from the pooled HUST and XJTU validation cycles. Tier C cells (RWTH to UL-Purdue) are genuinely aged and never attacked.}
+\caption{Negative control: clean false-alarm rate of every detector at its own 1\% validation threshold, without a known onset, on consecutive cycles. Own val.: thresholds from validation cells of the same dataset; pooled: from pooled HUST and XJTU validation cycles. RWTH to UL-Purdue are genuinely aged, never-attacked Tier C cells.}
 \label{tab:negative}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -573,13 +352,13 @@ Ageing changes the capacity, the resistance and the shape of the voltage curve o
 \end{adjustbox}
 \end{table}
 
-Two further cases are above budget. On the 4 XJTU test cells (182 cycles) the fused detector raised 6.0\% false alarms, and the single CALCE cell raised 31\% on 36 cycles; both samples are small. On the NASA random-usage cells the twin and both EKFs raised 8.5 to 9.2\%, which agrees with the detection result: under randomized usage the history does not describe the evaluated cycle. On the repeat component the Tier C cells are not an untouched hold-out: the per-cell normalisation of the repeat distance was adopted after SNL LFP cycles, which differ from each other by about 0.015~mV, raised 57\% false alarms with the absolute distance. The twin has no temperature input; a temperature-dependent resistance brought no gain on these laboratory cells, whose mean temperature differs between a cycle and its history by at most a few degrees (Supplementary Section~\supp{sec:temperature}).
+The fused detector was also above budget on the 4 XJTU test cells (6.0\% on 182 cycles) and the single CALCE cell (31\% on 36 cycles), both small samples, and the twin and both EKFs raised 8.5 to 9.2\% on the NASA random-usage cells, consistent with the detection result there. For the repeat component Tier C is not an untouched hold-out: its per-cell normalisation was adopted after SNL LFP cycles, which differ by about 0.015~mV, raised 57\% false alarms with the absolute distance. A temperature-dependent resistance brought no gain on these laboratory cells, whose cycle and history temperatures differ by at most a few degrees (Supplementary Section~\supp{sec:temperature}).
 
 \subsection{Cross-Cell Consistency on a Simulated String}
-In a series string every cell carries the same current and an independent sensor reads the pack voltage, so cells can be compared with each other. Two such checks were built, a neighbour check (each cell's voltage minus the median of the others) and a string-sum check (pack voltage minus the sum of the cell voltages), and added to the fused detector under the same single 1\% budget. The string is synthetic: six real HUST cells from separate laboratory tests, cut to the prefix of each cycle in which their currents agree within 0.1~A (565 s of charge at the median), with a pack sensor of 10~mV noise. Each of the 7 test strings holds the test cells of one protocol group, attacked one at a time, and the thresholds come from validation strings of the three protocol groups that contain no test cell.
+In a series string every cell carries the same current and an independent sensor reads the pack voltage. A neighbour check (each cell's voltage minus the median of the others) and a string-sum check (pack voltage minus the sum of the cell voltages) were added to the fused detector under the same 1\% budget. The string is synthetic: six real HUST cells from separate tests, cut to the prefix of each cycle in which their currents agree within 0.1~A (565~s of charge at the median), with a 10~mV pack sensor. Each of 7 test strings holds the test cells of one protocol group, attacked one at a time, and thresholds come from validation strings of three other protocol groups.
 
 \begin{table}[!t]
-\caption{Share of attacked cycles flagged on held-out simulated strings of six real HUST cells (mean over three onsets), for each check alone at 1\% validation false alarms and for the fused detector with all four checks or with the per-cell checks only, under one 1\% budget. A cell-level attack hits one cell's voltage; current attacks hit the shared sensor.}
+\caption{Share of attacked cycles flagged on held-out simulated strings of six real HUST cells (mean over three onsets), for each check alone at 1\% validation false alarms and for the fused detector with all four checks or the per-cell checks only, under one 1\% budget. Current attacks hit the shared sensor.}
 \label{tab:string}
 \centering\footnotesize
 \begin{adjustbox}{max width=\columnwidth}
@@ -587,24 +366,24 @@ In a series string every cell carries the same current and an independent sensor
 \end{adjustbox}
 \end{table}
 
-The string-sum check catches every single-cell voltage attack, and the per-cell checks keep a coordinated attack covered when the attacker also rewrites the pack frame, which the string sum then misses entirely (Table~\ref{tab:string}). The fused detector combines both: 98 to 100\% of voltage attacks and 72 and 91\% of 5 and 10\% coordinated attacks with the pack frame rewritten. Errors of the shared current sensor change every cell alike and break no cross-cell relation, so only the per-cell checks see them, and only partly (30 to 67\%). The fused detector raised 4.2\% false alarms on the clean test strings, above its 1\% budget. The cause is the twin, whose score on a string is the maximum over six cells and whose false alarms differ between the validation and test protocol groups (9.5\% alone); with three validation groups this is reported, not tuned away.
+The string-sum check catches every single-cell voltage attack, and the per-cell checks keep a coordinated attack covered when the attacker also rewrites the pack frame, which the string sum then misses (Table~\ref{tab:string}). The fused detector flagged 98 to 100\% of voltage attacks and 72 and 91\% of coordinated attacks with the pack frame rewritten. Errors of the shared current sensor change every cell alike, so only the per-cell checks see them, and only partly (30 to 67\%). The fused detector raised 4.2\% false alarms on clean test strings, above its budget, because the twin's string score is the maximum over six cells and its false alarms differ between protocol groups (9.5\% alone); with three validation groups this is reported, not tuned away.
 
 \subsection{Discussion and Limitations}
-The main finding is that a closed-loop observer has to choose which attacks it absorbs, and an open-loop reference does not. On real aged cells, with the identical model, the EKF's gain moves it between missing current attacks and missing voltage attacks, and no setting matched the open-loop twin on both; the SoC-optimal setting is on the voltage-blind side. A trade-off between SoC accuracy and detection as such was not found: SoC can come from the best-tuned EKF while an open-loop reference detects. The fused detector carries this to replays and to a drive-cycle dataset, and its false alarms were measured on genuine ageing, which a simulation cannot provide. The twin needs no training set, and its flags and repaired streams support the data integrity required by the EU battery passport~\cite{eureg}.
+A closed-loop observer has to choose which attacks it absorbs, and an open-loop reference does not: with the identical model, the EKF's gain moves it between missing current and missing voltage attacks, and the SoC-optimal setting is on the voltage-blind side. A trade-off between SoC accuracy and detection as such was not found, since SoC can come from the best-tuned EKF while an open-loop reference detects. The fused detector extends this to replays and drive cycles, its false alarms were measured on genuine ageing, and its flags and repaired streams support the data integrity required by the EU battery passport~\cite{eureg}.
 
-The limits are as informative. Detection needs a stable usage protocol between the history and the evaluated cycle: it was at chance on randomized usage, and on cells with a sharp end-of-discharge knee (XJTU) it stayed at 0.62 to 0.71. False alarms exceeded the budget on second-life SDU cells (15\%), on XJTU (6\%, 4 cells), on the single CALCE cell and on the simulated string (4.2\%), and the in-domain Onori thresholds rest on 136 to 144 clean validation cycles. A noisy replay of a recent cycle defeats the repeat check, current gains of 1 to 2\% made consistent with a typical curve escape, and a slow drift is caught only by an anchor twin that has to be re-anchored as the cell ages. A multi-day hold needs a new reference from the BMS logic. The twin has no temperature input, and the corpus has no cells whose ambient temperature changes between cycles as in a vehicle. Temperature-sensor attacks were not studied. All attacks were injected in software into recorded data; no live bus, vehicle or pack was tested, and the string is simulated. Because a cycle is scored when it ends, the method is a data-integrity layer and not a real-time protection function. The SoH estimator needs labelled data from its own protocol and load.
+Detection needs a stable usage protocol between the history and the evaluated cycle: it was at chance under randomized usage and weak on cells with a sharp knee (XJTU). False alarms exceeded the budget on second-life cells (15\%), on XJTU (6\%, 4 cells), on the single CALCE cell and on the simulated string (4.2\%), and the in-domain Onori thresholds rest on 136 to 144 clean validation cycles. A noisy replay of a recent cycle, OCV-consistent current gains of 1 to 2\%, and a slow drift against a refitted twin escape; the last is caught only by an anchor twin that must be re-anchored as the cell ages, and a multi-day hold needs a new reference. The twin has no temperature input, temperature-sensor attacks were not studied, and all attacks were injected in software into recorded data; no live bus, vehicle or real pack was tested. Because a cycle is scored when it ends, the method is a data-integrity layer, not real-time protection, and the SoH estimator needs labelled data from its own protocol and load.
 
 \section{Conclusion}
-On real aged cells, an EKF and an open-loop twin with the identical model showed that the gain of a closed-loop observer decides which attacks it absorbs: high gain absorbs current attacks, as a proposition shows, and the gain that gives the best SoC leaves voltage biases nearly unseen, while the open-loop twin detects both. A fused detector of the twin, an open-loop charge-consistency check and an archive replay check under one 1\% false-alarm budget, evaluated without a known onset on consecutive cycles, reached a mean AUC of 0.96 to 1.00 on held-out HUST cells and 0.95 to 1.00 on held-out cells of a UDDS drive-cycle ageing dataset, and caught replays that the twin alone misses. An anchor twin caught slow drifts that pass a refitted twin, a recovery rule removed the lock-out of a gated refit over the full life of aged cells, alarmed attacks were attributed with 95.8\% accuracy, and the repair chosen by the diagnosis removed most of the error of voltage biases and drifts. On 60 genuinely aged, never-attacked cells the false alarms stayed at 0 to 3.3\% on three laboratories and reached 15\% on second-life cells. SoH was estimated with 1.60\% RMSE on 43 held-out cells. Future work should model the end-of-discharge knee and temperature, define a reference for randomized usage, reduce false alarms on second-life cells with SoH-aware thresholds, defend against noisy replays, and test on a real pack and a live vehicle bus.
+On real aged cells, an EKF and an open-loop twin with the identical model showed that the gain of a closed-loop observer decides which attacks it absorbs, while the open-loop twin detects both current and voltage attacks. A fused detector of the twin, a charge-consistency check and an archive replay check under one 1\% budget, evaluated without a known onset on consecutive cycles, reached a mean AUC of 0.96 to 1.00 on held-out HUST cells and 0.95 to 1.00 on held-out UDDS drive-cycle cells, and caught replays that the twin misses. An anchor twin caught slow drifts that pass a refitted twin, a recovery rule removed the lock-out of a gated refit over full lives, alarmed attacks were attributed with 95.8\% accuracy, and the repair chosen by the diagnosis removed most of the error of voltage biases and drifts. False alarms on 60 genuinely aged cells stayed at 0 to 3.3\% on three laboratories and reached 15\% on second-life cells. Future work should model the knee and temperature, define a reference for randomized usage, use SoH-aware thresholds for second-life cells, defend against noisy replays and test on a real pack and vehicle bus.
 
 \section*{Data and Code Availability}
-All datasets are public (Table~\ref{tab:data} and its references). The code, the conversion scripts, the attack injector and the saved outputs behind every table and figure are in the repository \url{https://github.com/TridentifyIshaan/EV-Battery-Framework}, which will be made public and archived on Zenodo with a DOI before publication. A supplementary PDF accompanies this paper.
+All datasets are public (Table~\ref{tab:data}). The code, conversion scripts, attack injector and saved outputs behind every table and figure are at \url{https://github.com/TridentifyIshaan/EV-Battery-Framework}, which will be made public and archived on Zenodo with a DOI before publication. A supplementary PDF accompanies this paper.
 
 \appendix[Proof of Proposition 1]
-Write the true charge as $q_k$ and the Coulomb count from the falsified current as $(1+\varepsilon)q_k$, so the offset between them is $x_k = -\varepsilon q_k$ and, over constant current, grows by $a = -\varepsilon I\Delta t$ per sample. The EKF models $x$ as a random walk and measures $V_k = \mathrm{OCV}((1+\varepsilon)q_k + x_k) + \dots$, whose linearisation in $x$ has slope $H$. Let $e_k = x_k - \hat x_k$ be the estimation error and $K$ the steady-state gain. Prediction adds the drift, $e_k^- = e_{k-1} + a$, and the update removes a share $KH$ of the predicted error, $e_k = (1 - KH)\,e_k^-$. For $0 < KH < 1$ this recursion converges to the fixed point $e^- = a/(KH)$, a constant. The innovation $\nu_k = He_k^- + n_k$, with measurement noise $n_k$, therefore converges to the constant mean $a/K$: the estimate $\hat x_k$ follows the ramp $-\varepsilon q_k$ with a constant lag, and the attack appears only as a small constant bias in $\nu$. The open-loop twin has no state to correct. Its prediction is $\hat V_k = \mathrm{OCV}((1+\varepsilon)q_k) + R_0(1+\varepsilon)I_k + \sum_j R_j I_{f,j}[k](1+\varepsilon)$, so to first order its residual departs from the clean residual by $-H\varepsilon q_k - \varepsilon(R_0 I_k + \sum_j R_j I_{f,j}[k])$, which grows in magnitude with the accumulated charge $q_k$ and with the local OCV slope $H$. \hfill$\blacksquare$
+Write the true charge as $q_k$ and the Coulomb count from the falsified current as $(1+\varepsilon)q_k$, so the offset $x_k = -\varepsilon q_k$ grows by $a = -\varepsilon I\Delta t$ per sample over constant current. The EKF models $x$ as a random walk and measures $V_k = \mathrm{OCV}((1+\varepsilon)q_k + x_k) + \dots$, whose linearisation in $x$ has slope $H$. With $e_k = x_k - \hat x_k$ and steady-state gain $K$, prediction adds the drift, $e_k^- = e_{k-1} + a$, and the update removes a share $KH$, $e_k = (1 - KH)\,e_k^-$. For $0 < KH < 1$ this converges to $e^- = a/(KH)$, so the innovation $\nu_k = He_k^- + n_k$ converges to the constant mean $a/K$: $\hat x_k$ follows the ramp $-\varepsilon q_k$ with a constant lag. The open-loop twin has no state to correct; its prediction is $\hat V_k = \mathrm{OCV}((1+\varepsilon)q_k) + (1+\varepsilon)\big(R_0 I_k + \sum_j R_j I_{f,j}[k]\big)$, so to first order its residual departs by $-H\varepsilon q_k - \varepsilon(R_0 I_k + \sum_j R_j I_{f,j}[k])$, which grows with $q_k$ and with $H$. \hfill$\blacksquare$
 
 \section*{Acknowledgment}
-The authors thank the Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh, for its support, and the research groups that published the battery datasets used in this work.
+The authors thank the Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh, and the research groups that published the battery datasets used in this work.
 
 \begin{thebibliography}{99}
 \bibitem{rahmani} P. Rahmani, S. Chakraborty, I. Mele, T. Katra\v{s}nik, S. Bernhard, S. Pruefling, S. Wilkins, and O. Hegazy, ``Driving the future: A comprehensive review of automotive battery management system technologies, and future trends,'' \textit{J. Power Sources}, vol. 629, Art. no. 235827, 2025, doi: 10.1016/j.jpowsour.2024.235827.
@@ -619,10 +398,6 @@ The authors thank the Department of Computer Science and Engineering, Amity Scho
 \bibitem{wang2023} J. Wang \textit{et al.}, ``A novel aging characteristics-based feature engineering for battery state of health estimation,'' \textit{Energy}, vol. 273, Art. no. 127169, 2023, doi: 10.1016/j.energy.2023.127169.
 \bibitem{li2024} X. Li, D. Yu, S. B. Vilsen, and D.-I. Stroe, ``Accuracy comparison and improvement for state of health estimation of lithium-ion battery based on random partial recharges and feature engineering,'' \textit{J. Energy Chem.}, vol. 92, pp. 591-604, 2024, doi: 10.1016/j.jechem.2024.01.037.
 \bibitem{dubarry} M. Dubarry, C. Truchot, and B. Y. Liaw, ``Synthesize battery degradation modes via a diagnostic and prognostic model,'' \textit{J. Power Sources}, vol. 219, pp. 204-216, 2012.
-\bibitem{xiong2013} R. Xiong, H. He, F. Sun, and K. Zhao, ``Evaluation on state of charge estimation of batteries with adaptive extended Kalman filter by experiment approach,'' \textit{IEEE Trans. Veh. Technol.}, vol. 62, no. 1, pp. 108-117, 2013, doi: 10.1109/TVT.2012.2222684.
-\bibitem{huang2018} C. Huang, Z. Wang, Z. Zhao, L. Wang, C. S. Lai, and D. Wang, ``Robustness evaluation of extended and unscented Kalman filter for battery state of charge estimation,'' \textit{IEEE Access}, vol. 6, pp. 27617-27628, 2018, doi: 10.1109/ACCESS.2018.2833858.
-\bibitem{deng2020} Z. Deng, X. Hu, X. Lin, Y. Che, L. Xu, and W. Guo, ``Data-driven state of charge estimation for lithium-ion battery packs based on Gaussian process regression,'' \textit{Energy}, vol. 205, Art. no. 118000, 2020, doi: 10.1016/j.energy.2020.118000.
-\bibitem{lipu2023} M. S. Hossain Lipu \textit{et al.}, ``Real-time state of charge estimation of lithium-ion batteries using optimized random forest regression algorithm,'' \textit{IEEE Trans. Intell. Veh.}, vol. 8, no. 1, pp. 639-648, 2023, doi: 10.1109/TIV.2022.3161301.
 \bibitem{qiao} D. Qiao \textit{et al.}, ``Data-driven fault diagnosis of internal short circuit for series-connected battery packs using partial voltage curves,'' \textit{IEEE Trans. Ind. Informat.}, vol. 20, no. 4, pp. 6751-6761, 2024, doi: 10.1109/TII.2024.3353872.
 \bibitem{gan} N. Gan, Z. Sun, Z. Zhang, S. Xu, P. Liu, and Z. Qin, ``Data-driven fault diagnosis of lithium-ion battery overdischarge in electric vehicles,'' \textit{IEEE Trans. Power Electron.}, vol. 37, no. 4, pp. 4575-4588, 2022, doi: 10.1109/TPEL.2021.3121701.
 \bibitem{zhang2023} J. Zhang \textit{et al.}, ``Realistic fault detection of Li-ion battery via dynamical deep learning,'' \textit{Nat. Commun.}, vol. 14, Art. no. 5940, 2023, doi: 10.1038/s41467-023-41226-5.

@@ -2,7 +2,7 @@
 
 ```bash
 python3 paper/export_figures.py   # figure files and all tables, from the saved outputs
-cd paper && tectonic --keep-intermediates supplement.tex && tectonic main.tex   # supplement first (main.tex reads supplement.aux)
+cd paper && for f in supplement main supplement; do tectonic --keep-intermediates $f.tex; done   # the two files cross-reference each other (xr)
 ```
 
 - `main.tex` is the paper (IEEEtran) and `supplement.tex` its supplementary material; `main.tex` refers to supplement

@@ -7,15 +7,22 @@
 \usepackage{adjustbox}
 \usepackage{graphicx}
 \usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xr}
+\externaldocument[M-]{main}
 \usepackage[hidelinks]{hyperref}
+\usepackage[nocompress]{cite}
 \makeatletter
 \renewenvironment{abstract}{\normalfont\bfseries\small\noindent\textit{Abstract}:\ }{\par\vspace{0.5\baselineskip}}
 \makeatother
 \graphicspath{{figures/}}
+\newcommand{\SoH}{\mathrm{SoH}}
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\thefigure}{S\arabic{figure}}
 \renewcommand{\thesection}{S\arabic{section}}
 \renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thealgorithm}{S\arabic{algorithm}}
 
 \begin{document}
 
@@ -48,6 +55,185 @@ F (field and drive) & Onori UDDS, NASA random usage, CALCE dynamic & Detection o
 X (other chemistries) & Sodium-ion, zinc-ion & Not used\\
 \hline
 \end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Method Details}
+\label{sec:method}
+Table~\ref{tab:nomen} lists the symbols of the main paper, Table~\ref{tab:hyper} the settings of the SoH models and Algorithm~\ref{alg:cycle} the processing of one received cycle. Table~\ref{tab:sox} places the SoH estimator among representative SoX estimators.
+
+\begin{table}[!t]
+\caption{Nomenclature}
+\label{tab:nomen}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{ll}
+\hline
+Symbol & Meaning\\
+\hline
+$V$, $\hat V$ & Terminal voltage: measured (received), predicted by the twin (V)\\
+$I$, $I_{f,j}$ & Current (A, positive on charge); current low-pass filtered with time constant $\tau_j$\\
+$k$, $\Delta t_k$ & Sample index; sampling interval (s)\\
+$q$ & Coulomb-counted charge since the start of the cycle (Ah)\\
+$\mathrm{OCV}(q)$ & Fitted voltage-against-charge curve (piecewise linear, 20 knots)\\
+$R_0$, $R_j$, $\tau_j$ & Ohmic resistance; RC-branch resistances; time constants 10, 60, 300 s\\
+$\boldsymbol\theta$, $\lambda$, $w$ & Twin parameters; ridge penalty ($10^{-4}$); pull of $R_0$ to its previous fit (0.1)\\
+$r$, $z$ & Twin residual (mV); residual standardised on the history cycles\\
+$\bar z_b$, $B$ & Median of residual block $b$ (about 20 samples); number of blocks\\
+$s_c$, $h_c$ & Score of component $c$; its alarm threshold\\
+$\alpha$ & Common per-component clean quantile of the fused detector\\
+$S_b^{\pm}$, $\kappa$ & Two-sided CUSUM statistics; CUSUM slack (0.5)\\
+$K$ & Rejected cycles after which the gated twin re-baselines (5)\\
+$\hat k_0$ & Estimated attack onset within the cycle\\
+$Q_{\mathrm{dis},c}$, $Q_{\mathrm{ref}}$ & Discharge capacity of cycle $c$; reference capacity of the cell (Ah)\\
+$\SoH_c$, $\mathbf{x}_c$ & State of health of cycle $c$ (\%); partial-curve input of the SoH estimator\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!t]
+\caption{Settings of the SoH models, fixed before model selection.}
+\label{tab:hyper}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lp{0.72\columnwidth}}
+\hline
+Model & Settings\\
+\hline
+Ridge & Median imputation, standardisation, ridge penalty chosen by internal cross-validation over 13 values from $10^{-3}$ to $10^{3}$\\
+Gradient boosting & Histogram gradient boosting, 600 iterations, learning rate 0.05, 31 leaves, L2 penalty 1.0, median imputation\\
+1D CNN & Input: relative charge curve, its increments and a mask per window, resampled to 32 points; convolutions 32 (kernel 5), 64 (kernel 5), max pooling, 64 (kernel 3), global average pooling, dense 64, output 1; ReLU; AdamW, learning rate $2\times10^{-3}$, weight decay $10^{-4}$, batch 512, up to 40 epochs, early stopping after 6 epochs without validation improvement\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{algorithm}[!t]
+\caption{Processing of one received cycle of one cell}
+\label{alg:cycle}
+\begin{algorithmic}[1]
+\Require history (two accepted cycles); archive of earlier cycles; received cycle $(V, I, t)$; SoH model $f$; thresholds $h_c$
+\State Fit $\hat{\boldsymbol\theta}$ by \eqref{M-eq:ridge} on the history; run the twin open loop: $\hat V$ by \eqref{M-eq:twin} to \eqref{M-eq:lp}
+\State $r \gets$ \eqref{M-eq:res}; $z \gets (r-m)/(1.4826\,\mathrm{MAD})$; $s_{\mathrm{twin}} \gets$ \eqref{M-eq:s}, \eqref{M-eq:cusum}; $s_{\mathrm{soc}}$; $s_{\mathrm{rep}} \gets$ \eqref{M-eq:rep}
+\If{$\exists c: s_c > h_c$}
+\State Withhold SoH; M5: family and subsystem; rule tree; novelty score
+\If{M5 and rule tree disagree, or novel} refer to operator \EndIf
+\State $\hat k_0 \gets$ \eqref{M-eq:onset}; repair $V$ by \eqref{M-eq:debias}, \eqref{M-eq:detrend} or \eqref{M-eq:predict} as diagnosed
+\State Keep the history; after $K$ rejections in a row, re-baseline and log the event
+\Else
+\State $\widehat{\SoH}_c \gets f(\mathbf{x}_c)$; the cycle joins the history
+\EndIf
+\State Add the cycle to the archive
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[!t]
+\caption{Representative SoX estimators from~\cite{rahmani} and this work. Values come from different cells and protocols, so they show typical accuracy rather than a ranking.}
+\label{tab:sox}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{p{0.07\columnwidth}p{0.27\columnwidth}p{0.24\columnwidth}p{0.24\columnwidth}}
+\hline
+Ref. & Method & Cells / profile & Reported accuracy\\
+\hline
+\cite{xiong2013} & Adaptive EKF, Thevenin ECM & LiMn$_2$O$_4$; UDDS & SoC RMSE, MAE $<$2\%\\
+\cite{huang2018} & EKF / UKF, first-order ECM & NMC; DST, FUDS & SoC RMSE 0.72 / 0.40\%\\
+\cite{deng2020} & GPR, autoregressive & NMC pack; FUDS & SoC RMSE 0.67 / 0.12\%\\
+\cite{lipu2023} & Optimised random forest & NMC, NCA; HPPC & SoC RMSE 0.38 to 0.82\%\\
+\cite{wang2023} & Aging-feature library & Several chemistries & SoH RMSE $<$0.29\%\\
+This work & Gradient boosting on partial Q(V), twin-checked & LFP, NMC; 43 held-out cells, 4 labs & SoH RMSE 1.60\% overall (0.71 to 3.42\%)\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Additional Figures and Tables of the Main Results}
+\label{sec:figs}
+The threat model (Fig.~\ref{fig:threat}), the voltage-aligned curves used by the SoH estimator (Fig.~\ref{fig:qv}), the SoH results (Fig.~\ref{fig:soh}, Table~\ref{tab:cv}), the EKF absorbing a current gain error (Fig.~\ref{fig:theory}), a twin residual (Fig.~\ref{fig:residual}), the slow-drift runs (Fig.~\ref{fig:longdrift}), the OCV-consistent attacker (Table~\ref{tab:adaptive}, Fig.~\ref{fig:onsetfree}) and the onset-free diagnosis by family (Table~\ref{tab:diag}) belong to the results of the main paper.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.82\textwidth]{threat_model.pdf}
+\caption{Threat model and placement of the defence. Manipulation can be injected at the sensor (bias, drift, gain or offset), on the in-vehicle bus (frozen or replayed messages, coordinated voltage-current changes) or on the telematics and cloud path (record manipulation, data poisoning). The defence is a set of open-loop references (the per-cell twin, a charge-consistency check and a replay check), which can run in the BMS controller or in the cloud and are not corrected by the voltage channel under test.}
+\label{fig:threat}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.78\textwidth]{qv_curves.png}
+\caption{Voltage-aligned discharge curves $Q(V)$ of a HUST (LFP, left) and an XJTU (NMC, right) test cell at 14 points of their lives, coloured by SoH. Ageing shortens each curve and changes its shape well before the cut-off voltage, which is why the SoH estimator can use a partial voltage window and never needs the end point of discharge.}
+\label{fig:qv}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{soh_results.png}
+\caption{SoH on held-out test cells. Left: estimated against true SoH for all 47,057 test cycles, coloured by dataset (RMSE 1.60\%, $R^2$ 0.958). Right: true (line) and estimated (dots) SoH over the life of one test cell per dataset; the knee of the XJTU curve is followed closely, and the largest deviations occur on late-life Stanford cycles and on Farasis modules, whose cycles are reconstructed from current.}
+\label{fig:soh}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{SoH RMSE by five-fold cell-grouped cross-validation (mean $\pm$ s.d.), against the fixed split and with each protocol group held out.}
+\label{tab:cv}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrlrrl}
+\hline
+Dataset & Cells & CV RMSE & CV $R^2$ & Fixed split & Unseen group\\
+\hline
+Stanford & 139 & 1.18 $\pm$ 0.10 & 0.978 & 1.44 & -\\
+HUST & 77 & 0.79 $\pm$ 0.02 & 0.988 & 1.20 & 0.61 to 0.89\\
+XJTU & 39 & 1.07 $\pm$ 0.06 & 0.962 & 0.71 & 3.62 to 8.44\\
+Farasis & 30 & 2.88 $\pm$ 0.43 & 0.862 & 3.42 & -\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{ekf_vs_twin.png}
+\caption{A 5\% current gain error from the first sample of a HUST test cycle, default EKF. (a) Departure (attacked minus clean) of the twin residual and of the EKF innovation. (b) The EKF's charge-offset estimate follows the drift $-\varepsilon q$ of the Coulomb count, absorbing the attack. (c) The twin's departure grows with the accumulated charge, most strongly where the OCV curve is steep near full charge.}
+\label{fig:theory}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.72\textwidth]{residual_example.png}
+\caption{Detection principle on an XJTU test cycle. Left: measured voltage over the cycle. Right: open-loop twin residual for the clean cycle and with a +15 mV voltage bias from 30\% of the cycle (dashed line); the bias lifts the residual by a constant amount, but the model error near the start of charge and at the end-of-discharge knee reaches several hundred millivolts.}
+\label{fig:residual}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{long_drift.png}
+\caption{Share of runs alarmed against cycles since a 3~mV-per-cycle drift started, for the four references (dotted: clean runs). On HUST the refitted references follow the drift, and the anchor twin flags every run within ten cycles; on XJTU the anchor also raises alarms on clean runs as the cells age.}
+\label{fig:longdrift}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{OCV-consistent attacker (current gain from the first sample, voltage moved consistently with a typical curve of the chemistry) against the fused detector on held-out consecutive cycles: AUC and share of cycles flagged by the fused detector and by its components at the 1\% budget.}
+\label{tab:adaptive}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{adaptive_fused_table.tex}
+\end{adjustbox}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.9\textwidth]{onset_free.png}
+\caption{Left: the OCV-consistent attacker against the fused detector, AUC and alarm rate by current gain. Right: onset-free repair of alarmed voltage attacks; the twin prediction alone is worse than the received voltage for a bias or drift, and the repair chosen by the diagnosis removes most of the error.}
+\label{fig:onsetfree}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Onset-free diagnosis of attacked test cycles on which the fused detector alarmed: cycles and share named correctly, by true family (replays of voltage, voltage and current, and with noise merged).}
+\label{tab:diag}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{diagnosis_table.tex}
 \end{adjustbox}
 \end{table}
 
@@ -334,5 +520,14 @@ On all 1,322 stored cycles of the 60 Tier C cells that have two earlier stored c
 \textit{Temperature.} A temperature-dependent ohmic term, $R_0\,(1 + \beta\,(T - T_{\mathrm{ref}}))$, was fitted on the residual of the two history cycles and removed from the evaluated cycle's residual, on the XJTU test cells and the 903 Tier C cycles that record temperature.
 \label{sec:temperature}
 It did not change the clean false alarms (0 of 73 XJTU cycles and 0.3\% of the Tier C cycles, with or without it) and moved the XJTU AUC by $-0.01$ to $+0.04$. The fitted $\beta$ was not stable (median per dataset from $-0.018$ to 0.73 per $^\circ$C), and although temperature moved considerably within a cycle (median range 2.2 to 13.1~$^\circ$C by dataset), the mean temperature of an evaluated cycle differed from that of its history cycles by a median of only 0.02 to 1.5~$^\circ$C. Within these laboratory ranges the correction brings no gain, and the corpus has no cells whose ambient temperature changes between cycles as in a vehicle.
+
+\begin{thebibliography}{9}
+\bibitem{rahmani} P. Rahmani, S. Chakraborty, I. Mele, T. Katra\v{s}nik, S. Bernhard, S. Pruefling, S. Wilkins, and O. Hegazy, ``Driving the future: A comprehensive review of automotive battery management system technologies, and future trends,'' \textit{J. Power Sources}, vol. 629, Art. no. 235827, 2025, doi: 10.1016/j.jpowsour.2024.235827.
+\bibitem{xiong2013} R. Xiong, H. He, F. Sun, and K. Zhao, ``Evaluation on state of charge estimation of batteries with adaptive extended Kalman filter by experiment approach,'' \textit{IEEE Trans. Veh. Technol.}, vol. 62, no. 1, pp. 108-117, 2013, doi: 10.1109/TVT.2012.2222684.
+\bibitem{huang2018} C. Huang, Z. Wang, Z. Zhao, L. Wang, C. S. Lai, and D. Wang, ``Robustness evaluation of extended and unscented Kalman filter for battery state of charge estimation,'' \textit{IEEE Access}, vol. 6, pp. 27617-27628, 2018, doi: 10.1109/ACCESS.2018.2833858.
+\bibitem{deng2020} Z. Deng, X. Hu, X. Lin, Y. Che, L. Xu, and W. Guo, ``Data-driven state of charge estimation for lithium-ion battery packs based on Gaussian process regression,'' \textit{Energy}, vol. 205, Art. no. 118000, 2020, doi: 10.1016/j.energy.2020.118000.
+\bibitem{lipu2023} M. S. Hossain Lipu \textit{et al.}, ``Real-time state of charge estimation of lithium-ion batteries using optimized random forest regression algorithm,'' \textit{IEEE Trans. Intell. Veh.}, vol. 8, no. 1, pp. 639-648, 2023, doi: 10.1109/TIV.2022.3161301.
+\bibitem{wang2023} J. Wang \textit{et al.}, ``A novel aging characteristics-based feature engineering for battery state of health estimation,'' \textit{Energy}, vol. 273, Art. no. 127169, 2023, doi: 10.1016/j.energy.2023.127169.
+\end{thebibliography}
 
 \end{document}
