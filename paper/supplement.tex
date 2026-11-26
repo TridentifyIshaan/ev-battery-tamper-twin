@@ -1,0 +1,338 @@
+% Supplementary material for paper/main.tex (Draft 12). Build this first:
+%   cd paper && tectonic --keep-intermediates supplement.tex && tectonic main.tex
+% Same rule as main.tex: every number must match the saved outputs under outputs/.
+\documentclass[journal]{IEEEtran}
+\usepackage{newtxtext,newtxmath}
+\usepackage{amsmath}
+\usepackage{adjustbox}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\makeatletter
+\renewenvironment{abstract}{\normalfont\bfseries\small\noindent\textit{Abstract}:\ }{\par\vspace{0.5\baselineskip}}
+\makeatother
+\graphicspath{{figures/}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\theequation}{S\arabic{equation}}
+
+\begin{document}
+
+\title{Supplementary Material: Open-Loop Digital Twin for Tamper-Aware State-of-Health Estimation in Electric Vehicle Battery Management Systems}
+\author{Ishaan Rastogi, Vaishnavi Dwivedi, and Vibha Nehra}
+\maketitle
+
+\begin{abstract}
+This supplement holds the results that support the main paper but are not needed to follow it: the registered dataset views, the earlier stored-cycle and known-onset evaluation, diagnosis with a known onset and the rejection of unseen attack families, reconstruction of quarantined gaps and the poisoning test, the detection delay, few-shot transfer of the SoH estimator, the SoH gate and further detail on the genuinely aged control cells. Sections of the main paper are referred to as ``main Section~VI-C''.
+\end{abstract}
+
+\section{Dataset Views and Trust Tiers}
+\label{sec:views}
+Each registered dataset view is assigned once to a trust tier that the code enforces (Table~\ref{tab:views}). Tier T marks data that may calibrate a physics reference and must therefore never carry an injected attack. These datasets (CALCE OCV, Oxford, NASA ageing, CALB and RWTH EIS) calibrated an earlier global physics model, for example its open-circuit-voltage curve from the CALCE incremental-current tests. The twin of the paper is fitted per cell from that cell's own earlier cycles, so Tier T data calibrate nothing in it and enter no reported result. The Onori drive-cycle cells, the NASA random-usage cells and the CALCE drive-profile cell were converted later for the detection study (main paper, data table).
+
+\begin{table}[!t]
+\caption{Dataset views registered in the corpus by trust tier, and their use in the paper.}
+\label{tab:views}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lp{0.50\columnwidth}p{0.30\columnwidth}}
+\hline
+Tier & Dataset views & Use\\
+\hline
+V (validation) & Stanford, HUST, XJTU, Farasis & SoH; detection on HUST and XJTU\\
+V (validation) & Tongji, ISU-ILCC, SNL NCA, SNL NMC, HNEI, Michigan Formation, Michigan Expansion, CALCE (Battery Archive) & Not used\\
+C (control) & RWTH, SDU, SNL LFP, UL-Purdue & False alarms only\\
+T (calibration) & CALCE OCV, Oxford, CALB, NASA ageing, RWTH EIS & Not used (earlier global model)\\
+F (field and drive) & Onori UDDS, NASA random usage, CALCE dynamic & Detection only\\
+X (other chemistries) & Sodium-ion, zinc-ion & Not used\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Stored-Cycle and Known-Onset Evaluation}
+\label{sec:stored}
+The earlier protocol kept full-resolution streams of 25 cycles per cell, spread over its life, so successive stored cycles of a cell were generally not adjacent cycles of the experiment. Detection was evaluated on HUST (13 test cells, 195 evaluated cycles) and XJTU (4 test cells, 56 cycles), with the attack starting at 30\% of the cycle and the residual standardised with the median and MAD of the residual before onset. Its single-cycle score is the block shift and CUSUM statistic of the main paper, and the combined detector of that protocol alarms when the twin or a voltage range check exceeds its threshold. The baselines were a default EKF, a one-step autoregressive (ARX) voltage predictor with a CUSUM on its errors and a voltage range check against the limits of the history cycles.
+
+\begin{table*}[!t]
+\caption{Stored cycles, known onset at 30\% of the cycle: detection AUC per attack magnitude on held-out test cells (0.5 = chance; bold: best per dataset and attack).}
+\label{tab:auc}
+\centering\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\input{auc_table.tex}
+\end{adjustbox}
+\end{table*}
+
+With a known onset (Table~\ref{tab:auc}) the twin was the best detector on HUST for every family, reaching 0.97 for a 5\% gain error and 0.96 for a 5\% coordinated attack, against 0.54 and 0.52 for the default EKF. The advantage over the EKF was positive on all 13 HUST settings with every 95\% bootstrap interval above zero (Fig.~\ref{fig:robust}), and on each unseen HUST protocol group the twin reached 0.90 to 1.00 for these attacks against 0.48 to 0.75 for the EKF. The ARX predictor follows any persistent change and stays near chance; its AUC of 0.00 for the voltage freeze means that every frozen cycle scored below every clean one, because a frozen voltage is easier to predict one step ahead. On XJTU the twin was at or below chance for small attacks (0.43 to 0.51). Clean false alarms of the combined detector were 1.0\% on HUST and 5.4\% on XJTU. Accumulating twin evidence over five stored cycles raised detection of 25~mV biases and 5\% gain errors from 33 to 38\% to 76 to 86\% at 1.4\% false alarms (Table~\ref{tab:multi}), under the assumption of a clean history.
+
+\begin{table}[!t]
+\caption{Stored cycles: share of HUST test runs flagged when twin evidence is accumulated over $N$ successive stored cycles (clean history); the last column uses all 77 HUST cells with cross-validation thresholds.}
+\label{tab:multi}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrrlr}
+\hline
+Attack & $N=1$ & $N=3$ & $N=5$ (95\% CI) & $N=1$, all\\
+\hline
+Clean (false alarms) & 1.0\% & 1.8\% & 1.4\% (0 to 4) & 1.1\%\\
+Voltage bias 25 mV & 33\% & 71\% & 79\% (64 to 93) & 52\%\\
+Voltage bias 50 mV & 94\% & 100\% & 100\% (100 to 100) & 94\%\\
+Voltage drift 50 mV & 34\% & 72\% & 80\% (66 to 93) & 53\%\\
+Current gain 5\% & 38\% & 80\% & 84\% (70 to 96) & 61\%\\
+Current offset 2\% & 44\% & 80\% & 86\% (69 to 98) & 50\%\\
+Coordinated 5\% & 31\% & 70\% & 76\% (62 to 89) & 52\%\\
+Voltage freeze & 100\% & 100\% & 100\% (100 to 100) & 100\%\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{robustness.png}
+\caption{Robustness checks on stored cycles with a known onset. Left: HUST detection AUC of the twin and the EKF with 95\% bootstrap intervals over test cells. Right: SoH RMSE when each protocol group is held out, with the five-fold cross-validation means as dashed lines.}
+\label{fig:robust}
+\end{figure*}
+
+Without a known onset on stored cycles (Table~\ref{tab:onset}), the history reference gave almost the same AUCs as the pre-onset stretch when the attack still started at 30\% (mean 0.935 against 0.932), but a current gain present from the first sample was much harder: 0.32 for 2\% and 0.70 for 5\%. On consecutive cycles the same attack is detected with 0.99 (Table~\ref{tab:morecycles}), so this weakness came mainly from the ageing between far-apart stored cycles, which makes the history reference inaccurate. The stronger baselines of Table~\ref{tab:baselines} were compared on the same stored cycles; there the SoC check was the strongest detector for attacks present from the first sample (mean 0.96 against 0.86), a result that did not hold on consecutive cycles (main Section~VI-C).
+
+\begin{table}[!t]
+\caption{Stored cycles: HUST detection AUC on test cells with and without a known onset. Known: reference from the clean part of the cycle before an onset at 30\%. Other columns: reference from the history cycles only, attack at 30\%, at the first sample, at a random point or in an earlier cycle.}
+\label{tab:onset}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{onset_table.tex}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!t]
+\caption{Stored cycles: mean onset-free detection AUC on test cells over the settings of Table~\ref{tab:onset}, by onset, with clean false-alarm rates (FA) at 1\% validation false alarms.}
+\label{tab:baselines}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{baseline_table.tex}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!t]
+\caption{Mean onset-free AUC over the key settings by onset and clean false alarms (FA) on the first consecutive-cycle export (single detectors, before the fused detector) and on eight XJTU random-walk cells (thresholds from the other fold).}
+\label{tab:morecycles}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{more_cycles_table.tex}
+\end{adjustbox}
+\end{table}
+
+\textit{Twin variants for the XJTU knee.} Fourteen variants with extra OCV knots near the ends of the charge range, with or without leaving out residual samples near the voltage extremes, were compared on validation cells. The chosen one raised the XJTU test AUC on stored cycles from 0.56 to 0.67 to 0.61 to 0.69 at the cost of 5.4\% clean false alarms and up to 8.6\% on Tier C cells; adding a charge-dependent resistance, charge anchored at the end of the cycle, a slow 1200~s RC branch, hysteresis, 40 knots or a stronger ridge penalty did not recover XJTU either. All reported results use the original twin.
+
+\textit{Four more laboratories.} With attacks applied to in-memory copies of Tier C cycles (a seeded 8/7 split per dataset), the twin was above chance but weaker than on HUST (Table~\ref{tab:morelabs}). These copies are used only here; the Tier C false-alarm results come from the cells as recorded.
+
+\begin{table}[!t]
+\caption{Stored cycles: mean onset-free AUC by onset and clean false alarms on four more laboratories (attacks applied to in-memory copies of Tier C cycles; seeded split by cell).}
+\label{tab:morelabs}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{more_labs_table.tex}
+\end{adjustbox}
+\end{table}
+
+\textit{Persistent attacks.} With the attack from the fifth stored cycle and kept on, the naive refit learned it after one cycle, and on stored cycles the gated refit locked out in 3 of 13 clean HUST cells because one rejected cycle froze the history behind the cell's ageing (Table~\ref{tab:persistent}). On runs of ten consecutive cycles the gated refit no longer locked out (Table~\ref{tab:persistentruns}); the full-life test is in main Section~VI-D.
+
+\begin{table}[!t]
+\caption{Persistent attacks on HUST test cells from the fifth stored cycle: share of runs with an alarm in the first five attacked cycles by refit strategy, and with a five-cycle CUSUM. Clean rows are false alarms at the same positions.}
+\label{tab:persistent}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{persistent_table.tex}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!t]
+\caption{Persistent attacks on HUST test cells over runs of ten consecutive cycles, from the fifth cycle of each run: share of runs with an alarm in the first five attacked cycles by refit strategy, and with a five-cycle CUSUM.}
+\label{tab:persistentruns}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{persistent_runs_table.tex}
+\end{adjustbox}
+\end{table}
+
+\textit{Adaptive attackers on stored cycles.} Table~\ref{tab:adaptivestored} gives the OCV-consistent attacker and replays of earlier stored cycles against the twin and the SoC check of the stored-cycle protocol, with replays mapped by uniform stretching; Table~\ref{tab:stealth} gives the stealth drift on runs of consecutive cycles over five attacked cycles. Both are superseded by the consecutive-cycle results of main Sections~VI-D and VI-E.
+
+\begin{table}[!t]
+\caption{Stored cycles: share of cycles flagged for the OCV-consistent attacker and replays of an earlier cycle (gap in stored positions). Either: twin or SoC check.}
+\label{tab:adaptivestored}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{adaptive_table.tex}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!t]
+\caption{Share of HUST runs alarmed within five attacked cycles by a stealth drift, for a twin refitted on clean history (oracle), on received history (naive) and on cycles that passed detection (gated).}
+\label{tab:stealth}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{stealth_table.tex}
+\end{adjustbox}
+\end{table}
+
+\textit{Simulated string, single checks.} Table~\ref{tab:stringauc} gives the AUC of the single checks on the simulated string. Both cross-cell checks are at chance (0.50) for errors of the shared current sensor. On stored cycles spread over each cell's life, the twin reached 0.98 for 5\% gain errors but flagged 14.3\% of clean cycles.
+
+\begin{table}[!t]
+\caption{Mean AUC over three onsets of the single checks on held-out simulated strings of six real HUST cells, and the share of clean test cycles flagged at the 1\% validation thresholds.}
+\label{tab:stringauc}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{string_table.tex}
+\end{adjustbox}
+\end{table}
+
+\section{Diagnosis With a Known Onset and Unseen Families}
+\label{sec:diag}
+With a known onset on stored cycles, a provenance classifier (M4) separated tampered from clean cycles with AUC 0.92 at 2.3\% false alarms, and on the 1,053 cycles flagged by the detector the family was named in 97.1\% and the subsystem in 96.3\% of cases (Table~\ref{tab:diagknown}). The classifier relies mainly on the same residual shift that the rule view reads (Fig.~\ref{fig:diag}), so the agreement between the two views is not independent evidence.
+
+\begin{table}[!t]
+\caption{Stored cycles, known onset: provenance and diagnosis on test cells (95\% bootstrap intervals).}
+\label{tab:diagknown}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{p{0.34\columnwidth}p{0.56\columnwidth}}
+\hline
+Measure & Result\\
+\hline
+Provenance (tampered vs. clean) & AUC 0.92 (0.89 to 0.95); detection 71\% (64 to 78\%); false alarms 2.3\% (0 to 4.7\%); balanced accuracy 0.85\\
+Provenance, cell-grouped CV & AUC 0.93; detection 72\%; false alarms 5.0\%\\
+Diagnosis, flagged (1,053) & Family 97.1\% (95.6 to 98.3\%); subsystem 96.3\% (95.0 to 97.7\%)\\
+Diagnosis, all attacked (3,168) & Family 76.4\% (balanced 79.9\%); subsystem 77.7\%\\
+Classifier and rule tree & Agree 92.9\%; agree and correct 91.4\%\\
+Agreement by subsystem & Bus freeze 100\%; current sensor 96\%; voltage sensor 94\%; clean 73\%\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{diagnosis.png}
+\caption{Explanation of the known-onset diagnosis. Left: permutation importance of the provenance features as the drop in test AUC. Right: confusion matrix of the origin classifier on flagged test cycles.}
+\label{fig:diag}
+\end{figure*}
+
+\textit{Unseen families.} Each family was left out of training in turn, and every method was set by cell-grouped cross-validation to reject 5\% of correctly alarmed known cycles. The novelty scores are the classifier's largest class probability, the Mahalanobis distance of the features to the nearest class mean under a shared Ledoit-Wolf covariance, an isolation forest, and the largest percentile of the three (Table~\ref{tab:unknown}). The Mahalanobis distance rejected every left-out voltage freeze, 81\% of current offsets and 72\% of voltage biases (confidence: 0.6\%), but only 2\% of drifts, 17\% of current gains and 2\% of coordinated attacks, each of which sits next to a sibling family whose features it shares.
+
+\begin{table}[!t]
+\caption{Rejection of a left-out attack family by four novelty scores, each set to reject 5\% of correctly alarmed known cycles in cross-validation: share of the left-out family rejected (mean over families and pooled), known cycles wrongly rejected on test, and accuracy on accepted known cycles.}
+\label{tab:unknown}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{unknown_table.tex}
+\end{adjustbox}
+\end{table}
+
+\section{Reconstruction of Quarantined Gaps and Poisoning}
+\label{sec:repair}
+For a quarantined stretch $[k_0, k_1]$ of 1 to 30 min with known position, with boundary errors $e_0 = V[k_0 - 1] - \hat V[k_0 - 1]$ and $e_1 = V[k_1] - \hat V[k_1]$, the causal and bridged twins are
+\begin{align}
+\tilde V_{\mathrm{causal}}[k] &= \hat V[k] + e_0,\\
+\tilde V_{\mathrm{bridged}}[k] &= \hat V[k] + (1 - w_k)\, e_0 + w_k\, e_1,
+\end{align}
+where $w_k$ rises linearly in time from 0 to 1 across the gap. For 15- and 30-min gaps on HUST the bridged twin beat interpolation on every gap, with 4.6 and 4.8 times lower median error, and on XJTU it did so on 97\% of 30-min gaps (Table~\ref{tab:gaps}). For short gaps and gaps without a change of load, interpolation was as good or better.
+
+\begin{table}[!t]
+\caption{Median RMSE over a gap of known position (mV) for interpolation, last-value hold and the causal and bridged twins; the last column is the share of gaps the bridged twin wins.}
+\label{tab:gaps}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{llrrrrr}
+\hline
+Data & Gap & Interp. & Hold & Causal & Bridged & Twin better\\
+\hline
+HUST & 1 min & 0.3 & 5.1 & 4.6 & 0.6 & 38\%\\
+HUST & 5 min & 15.7 & 50.7 & 19.6 & 8.4 & 54\%\\
+HUST & 15 min & 153.5 & 276.9 & 38.9 & 33.3 & 100\%\\
+HUST & 30 min & 142.8 & 362.5 & 35.0 & 29.8 & 100\%\\
+XJTU & 1 min & 0.0 & 0.0 & 0.6 & 0.1 & 28\%\\
+XJTU & 5 min & 0.1 & 0.0 & 2.8 & 0.9 & 31\%\\
+XJTU & 15 min & 3.0 & 1.0 & 15.4 & 5.3 & 47\%\\
+XJTU & 30 min & 187.6 & 260.4 & 39.0 & 34.4 & 97\%\\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\textit{Poisoning.} An earlier version argued that a learned imputer would inherit poisoned training data and that the twin resists poisoning better. A bidirectional two-layer GRU (64 units) was trained on 1,325 stored HUST training cycles to fill 15- and 30-min gaps, clean and with 1, 5 and 10\% of its training cycles biased by 100 or 250~mV, and the twin's two history cycles were poisoned with the same probability (Table~\ref{tab:poison}). The claim was not supported: the clean GRU was as accurate as the twin (33.2 against 34.5~mV over 15-min gaps) and at most 6~mV worse under any poisoning tested, whereas the twin fails when both of its history cycles are poisoned (up to 210~mV). The twin is useful because it needs no training set, not because it resists poisoning.
+
+\begin{table}[!t]
+\caption{Mean error over 15 and 30 min gaps (mV) on clean HUST test cycles for a GRU imputer trained on clean or poisoned data, for the twin when each history cycle is poisoned with the same probability, and for the twin when both history cycles are poisoned.}
+\label{tab:poison}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{poison_table.tex}
+\end{adjustbox}
+\end{table}
+
+\section{Detection Delay and Runtime}
+\label{sec:delay}
+A cycle is scored when it ends, so an attack starting at 30\% of a cycle is flagged 38 min after onset on HUST at the median. Scoring the residual in sliding windows shortens this (Table~\ref{tab:delay}): a running CUSUM flags the same 90\% of attacked cycles with a median delay of 26 min, and trailing windows of 5 to 20 min flag 42 to 50\% with delays of 13 to 24 min. A 50~mV bias is flagged 11 min after onset by the CUSUM, whereas current gain and coordinated attacks need 35 to 38 min or more, because their error grows with the accumulated charge. On XJTU the CUSUM flagged 16\% of these attacks with a median delay of 45 min. Fitting the twin takes 2 to 3 ms per cycle and scoring 4 to 5 ms, five to seven times less than the EKF (20 to 34 ms); the SoH estimator is the slowest stage (19 to 28 ms), and all stages take under 0.1 s per cycle at the 95th percentile.
+
+\begin{table}[!t]
+\caption{Detection delay on HUST test cells for an attack starting at 30\% of the cycle: share of seven attack settings flagged (mean), median delay after onset and clean cycles flagged, at a threshold for 1\% false alarms on validation cells.}
+\label{tab:delay}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{delay_table.tex}
+\end{adjustbox}
+\end{table}
+
+\section{Few-Shot Transfer of the SoH Estimator}
+\label{sec:fewshot}
+Gradient boosting was trained on the source training cells plus $k$ training cells of the target dataset, or on the $k$ target cells alone, with the target's voltage window, and tested on the target's test cells; each $k$ was drawn 10 times (Table~\ref{tab:fewshot}). With 1 to 4 target cells the error varied by up to $\pm 7$~pp between draws (Farasis to XJTU: 1.6 to 19~pp at $k=4$), so a single draw is not informative. Only Stanford to HUST and Farasis to XJTU reached about 2~pp, at 16 target cells; HUST to Stanford levelled off at 2.1~pp and XJTU to Farasis at 3.3 to 3.5~pp, its own in-dataset figure being 3.4~pp. The target cells alone matched or beat the pooled model from $k=8$, so the benefit comes from target data. Adding only the first 5 to 50 labelled cycles of every target training cell left 5.4 to 12.4~pp, because early life covers only the top of the SoH range.
+
+\begin{table*}[!t]
+\caption{SoH RMSE (pp) on the target test cells, mean $\pm$ s.d. over 10 random draws of the $k$ target training cells (one draw when $k$ is all of them), for the source training cells plus the target cells and for the target cells alone, against the model trained on the target's own training set (Own).}
+\label{tab:fewshot}
+\centering\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\input{few_shot_table.tex}
+\end{adjustbox}
+\end{table*}
+
+\section{Trust-Aware SoH}
+\label{sec:gate}
+The selected HUST and XJTU estimators were retrained on the training cells, and every evaluated stored test cycle (299 HUST and 85 XJTU cycles) was scored clean and under each attack over the whole cycle, with the $Q(V)$ curves rebuilt from the possibly manipulated samples. On HUST (Fig.~\ref{fig:sohgate}) a 50~mV bias moved SoH by a median of 8.8~pp and a voltage freeze by 4.5~pp, and every such estimate was withheld; for a 25~mV bias (median shift 2.2~pp) 88\% were withheld and 3.3\% of cycles released a harmful estimate (shift above 1~pp). A 2\% gain shifted SoH by a median of 0.45~pp and harmfully on 28\% of cycles, all of them released. On XJTU the gate withheld only the voltage freeze. The gate therefore bounds the SoH distortion by what the detector misses.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{soh_gate.png}
+\caption{SoH shift caused by each attack against the onset-free twin score on stored HUST and XJTU test cycles. Estimates right of the threshold are withheld by the gate; the dotted line marks a 1~pp shift.}
+\label{fig:sohgate}
+\end{figure*}
+
+\section{Genuinely Aged Control Cells}
+\label{sec:tierc}
+On all 1,322 stored cycles of the 60 Tier C cells that have two earlier stored cycles and an SoH label, the refitted twin flagged 0.1\% of cycles above 95\% SoH and 1.5\% below 85\%, whereas a frozen twin fitted once on each cell's first two cycles flagged 60.4\% below 85\%, all of them on SDU (Table~\ref{tab:tiercsoh}). Refitting on recent history is therefore what absorbs genuine ageing.
+
+\begin{table}[!t]
+\caption{Stored cycles: clean false alarms on the 60 Tier C cells by SoH range for the refitted twin, the combined detector of the stored-cycle protocol and a frozen twin fitted once on each cell's first two cycles.}
+\label{tab:tiercsoh}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{tier_c_table.tex}
+\end{adjustbox}
+\end{table}
+
+\textit{Parameter drift.} With $R_0 \ge 0$ and the pull towards the previous fit, the 95th percentile of the refitted $R_0$ over the cell's first fit is 1.0 to 2.9 times, no fit is negative, and $R_0$ rises as SoH falls on SDU and UL-Purdue (rank correlation $-0.40$ and $-0.31$). On 16 cells (RWTH 2, SDU 4, UL-Purdue 10) the first $R_0$ sits at the bound, so the resistance is not identifiable there; on RWTH this agrees with a fit error of about 130~mV and a nearly flat fitted OCV. The span of the fitted OCV curve falls with SoH where the usable charge range shortens (Fig.~\ref{fig:tierc}).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{tier_c_drift.png}
+\caption{Drift of the refitted twin on the 60 Tier C cells against SoH: the fitted ohmic term relative to the cell's first fit (left), the span of the fitted open-circuit curve (centre), and the onset-free twin score of clean cycles against its alarm threshold (dashed, right).}
+\label{fig:tierc}
+\end{figure*}
+
+\textit{Temperature.} A temperature-dependent ohmic term, $R_0\,(1 + \beta\,(T - T_{\mathrm{ref}}))$, was fitted on the residual of the two history cycles and removed from the evaluated cycle's residual, on the XJTU test cells and the 903 Tier C cycles that record temperature.
+\label{sec:temperature}
+It did not change the clean false alarms (0 of 73 XJTU cycles and 0.3\% of the Tier C cycles, with or without it) and moved the XJTU AUC by $-0.01$ to $+0.04$. The fitted $\beta$ was not stable (median per dataset from $-0.018$ to 0.73 per $^\circ$C), and although temperature moved considerably within a cycle (median range 2.2 to 13.1~$^\circ$C by dataset), the mean temperature of an evaluated cycle differed from that of its history cycles by a median of only 0.02 to 1.5~$^\circ$C. Within these laboratory ranges the correction brings no gain, and the corpus has no cells whose ambient temperature changes between cycles as in a vehicle.
+
+\end{document}

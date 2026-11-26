@@ -29,7 +29,10 @@ PLOTS = {"qv_curves.png": "outputs/paper_figures/qv_curves.png",
          "diagnosis.png": "outputs/m4_m5_v2/m4_m5_v2_results.png",
          "ekf_vs_twin.png": "outputs/m3_theory/ekf_vs_twin.png",
          "soh_gate.png": "outputs/m2_gate/soh_gate.png",
-         "tier_c_drift.png": "outputs/m3_tier_c/tier_c_drift.png"}
+         "tier_c_drift.png": "outputs/m3_tier_c/tier_c_drift.png",
+         "ekf_tradeoff.png": "outputs/m3_ekf_sweep/ekf_tradeoff.png",
+         "long_drift.png": "outputs/m3_long/long_drift.png",
+         "onset_free.png": "outputs/m5_m6_onset_free/onset_free_m5_m6.png"}
 
 
 def auc_table():
@@ -300,6 +303,264 @@ def persistent_table(src="outputs/m3_persistent", out="persistent_table.tex", cu
     (ROOT / "paper" / out).write_text("\n".join(lines) + "\n")
 
 
+# ---- Draft 12 tables (primary protocol: onset-free, consecutive cycles, fused detector) ----
+
+FAM = {"voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift", "current_gain_pct": "I gain",
+       "current_offset_pct": "I offset", "coordinated_pct": "Coordinated", "voltage_freeze": "V freeze",
+       "replay_v": "Replay V", "replay_vi": "Replay V+I", "replay_vi_noise2mV": "Replay V+I, 2 mV noise",
+       "replay": "Replay"}
+
+
+def _pc(x, d=0):
+    return f"{100 * float(x):.{d}f}\\%"
+
+
+def _write(name, lines):
+    (ROOT / "paper" / name).write_text("\n".join(lines) + "\n")
+
+
+def ekf_table():
+    """EKF settings picked on validation against the open-loop checks (test cells), from outputs/m3_ekf_sweep."""
+    import json
+    cfg = json.load(open(ROOT / "outputs/m3_ekf_sweep/ekf_sweep_config.json"))["picked_on_validation"]
+    rows = {(r["dataset"], r["setting"]): r for r in csv.DictReader(open(ROOT / "outputs/m3_ekf_sweep/ekf_sweep_test_summary.csv"))}  # noqa: E501
+    picks = [("default (Draft 11)", "EKF, default"), ("tuned (Draft 11)", "EKF, tuned"),
+             ("best SoC (val)", "EKF, best SoC"), ("best SoC under sensor error (val)", "EKF, best SoC with sensor error"),  # noqa: E501
+             ("best detection (val)", "EKF, best detection")]
+    lines = ["\\begin{tabular}{lrrrrrrr}", "\\hline",
+             " & \\multicolumn{5}{c}{HUST} & \\multicolumn{2}{c}{XJTU}\\\\",
+             "Detector & $Q$ & $R$ & SoC & I attacks & V attacks & I attacks & V attacks\\\\", "\\hline"]
+    for key, label in picks:
+        s = cfg[key]
+        h, x = rows[("HUST", s)], rows[("XJTU", s)]
+        lines.append(" & ".join([label, f"$10^{{{int(round(__import__('math').log10(float(h['q']))))}}}$", f"{float(h['r']):g}",  # noqa: E501
+                                 f"{float(h['soc_rmse']):.1f}\\%", f"{float(h['auc_current']):.2f}", f"{float(h['auc_voltage']):.2f}",  # noqa: E501
+                                 f"{float(x['auc_current']):.2f}", f"{float(x['auc_voltage']):.2f}"]) + "\\\\")
+    lines.append("\\hline")
+    for s, label in (("twin", "Open-loop twin"), ("soc_check", "SoC check (open loop)")):
+        h, x = rows[("HUST", s)], rows[("XJTU", s)]
+        lines.append(" & ".join([label, "-", "-", "-", f"{float(h['auc_current']):.2f}", f"{float(h['auc_voltage']):.2f}",  # noqa: E501
+                                 f"{float(x['auc_current']):.2f}", f"{float(x['auc_voltage']):.2f}"]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("ekf_table.tex", lines)
+
+
+def primary_table():
+    """Mean onset-free AUC by onset mode on every dataset with a clock, from outputs/m3_primary and outputs/m3_drive."""
+    prim = {(r["group"], r["mode"]): r for r in csv.DictReader(open(ROOT / "outputs/m3_primary/primary_by_mode.csv"))}
+    drv = {r["mode"]: r for r in csv.DictReader(open(ROOT / "outputs/m3_drive/drive_by_mode.csv"))
+           if r["rule"] == "in-domain, holds apart"}
+    groups = [("HUST", "HUST (13 test cells)", prim), ("XJTU", "XJTU (4)", prim), ("ONORI", "Onori UDDS (7)", None),
+              ("XJTU-RW", "XJTU random walk (8)", prim), ("NASA_RANDOM", "NASA random usage (28)", prim),
+              ("CALCE_DYNAMIC", "CALCE drive profiles (1)", prim)]
+    cols = [("auc_fused", "Fused"), ("auc_twin", "Twin"), ("auc_soc_check", "SoC"), ("auc_ekf_default", "EKF def."),
+            ("auc_ekf_best_soc", "EKF best SoC")]
+    lines = ["\\begin{tabular}{llrrrrr}", "\\hline", "Cells & Onset & " + " & ".join(c for _, c in cols) + "\\\\", "\\hline"]  # noqa: E501
+    for g, label, src in groups:
+        for i, (m, ml) in enumerate((("start", "Start"), ("random", "Random"), ("earlier", "Earlier"), ("replay", "Replay"))):  # noqa: E501
+            r = drv[m] if g == "ONORI" else src.get((g, m))
+            if r is None:
+                continue
+            vals = [float(r[c]) for c, _ in cols]
+            best = max(vals)
+            cells = [f"\\textbf{{{v:.2f}}}" if v == best else f"{v:.2f}" for v in vals]
+            lines.append(" & ".join([label if i == 0 else "", ml] + cells) + "\\\\")
+        lines.append("\\hline")
+    lines += ["\\end{tabular}"]
+    _write("primary_table.tex", lines)
+
+
+def drive_table():
+    """Onori UDDS test cells: mean AUC by attack family, from outputs/m3_drive (holds-apart rule)."""
+    rows = [r for r in csv.DictReader(open(ROOT / "outputs/m3_drive/drive_by_family.csv")) if r["rule"] == "in-domain, holds apart"]  # noqa: E501
+    order = ["voltage_bias_mV", "voltage_drift_mV", "current_gain_pct", "current_offset_pct", "coordinated_pct",
+             "voltage_freeze", "replay_vi", "replay_vi_noise2mV"]
+    get = {r["attack"]: r for r in rows}
+    cols = ["auc_fused", "auc_twin", "auc_soc_check", "auc_repeat", "auc_ekf_default", "auc_ekf_best_soc"]
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline", "Attack & Fused & Twin & SoC & Repeat & EKF def. & EKF best SoC\\\\", "\\hline"]  # noqa: E501
+    for a in order:
+        r = get[a]
+        lines.append(" & ".join([FAM[a]] + [f"{float(r[c]):.2f}" for c in cols]) + "\\\\")
+    fa = {r["rule"]: r for r in csv.DictReader(open(ROOT / "outputs/m3_drive/drive_false_alarms.csv"))}
+    lines.append("\\hline")
+    for rule, label in (("in-domain", "Clean FA, all cycles"), ("in-domain, holds apart", "Clean FA, holds apart"),
+                        ("transfer", "Clean FA, transfer")):
+        r = fa[rule]
+        lines.append(" & ".join([label] + [_pc(r[c[4:]], 1) for c in cols]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("drive_table.tex", lines)
+
+
+def negative_control_table():
+    """Clean false-alarm rates of every detector under the primary protocol, from outputs/m3_primary and m3_drive."""
+    rows = list(csv.DictReader(open(ROOT / "outputs/m3_primary/negative_control.csv")))
+    names = {"HUST": "HUST test", "XJTU": "XJTU test", "RWTH": "RWTH", "SDU": "SDU", "SNL_LFP": "SNL LFP",
+             "UL_Purdue": "UL-Purdue", "NASA_RANDOM": "NASA random usage", "XJTU-RW": "XJTU random walk",
+             "CALCE_DYNAMIC": "CALCE drive profiles"}
+    cols = ["fused", "twin", "soc_check", "repeat", "ekf_default", "ekf_best_soc"]
+    lines = ["\\begin{tabular}{llrrrrrrr}", "\\hline",
+             "Cells & Threshold & Cycles & Fused & Twin & SoC & Repeat & EKF def. & EKF best SoC\\\\", "\\hline"]
+    prev = None
+    for r in rows:
+        if prev is not None and r["cells"] != prev:
+            lines.append("\\hline")
+        prev = r["cells"]
+        thr = "own val." if r["reference"].startswith("HUST/XJTU validation of") else "pooled"
+        lines.append(" & ".join([names[r["group"]], thr, r["cycles"]] + [_pc(r[c], 1) for c in cols]) + "\\\\")
+    d = {r["rule"]: r for r in csv.DictReader(open(ROOT / "outputs/m3_drive/drive_false_alarms.csv"))}["in-domain, holds apart"]  # noqa: E501
+    lines += ["\\hline", " & ".join(["Onori UDDS test", "own val.", d["cycles"]] + [_pc(d[c], 1) for c in cols]) + "\\\\",  # noqa: E501
+              "\\hline", "\\end{tabular}"]
+    _write("negative_control_table.tex", lines)
+
+
+def long_drift_table():
+    """Slow drift over 25 cycles on long consecutive runs, by refit strategy, from outputs/m3_long."""
+    rows = {(r["dataset"], float(r["rate_mV_per_cycle"]), r["strategy"]): r
+            for r in csv.DictReader(open(ROOT / "outputs/m3_long/long_drift.csv"))}
+    strat = [("naive", "Naive refit"), ("gated", "Gated refit"), ("recover", "Gated + recovery"), ("anchor", "Anchor twin")]  # noqa: E501
+    rates = (0.0, 1.0, 2.0, 3.0, 5.0)
+    lines = ["\\begin{tabular}{llrrrrr}", "\\hline", "Cells & Reference & Clean & 1 & 2 & 3 & 5 mV/cycle\\\\", "\\hline"]  # noqa: E501
+    for ds in ("HUST", "XJTU"):
+        n = rows[(ds, 0.0, "naive")]["runs"]
+        for i, (s, label) in enumerate(strat):
+            vals = [_pc(rows[(ds, rt, s)]["runs_detected"]) for rt in rates]
+            lines.append(" & ".join([f"{ds} ({n} runs)" if i == 0 else "", label] + vals) + "\\\\")
+        lines.append("\\hline")
+    lines += ["\\end{tabular}"]
+    _write("long_drift_table.tex", lines)
+
+
+def tierc_life_table():
+    """Gated refit with and without the recovery rule over the full life of the Tier C cells, from outputs/m3_long."""
+    rows = {(r["gate"], r["dataset"], r["strategy"]): r for r in csv.DictReader(open(ROOT / "outputs/m3_long/tierc_life.csv"))}  # noqa: E501
+    names = [("RWTH", "RWTH"), ("SDU", "SDU"), ("SNL_LFP", "SNL LFP"), ("UL_Purdue", "UL-Purdue")]
+    lines = ["\\begin{tabular}{lrrrrrrr}", "\\hline",
+             " & & \\multicolumn{3}{c}{Gated refit} & \\multicolumn{3}{c}{Gated + recovery ($K=5$)}\\\\",
+             "Dataset & Cycles & FA & Locked out & Pooled-gate FA & FA & Locked out & Re-baselines\\\\", "\\hline"]
+    for ds, label in names:
+        g = rows[("strict (HUST) gate", ds, "gated")]
+        k = rows[("strict (HUST) gate", ds, "recover K=5")]
+        p = rows[("pooled gate", ds, "gated")]
+        lines.append(" & ".join([label, g["cycles"], _pc(g["false_alarm"], 1), _pc(g["locked_out_share"]),
+                                 _pc(p["false_alarm"], 1), _pc(k["false_alarm"], 1), _pc(k["locked_out_share"]),
+                                 f"{float(k['rebaselines_per_100_cycles']):.1f}"]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("tierc_life_table.tex", lines)
+
+
+def diag_repair_table():
+    """Onset-free diagnosis by family and repair of alarmed voltage attacks, from outputs/m5_m6_onset_free."""
+    fam = list(csv.DictReader(open(ROOT / "outputs/m5_m6_onset_free/m5_onset_free_by_family.csv")))
+    order = ["voltage_bias_mV", "voltage_drift_mV", "voltage_freeze", "current_gain_pct", "current_offset_pct",
+             "coordinated_pct", "replay"]
+    lines = ["\\begin{tabular}{lrrrr}", "\\hline", "Family (alarmed) & HUST $n$ & HUST acc. & XJTU $n$ & XJTU acc.\\\\", "\\hline"]  # noqa: E501
+    get = {(r["dataset"], r["true_family"]): r for r in fam}
+    for a in order:
+        h, x = get[("HUST", a)], get[("XJTU", a)]
+        lines.append(" & ".join([FAM[a], h["n"], _pc(h["accuracy"], 1), x["n"], _pc(x["accuracy"], 1)]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("diagnosis_table.tex", lines)
+    rep = {r["attack"]: r for r in csv.DictReader(open(ROOT / "outputs/m5_m6_onset_free/m6_onset_free_overall.csv"))}
+    lines = ["\\begin{tabular}{lrrrrr}", "\\hline",
+             "Alarmed attack & Cycles & Received & Twin prediction & Chosen repair & Improved\\\\", "\\hline"]
+    for a in ("voltage_bias_mV", "voltage_drift_mV", "voltage_freeze", "replay_v"):
+        r = rep[a]
+        lines.append(" & ".join([FAM[a], r["n"], f"{float(r['received']):.1f}", f"{float(r['predict']):.1f}",
+                                 f"{float(r['chosen_by_M5']):.1f}", _pc(r["chosen_better_than_received"])]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("repair_table.tex", lines)
+
+
+def adaptive_fused_table():
+    """OCV-consistent attacker against the fused detector (test cells), from outputs/m5_m6_onset_free."""
+    rows = {(r["dataset"], float(r["gain_pct"])): r for r in csv.DictReader(open(ROOT / "outputs/m5_m6_onset_free/ocv_consistent_fused.csv"))}  # noqa: E501
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline", " & \\multicolumn{4}{c}{HUST} & \\multicolumn{2}{c}{XJTU}\\\\",
+             "Gain & AUC & Fused & Twin & SoC & AUC & Fused\\\\", "\\hline"]
+    for g in (1.0, 2.0, 5.0, 10.0, 25.0):
+        h, x = rows[("HUST", g)], rows[("XJTU", g)]
+        lines.append(" & ".join([f"{g:g}\\%", f"{float(h['auc_fused']):.2f}", _pc(h["rate_fused"]), _pc(h["rate_twin"]),
+                                 _pc(h["rate_soc_check"]), f"{float(x['auc_fused']):.2f}", _pc(x["rate_fused"])]) + "\\\\")  # noqa: E501
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("adaptive_fused_table.tex", lines)
+
+
+def string_fused_table():
+    """Detection rates on the simulated string, including the fused detector, from outputs/m3_string."""
+    import json
+    rows = list(csv.DictReader(open(ROOT / "outputs/m3_string/string_mean_detection_rate.csv")))
+    cfg = json.load(open(ROOT / "outputs/m3_string/string_config.json"))
+    names = {"voltage_bias_mV": ("V bias", " mV"), "voltage_drift_mV": ("V drift", " mV"), "voltage_freeze": ("V freeze", ""),  # noqa: E501
+             "current_gain_pct": ("I gain", "\\%"), "current_offset_pct": ("I offset", "\\%"),
+             "coordinated_pct, pack sensor independent": ("Coord., pack sensor indep.", "\\%"),
+             "coordinated_pct, pack frame rewritten": ("Coord., pack frame rewritten", "\\%")}
+    order = list(names)
+    rows.sort(key=lambda r: (order.index(r["attack"]), float(r["magnitude"])))
+    cols = ["twin", "soc_check", "neighbour", "string_sum", "fused", "fused, per-cell only"]
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline",
+             "Attack & Twin & SoC & Neighbour & String sum & Fused & Fused, per cell\\\\", "\\hline"]
+    for r in rows:
+        lab, u = names[r["attack"]]
+        mag = "" if r["attack"] == "voltage_freeze" else f" {float(r['magnitude']):g}{u}"
+        lines.append(" & ".join([lab + mag] + [_pc(r[c]) for c in cols]) + "\\\\")
+    base = cfg["clean_false_alarms_main"]
+    vals = [base.get(c) for c in cols]
+    lines += ["\\hline", " & ".join(["Clean cycles flagged"] + ["-" if v is None else _pc(v, 1) for v in vals]) + "\\\\",  # noqa: E501
+              "\\hline", "\\end{tabular}"]
+    _write("string_fused_table.tex", lines)
+
+
+def unknown_table():
+    """Rejection of a left-out attack family by four novelty scores at 5 % known rejection, from outputs/m5_unknown."""
+    rows = {(r["method"], float(r["reject_level"])): r for r in csv.DictReader(open(ROOT / "outputs/m5_unknown/unknown_by_level.csv"))}  # noqa: E501
+    lines = ["\\begin{tabular}{lrrrr}", "\\hline",
+             "Method & Unseen rejected (mean) & (pooled) & Known rejected & Known acc. accepted\\\\", "\\hline"]
+    for m, label in (("confidence", "Classifier confidence"), ("mahalanobis", "Mahalanobis distance"),
+                     ("isolation_forest", "Isolation forest"), ("combined", "Combined")):
+        r = rows[(m, 0.05)]
+        lines.append(" & ".join([label, _pc(r["held_rejected_mean"]), _pc(r["held_rejected_pooled"]),
+                                 _pc(r["known_wrongly_rejected_mean"], 1), _pc(r["known_acc_accepted_mean"], 1)]) + "\\\\")  # noqa: E501
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("unknown_table.tex", lines)
+
+
+def few_shot_table_v12():
+    """Transfer RMSE, mean +- s.d. (min to max) over 10 draws, pooled / target only, from outputs/m2_few_shot."""
+    rows = list(csv.DictReader(open(ROOT / "outputs/m2_few_shot/few_shot_summary.csv")))
+    pairs = ["Stanford to HUST", "HUST to Stanford", "Farasis to XJTU", "XJTU to Farasis"]
+    ks = ["0", "1", "4", "8", "16"]
+
+    def cell(r):
+        if r is None:
+            return "-"
+        if not r["std"]:
+            return f"{float(r['mean']):.1f}"
+        return f"{float(r['mean']):.1f} $\\pm$ {float(r['std']):.1f}"
+    lines = ["\\begin{tabular}{llrrrrrr}", "\\hline", "Transfer & Training & " + " & ".join(f"$k={k}$" for k in ks) + " & Own\\\\", "\\hline"]  # noqa: E501
+    for pr in pairs:
+        own = [r for r in rows if r["pair"] == pr][0]["in_dataset_rmse"]
+        for i, mode in enumerate(("pooled", "target only")):
+            got = {r["k_cells"]: r for r in rows if r["pair"] == pr and r["mode"] == mode}
+            lines.append(" & ".join([pr.replace(" to ", " $\\to$ ") if i == 0 else "", "Source + target" if i == 0 else "Target only"]  # noqa: E501
+                                    + [cell(got.get(k)) for k in ks] + [f"{float(own):.1f}" if i == 0 else ""]) + "\\\\")  # noqa: E501
+        lines.append("\\hline")
+    lines += ["\\end{tabular}"]
+    _write("few_shot_table.tex", lines)
+
+
+def draft12_tables():
+    ekf_table()
+    primary_table()
+    drive_table()
+    negative_control_table()
+    long_drift_table()
+    tierc_life_table()
+    diag_repair_table()
+    adaptive_fused_table()
+    string_fused_table()
+    unknown_table()
+    few_shot_table_v12()
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, draw in DIAGRAMS.items():
@@ -325,6 +586,7 @@ def main():
     more_labs_table()
     persistent_table()
     persistent_table("outputs/m3_persistent_runs", "persistent_runs_table.tex", cusum=("naive", "gated"))
+    draft12_tables()
     print("figures and auc_table.tex written")
 
 
