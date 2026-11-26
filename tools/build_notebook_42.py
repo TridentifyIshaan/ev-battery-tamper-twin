@@ -98,7 +98,7 @@ UA = {"User-Agent": "research-notebook"}
 def get_json(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
         return json.loads(r.read().decode())
-def download(url, dest, size=None, tries=3):
+def download(url, dest, size=None, tries=6):
     dest = Path(dest)
     if dest.is_file() and (size is None or dest.stat().st_size == size):
         return dest
@@ -116,7 +116,7 @@ def download(url, dest, size=None, tries=3):
             return dest
         except Exception as e:
             log(f"  {dest.name}: attempt {attempt + 1} failed ({type(e).__name__}: {str(e)[:100]})")
-            time.sleep(10 * (attempt + 1))
+            time.sleep(min(120, 15 * (attempt + 1)))
     raise IOError(f"could not download {url}")
 
 def expand_zips(paths, dest):
@@ -186,21 +186,23 @@ def osf_items(url):
         page = get_json(url)
         yield from page["data"]
         url = page["links"].get("next")
+# (Cycling_k, OSF file id) of every processed file, listed once on 26 Nov 2026: the OSF Dropbox
+# listing often answers 500, while the file downloads themselves are reliable.
+ONORI_FILE_IDS = {
+    'G1': [(1, '26mc5'), (2, 'zc784'), (3, '8rcvx'), (4, 'y3hwp'), (5, 'hv9ct'), (6, 'frgev'), (7, 'zmp65'), (8, '2u6qz'), (9, 'bhaet'), (10, 'c97yx')],
+    'V4': [(1, '8z6w3'), (2, 'n98fs'), (3, 'uy9zt'), (4, 'xvmzc'), (5, '98ec7'), (6, 'naxw9'), (7, 'h7eq5'), (8, 'm56ng'), (9, 'apm7z'), (10, 'kcy79')],
+    'V5': [(1, 'tue8z'), (2, 'aurpw'), (3, 'g8bwv')],
+    'W10': [(1, 'g6yu2'), (2, '578hz'), (3, 'vp9zk'), (4, 'zcknf'), (5, '6nbq3'), (6, 't9df2'), (7, 'vw9n8'), (8, '8t6fk'), (9, '6tevf'), (10, 'r7zp9'), (11, 'w3hyn'), (12, 'thbs4'), (13, 'ajsnm'), (14, 'rjzwy')],
+    'W3': [(1, 'fr72v'), (2, '56qyj')],
+    'W4': [(1, 'htq2x'), (2, '6jx7u'), (3, '92wez'), (4, '93n7c'), (5, '6ynu9'), (6, '5u8jx'), (7, 'nyu6r')],
+    'W5': [(1, 'xvf9m'), (2, 'hucyr'), (3, '3zk4x'), (4, '2fwh4'), (5, 'hqpsz'), (6, 'cjeh8'), (7, 'gbmnc'), (8, 'tdern'), (9, 'gbemr'), (10, 'whrn7'), (11, 'sgc7t'), (12, 'astgd'), (13, '2wazx'), (14, 'fuy4s')],
+    'W7': [(1, 'wh6cd'), (2, 'qkyfv'), (3, '8zmvy'), (4, 'vr9sf')],
+    'W8': [(1, 'xwqzs'), (2, 'yqdba'), (3, 'u468c'), (4, 'kws7f'), (5, '2fqrz'), (6, 'z52w6'), (7, '2q43h'), (8, 'npjhr'), (9, 'p8uge'), (10, '927ck'), (11, 'zdk45'), (12, 'nbfvm'), (13, 'j46p7'), (14, '8ke5g')],
+    'W9': [(1, '7zewy'), (2, 'vaymq'), (3, 'gxdm6'), (4, '8mtvh'), (5, '923m7'), (6, 'grdw8'), (7, 'u6tqa'), (8, 'a8cvp'), (9, 'tb7xj'), (10, 'ag2fn'), (11, '32xkh'), (12, 's5k89'), (13, 'ayq8f'), (14, 'jpqt4')],
+}
 def onori_files():
-    base = f"https://api.osf.io/v2/nodes/{ONORI_NODE}/files/dropbox/cycling_tests/?view_only={ONORI_KEY}"
-    out = {}
-    for f in osf_items(base):
-        a = f["attributes"]
-        if a["kind"] != "folder" or not re.fullmatch("cycling_[0-9]+", a["name"].lower()):
-            continue
-        k = int(a["name"].split("_")[-1])
-        for s in osf_items(f["relationships"]["files"]["links"]["related"]["href"]):
-            if s["attributes"]["name"] == "_processed_mat":
-                for x in osf_items(s["relationships"]["files"]["links"]["related"]["href"]):
-                    n = x["attributes"]["name"]
-                    if n.lower().endswith(".mat"):
-                        out.setdefault(n[:-4], []).append((k, x["links"]["download"]))
-    return {c: sorted(v) for c, v in sorted(out.items())}
+    url = lambda fid: f"https://osf.io/download/{fid}/?view_only={ONORI_KEY}"
+    return {c: [(k, url(fid)) for k, fid in v] for c, v in ONORI_FILE_IDS.items()}
 def load_onori(path, block_s=4.0):
     from scipy.io import loadmat
     m = loadmat(path, squeeze_me=True)
