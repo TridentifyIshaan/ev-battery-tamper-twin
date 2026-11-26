@@ -1,0 +1,68 @@
+{
+ "variant": "adopted",
+ "twin_kw": {
+  "hysteresis": false,
+  "r0_min": 0.0,
+  "r0_weight": 0.1
+ },
+ "ekf": {
+  "default": [
+   0.001,
+   1.0
+  ],
+  "best_soc": [
+   1e-05,
+   100.0
+  ]
+ },
+ "val_cells": [
+  "ONORI_UDDS/G1",
+  "ONORI_UDDS/W4",
+  "ONORI_UDDS/W5"
+ ],
+ "test_cells": [
+  "ONORI_UDDS/V4",
+  "ONORI_UDDS/V5",
+  "ONORI_UDDS/W10",
+  "ONORI_UDDS/W3",
+  "ONORI_UDDS/W7",
+  "ONORI_UDDS/W8",
+  "ONORI_UDDS/W9"
+ ],
+ "in_domain": {
+  "fused": {
+   "components": [
+    "twin",
+    "soc_check",
+    "repeat"
+   ],
+   "thresholds": {
+    "twin": 37452.80082753008,
+    "soc_check": 11749.503014316666,
+    "repeat": -0.5131148713834466
+   },
+   "scales": {
+    "twin": 37389.02516604004,
+    "soc_check": 11503.527473589053,
+    "repeat": 7.7930719451957735
+   },
+   "alpha": 5.551115123125783e-17,
+   "budget": 0.01,
+   "union_fpr": 0.0,
+   "component_fpr": {
+    "twin": 0.0,
+    "soc_check": 0.0,
+    "repeat": 0.0
+   },
+   "n_clean": 144
+  },
+  "thresholds": {
+   "twin": 17714.324284066457,
+   "soc_check": 10489.912509099913,
+   "repeat": -0.5800234656854569,
+   "ekf_default": 73073068.6662416,
+   "ekf_best_soc": 210.0894817843151
+  }
+ },
+ "transfer_valid": true
+}
