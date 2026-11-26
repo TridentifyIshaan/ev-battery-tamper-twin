@@ -521,7 +521,8 @@ def _fit_and_reference(hist, twin_kw, align, prev: Optional[Dict[str, float]] = 
 
 def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = None, mag: float = 0.0,
                     start: int = 4, history: int = 2, twin_kw: Optional[dict] = None, align: str = "none",
-                    gate_threshold: Optional[float] = None, ramp: float = 0.0) -> List[dict]:
+                    gate_threshold: Optional[float] = None, ramp: float = 0.0,
+                    recover_after: Optional[int] = None) -> List[dict]:
     """Onset-free twin scores along a cell's regular stored cycles under a persistent attack.
 
     The attack (``family``, ``mag``; None = clean run) is active on every received
@@ -536,6 +537,11 @@ def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = No
       below ``gate_threshold`` (cycles that passed detection); only with a threshold;
     * ``anchor``: a twin fitted once on the cell's first ``history`` regular cycles
       and never refitted.
+
+    * ``recover``: the gated twin with a recovery rule (only with ``gate_threshold`` and
+      ``recover_after``): after ``recover_after`` consecutive rejected cycles the latest
+      ``history`` received cycles are accepted as the new reference (a re-baseline event,
+      ``recovered`` = True), so genuine ageing cannot lock the twin out for good.
 
     With ``ramp`` > 0 the magnitude grows by ``ramp`` for every attacked cycle after the
     first (a stealth drift: ``mag`` is the first cycle's magnitude).
@@ -554,7 +560,8 @@ def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = No
         received.append((t, v, i))
     anchor = _fit_and_reference(received[:history], twin_kw, align)
     accepted = list(range(history))          # positions usable as gated history (start cycles assumed clean)
-    prev: Dict[str, float] = {k: _r0(anchor[0]) for k in ("oracle", "naive", "gated")}
+    acc_rec, rejected_run = list(range(history)), 0
+    prev: Dict[str, float] = {k: _r0(anchor[0]) for k in ("oracle", "naive", "gated", "recover")}
     rows = []
     for pos in range(history, len(reg)):
         t, v, i = received[pos]
@@ -572,6 +579,18 @@ def sequence_scores(cyc: Dict[int, tuple], cell: str, family: Optional[str] = No
                 row["accepted"] = bool(row["gated"] <= gate_threshold)
                 if row["accepted"]:
                     accepted.append(pos)
+                if recover_after is not None:
+                    hist_rec = [received[p] for p in acc_rec[-history:]]
+                    tw, ref = _fit_and_reference(hist_rec, twin_kw, align, prev, "recover")
+                    row["recover"] = twin_score_blind(tw, ref, t, v, i, align)
+                    ok = bool(row["recover"] <= gate_threshold)
+                    rejected_run = 0 if ok else rejected_run + 1
+                    row["recovered"] = bool(not ok and rejected_run >= recover_after)
+                    if ok:
+                        acc_rec.append(pos)
+                    elif row["recovered"]:
+                        acc_rec += list(range(pos - history + 1, pos + 1))
+                        rejected_run = 0
         except np.linalg.LinAlgError:
             continue
         rows.append(row)

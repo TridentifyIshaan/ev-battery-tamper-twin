@@ -1,0 +1,35 @@
+{
+ "twin_kw": {
+  "hysteresis": false,
+  "r0_min": 0.0,
+  "r0_weight": 0.1
+ },
+ "start": 4,
+ "rates": [
+  0.0,
+  1.0,
+  2.0,
+  3.0,
+  5.0
+ ],
+ "k_main": 5,
+ "gate": {
+  "HUST": 14.89952871632295,
+  "XJTU": 299.2401716050318,
+  "pooled": 299.2401716050318
+ },
+ "thresholds": {
+  "HUST/naive": 14.89952871632295,
+  "HUST/gated": 24.82224421431776,
+  "HUST/recover": 17.809886152117908,
+  "HUST/anchor": 24.82224421431997,
+  "XJTU/naive": 299.2401716050318,
+  "XJTU/gated": 305.20294852486785,
+  "XJTU/recover": 305.20294852486785,
+  "XJTU/anchor": 201.56538779255547,
+  "pooled/naive": 299.2401716050318,
+  "pooled/gated": 305.20294852486785,
+  "pooled/recover": 305.20294852486785,
+  "pooled/anchor": 201.56538779255547
+ }
+}
