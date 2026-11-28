@@ -88,7 +88,7 @@ The adversary can modify voltage and current between the cell and the controller
 Model-based SoX estimators correct an equivalent-circuit model (ECM) with a filter or observer~\cite{plett2015}, while data-driven estimators learn from early-cycle features~\cite{severson}, voltage-aligned capacity differences~\cite{wang2023} or partial recharges~\cite{li2024}; incremental capacity analysis (ICA)~\cite{dubarry} is the usual physically motivated baseline (Supplementary Table~\supp{tab:sox}). Tampered telemetry is a deliberate sensor-type fault~\cite{rahmani}, so tamper detection can reuse the fault-diagnosis pipeline, but learned fault detectors~\cite{qiao,gan} are trained on the data they monitor.
 
 \begin{table*}[!t]
-\caption{Comparison with 2023 to 2026 studies on false data injection and BMS security. Y: covered; N: not covered; A: attack-side study; n.s.: not stated in the parts of the paper that were read (full text for~\cite{obrien2023,xiao2025,ghosh2025xgb}, abstract for the others). Y (control): corrective control, not data repair; Y (faults): classifies natural faults, not attacks. ``Ageing control'' means false alarms measured on genuinely aged, never-attacked cells. For this work, explanation is a depth-3 rule tree beside the classifier and repair is by the twin, chosen by the diagnosis.}
+\caption{Comparison with 2023 to 2026 studies on false data injection and BMS security. Y: covered; N: not covered; A: attack-side study; n.s.: not stated in the parts of the paper that were read (full text for~\cite{zhang2023,obrien2023,obrien2024,naseri2024,mohammadi,ghosh2025xgb,xiao2025}, abstract for the others). For~\cite{mohammadi} the voltage and current entries are adversarial perturbations of a learned model's inputs; for~\cite{zhang2023} explanation is a global view of the learned embeddings. Y (control): corrective control, not data repair; Y (faults): classifies natural faults, not attacks. ``Ageing control'' means false alarms measured on genuinely aged, never-attacked cells. For this work, explanation is a depth-3 rule tree beside the classifier and repair is by the twin, chosen by the diagnosis.}
 \label{tab:related}
 \centering\footnotesize
 \begin{adjustbox}{max width=\textwidth}
@@ -96,18 +96,18 @@ Model-based SoX estimators correct an equivalent-circuit model (ECM) with a filt
 \hline
 Study & Year & Data & Ageing control & Voltage & Current & Coordinated & Attribution & Repair & SoH & Expl.\\
 \hline
-Zhang \textit{et al.}~\cite{zhang2023} & 2023 & Real, 347 EVs & N & N & N & N & N & N & N & n.s.\\
+Zhang \textit{et al.}~\cite{zhang2023} & 2023 & Real, 347 EVs & N & N & N & N & N & N & N & Y (global)\\
 O'Brien \textit{et al.}~\cite{obrien2023} & 2023 & Simulated 3-cell stack & N & Y & Y & N & Y (sensor) & N & N & N\\
 Tian \textit{et al.}~\cite{tian2023} & 2023 & Real, DST and FUDS & N & Y & Y & n.s. & N & n.s. & N & n.s.\\
 Srinath and Dey~\cite{srinath} & 2024 & Simulated & N & n.s. & n.s. & n.s. & n.s. & Y (control) & N & n.s.\\
-O'Brien \textit{et al.}~\cite{obrien2024} & 2024 & Simulated & N & Y & N & N & Y (sensor) & N & N & n.s.\\
-Naseri \textit{et al.}~\cite{naseri2024} & 2024 & Real, cells n.s. & N & Y & n.s. & n.s. & N & N & N & n.s.\\
+O'Brien \textit{et al.}~\cite{obrien2024} & 2024 & Simulated stack & N & Y & N & N & Y (sensor) & N & N & N\\
+Naseri \textit{et al.}~\cite{naseri2024} & 2024 & Real, 73 Ah NMC cells & N & Y & Y & N & N & N & N & N\\
 Yuan \textit{et al.}~\cite{yuan2024} & 2024 & Real, 12 cells, injected & N & n.s. & n.s. & N & N & Y & Y & N\\
 Tang \textit{et al.}~\cite{tang2025} & 2025 & Real, 25 vehicles & n.s. & N & N & N & Y (faults) & N & N & n.s.\\
-Mohammadi and Sohn~\cite{mohammadi} & 2025 & n.s. & n.s. & n.s. & n.s. & n.s. & n.s. & n.s. & Y & n.s.\\
+Mohammadi and Sohn~\cite{mohammadi} & 2025 & Real, SNL cells & N & Y & Y & N & N & N & Y & N\\
 Ghosh and Roy~\cite{ghosh2025koopman} & 2025 & Simulated & N & Y & n.s. & n.s. & N & n.s. & N & n.s.\\
 Ghosh and Roy~\cite{ghosh2025xgb} & 2025 & Simulated packs & N & Y & N & N & N & N & N & N\\
-Xiao \textit{et al.}~\cite{xiao2025} & 2025 & Simulated testbed & N & A & A & A & N & N & N & n.s.\\
+Xiao \textit{et al.}~\cite{xiao2025} & 2025 & Simulated testbed & N & A & A & A & N & N & N & N\\
 Huang \textit{et al.}~\cite{huang2026} & 2026 & n.s. & n.s. & n.s. & n.s. & n.s. & n.s. & n.s. & N & n.s.\\
 Lin \textit{et al.}~\cite{lin2026} & 2026 & Real cells & n.s. & A & A & n.s. & N & N & A & n.s.\\
 This work & 2026 & Real, 392 cells, lab and drive & Y, 60 cells & Y & Y & Y & Y & Y (twin) & Y & Y (rule tree)\\
