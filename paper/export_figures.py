@@ -327,19 +327,19 @@ def ekf_table():
     picks = [("default (Draft 11)", "EKF, default"), ("tuned (Draft 11)", "EKF, tuned"),
              ("best SoC (val)", "EKF, best SoC"), ("best SoC under sensor error (val)", "EKF, best SoC with sensor error"),  # noqa: E501
              ("best detection (val)", "EKF, best detection")]
-    lines = ["\\begin{tabular}{lrrrrrrr}", "\\hline",
-             " & \\multicolumn{5}{c}{HUST} & \\multicolumn{2}{c}{XJTU}\\\\",
-             "Detector & $Q$ & $R$ & SoC & I attacks & V attacks & I attacks & V attacks\\\\", "\\hline"]
+    lines = ["\\begin{tabular}{lrrrrrrrr}", "\\hline",
+             " & \\multicolumn{6}{c}{HUST} & \\multicolumn{2}{c}{XJTU}\\\\",
+             "Detector & $Q$ & $R$ & SoC & SoC, 1\\% gain & I attacks & V attacks & I attacks & V attacks\\\\", "\\hline"]
     for key, label in picks:
         s = cfg[key]
         h, x = rows[("HUST", s)], rows[("XJTU", s)]
         lines.append(" & ".join([label, f"$10^{{{int(round(__import__('math').log10(float(h['q']))))}}}$", f"{float(h['r']):g}",  # noqa: E501
-                                 f"{float(h['soc_rmse']):.1f}\\%", f"{float(h['auc_current']):.2f}", f"{float(h['auc_voltage']):.2f}",  # noqa: E501
+                                 f"{float(h['soc_rmse']):.1f}\\%", f"{float(h['soc_rmse_sensor']):.2f}\\%", f"{float(h['auc_current']):.2f}", f"{float(h['auc_voltage']):.2f}",  # noqa: E501
                                  f"{float(x['auc_current']):.2f}", f"{float(x['auc_voltage']):.2f}"]) + "\\\\")
     lines.append("\\hline")
     for s, label in (("twin", "Open-loop twin"), ("soc_check", "SoC check (open loop)")):
         h, x = rows[("HUST", s)], rows[("XJTU", s)]
-        lines.append(" & ".join([label, "-", "-", "-", f"{float(h['auc_current']):.2f}", f"{float(h['auc_voltage']):.2f}",  # noqa: E501
+        lines.append(" & ".join([label, "-", "-", "-", "-", f"{float(h['auc_current']):.2f}", f"{float(h['auc_voltage']):.2f}",  # noqa: E501
                                  f"{float(x['auc_current']):.2f}", f"{float(x['auc_voltage']):.2f}"]) + "\\\\")
     lines += ["\\hline", "\\end{tabular}"]
     _write("ekf_table.tex", lines)
