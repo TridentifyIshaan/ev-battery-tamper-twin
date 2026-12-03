@@ -1,0 +1,45 @@
+gate,dataset,cycles_since_anchor,cycles,anchor_false_alarm
+pooled gate,RWTH,0-24,375,0.0
+pooled gate,RWTH,25-49,375,0.0
+pooled gate,RWTH,50-99,750,0.0
+pooled gate,RWTH,100-199,870,0.0011494252873563218
+pooled gate,SDU,0-24,375,0.08533333333333333
+pooled gate,SDU,25-49,375,0.26666666666666666
+pooled gate,SDU,50-99,590,0.16440677966101694
+pooled gate,SDU,100-199,1100,0.6436363636363637
+pooled gate,SDU,200-399,1976,0.9210526315789473
+pooled gate,SDU,400+,1462,1.0
+pooled gate,SNL_LFP,0-24,375,0.0026666666666666666
+pooled gate,SNL_LFP,25-49,375,0.0
+pooled gate,SNL_LFP,50-99,750,0.0
+pooled gate,SNL_LFP,100-199,1500,0.0
+pooled gate,SNL_LFP,200-399,3000,0.0
+pooled gate,SNL_LFP,400+,5893,0.000509078567792296
+pooled gate,UL_Purdue,0-24,375,0.0
+pooled gate,UL_Purdue,25-49,375,0.0
+pooled gate,UL_Purdue,50-99,750,0.0
+pooled gate,UL_Purdue,100-199,1467,0.0
+pooled gate,UL_Purdue,200-399,1135,0.0
+pooled gate,UL_Purdue,400+,345,0.0
+strict (HUST) gate,RWTH,0-24,375,0.2693333333333333
+strict (HUST) gate,RWTH,25-49,375,0.288
+strict (HUST) gate,RWTH,50-99,750,0.2853333333333333
+strict (HUST) gate,RWTH,100-199,870,0.29770114942528736
+strict (HUST) gate,SDU,0-24,375,0.608
+strict (HUST) gate,SDU,25-49,375,0.88
+strict (HUST) gate,SDU,50-99,590,0.9677966101694915
+strict (HUST) gate,SDU,100-199,1100,1.0
+strict (HUST) gate,SDU,200-399,1976,1.0
+strict (HUST) gate,SDU,400+,1462,1.0
+strict (HUST) gate,SNL_LFP,0-24,375,0.018666666666666668
+strict (HUST) gate,SNL_LFP,25-49,375,0.0
+strict (HUST) gate,SNL_LFP,50-99,750,0.0
+strict (HUST) gate,SNL_LFP,100-199,1500,0.0
+strict (HUST) gate,SNL_LFP,200-399,3000,0.0
+strict (HUST) gate,SNL_LFP,400+,5893,0.006108942813507551
+strict (HUST) gate,UL_Purdue,0-24,375,0.06666666666666667
+strict (HUST) gate,UL_Purdue,25-49,375,0.06666666666666667
+strict (HUST) gate,UL_Purdue,50-99,750,0.06666666666666667
+strict (HUST) gate,UL_Purdue,100-199,1467,0.18813905930470348
+strict (HUST) gate,UL_Purdue,200-399,1135,0.23259911894273128
+strict (HUST) gate,UL_Purdue,400+,345,0.1536231884057971

@@ -23,16 +23,16 @@ spec.loader.exec_module(builder)
 CITES = {"murlidharan,naseri": "[2, 3]"}
 DIAGRAMS = {"threat_model": builder.svg_threat, "framework": builder.svg_framework}
 PLOTS = {"qv_curves.png": "outputs/paper_figures/qv_curves.png",
-         "soh_results.png": "outputs/m2_v2/m2_v2_test_results.png",
+         "soh_results.png": "outputs/paper_figures/soh_results.png",
          "residual_example.png": "outputs/m3_v2/m3_v2_residual_example.png",
          "robustness.png": "outputs/robustness/robustness.png",
-         "diagnosis.png": "outputs/m4_m5_v2/m4_m5_v2_results.png",
+         "diagnosis.png": "outputs/paper_figures/diagnosis.png",
          "ekf_vs_twin.png": "outputs/m3_theory/ekf_vs_twin.png",
-         "soh_gate.png": "outputs/m2_gate/soh_gate.png",
+         "soh_gate.png": "outputs/paper_figures/soh_gate.png",
          "tier_c_drift.png": "outputs/m3_tier_c/tier_c_drift.png",
-         "ekf_tradeoff.png": "outputs/m3_ekf_sweep/ekf_tradeoff.png",
-         "long_drift.png": "outputs/m3_long/long_drift.png",
-         "onset_free.png": "outputs/m5_m6_onset_free/onset_free_m5_m6.png"}
+         "ekf_tradeoff.png": "outputs/paper_figures/ekf_tradeoff.png",
+         "long_drift.png": "outputs/paper_figures/long_drift.png",
+         "onset_free.png": "outputs/paper_figures/onset_free.png"}
 
 
 def auc_table():
@@ -89,7 +89,7 @@ def baseline_table():
         if r["mode"] == "clean":
             fa[(r["dataset"], r["detector"])] = float(r["rate"])
     order = ["Twin (proposed)", "SoC check", "EKF (original)", "EKF (tuned)", "bias EKF (tuned)", "isolation forest"]
-    label = {"Twin (proposed)": "Twin (proposed)", "SoC check": "SoC check", "EKF (original)": "EKF, default",
+    label = {"Twin (proposed)": "Twin", "SoC check": "SoC check", "EKF (original)": "EKF, default",
              "EKF (tuned)": "EKF, tuned", "bias EKF (tuned)": "Bias EKF, tuned", "isolation forest": "Isolation forest"}
     get = {(r["dataset"], r["detector"]): r for r in auc}
     lines = ["\\begin{tabular}{lrrrrrrr}", "\\hline",
@@ -228,17 +228,20 @@ def few_shot_table():
 
 
 def delay_table():
-    """Detection share and median delay at 1 % target false alarms on HUST, from outputs/m3_delay."""
-    rows = [r for r in csv.DictReader(open(ROOT / "outputs/m3_delay/delay_summary.csv"))
-            if r["dataset"] == "HUST" and abs(float(r["target_fa"]) - 0.01) < 1e-9]
-    get = {r["detector"]: r for r in rows}
+    """Detection share and median delay at 1 % target false alarms (twin alone, stored cycles), from outputs/m3_delay."""
+    get = {(r["dataset"], r["detector"]): r for r in csv.DictReader(open(ROOT / "outputs/m3_delay/delay_summary.csv"))
+           if abs(float(r["target_fa"]) - 0.01) < 1e-9}
     names = [("cycle_end", "End of cycle"), ("cusum", "Running CUSUM"), ("w5", "5 min window"),
              ("w10", "10 min window"), ("w20", "20 min window")]
-    lines = ["\\begin{tabular}{lrrr}", "\\hline", "Detector & Attacks detected & Median delay (min) & Clean FA\\\\", "\\hline"]  # noqa: E501
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline", " & \\multicolumn{3}{c}{HUST} & \\multicolumn{3}{c}{XJTU}\\\\",
+             "Detector & Detected & Delay (min) & Clean FA & Detected & Delay (min) & Clean FA\\\\", "\\hline"]
     for k, label in names:
-        r = get[k]
-        lines.append(" & ".join([label, f"{100 * float(r['detected']):.0f}\\%", f"{float(r['median_delay_min']):.0f}",
-                                 f"{100 * float(r['clean_fa_test']):.1f}\\%"]) + "\\\\")
+        cells = [label]
+        for ds in ("HUST", "XJTU"):
+            r = get.get((ds, k))
+            cells += ["-"] * 3 if r is None else [f"{100 * float(r['detected']):.0f}\\%", f"{float(r['median_delay_min']):.0f}",
+                                                  f"{100 * float(r['clean_fa_test']):.1f}\\%"]
+        lines.append(" & ".join(cells) + "\\\\")
     lines += ["\\hline", "\\end{tabular}"]
     (ROOT / "paper" / "delay_table.tex").write_text("\n".join(lines) + "\n")
 
@@ -329,7 +332,7 @@ def ekf_table():
              ("best detection (val)", "EKF, best detection")]
     lines = ["\\begin{tabular}{lrrrrrrrr}", "\\hline",
              " & \\multicolumn{6}{c}{HUST} & \\multicolumn{2}{c}{XJTU}\\\\",
-             "Detector & $Q$ & $R$ & SoC & SoC, 1\\% gain & I attacks & V attacks & I attacks & V attacks\\\\", "\\hline"]
+             "Detector & $Q$ & $R$ & SoC & SoC, sensor & I attacks & V attacks & I attacks & V attacks\\\\", "\\hline"]
     for key, label in picks:
         s = cfg[key]
         h, x = rows[("HUST", s)], rows[("XJTU", s)]
@@ -351,8 +354,7 @@ def primary_table():
     drv = {r["mode"]: r for r in csv.DictReader(open(ROOT / "outputs/m3_drive/drive_by_mode.csv"))
            if r["rule"] == "in-domain, holds apart"}
     groups = [("HUST", "HUST (13 test cells)", prim), ("XJTU", "XJTU (4)", prim), ("ONORI", "Onori UDDS (7)", None),
-              ("XJTU-RW", "XJTU random walk (8)", prim), ("NASA_RANDOM", "NASA random usage (28)", prim),
-              ("CALCE_DYNAMIC", "CALCE drive profiles (1)", prim)]
+              ("XJTU-RW", "XJTU random walk (8)", prim), ("NASA_RANDOM", "NASA random usage (28)", prim)]
     cols = [("auc_fused", "Fused"), ("auc_twin", "Twin"), ("auc_soc_check", "SoC"), ("auc_ekf_default", "EKF def."),
             ("auc_ekf_best_soc", "EKF best SoC")]
     lines = ["\\begin{tabular}{llrrrrr}", "\\hline", "Cells & Onset & " + " & ".join(c for _, c in cols) + "\\\\", "\\hline"]  # noqa: E501
@@ -401,7 +403,7 @@ def negative_control_table():
     lines = ["\\begin{tabular}{llrrrrrrr}", "\\hline",
              "Cells & Threshold & Cycles & Fused & Twin & SoC & Repeat & EKF def. & EKF best SoC\\\\", "\\hline"]
     prev = None
-    for r in rows:
+    for r in [r for r in rows if r["group"] != "CALCE_DYNAMIC"]:
         if prev is not None and r["cells"] != prev:
             lines.append("\\hline")
         prev = r["cells"]
@@ -474,12 +476,16 @@ def diag_repair_table():
 def adaptive_fused_table():
     """OCV-consistent attacker against the fused detector (test cells), from outputs/m5_m6_onset_free."""
     rows = {(r["dataset"], float(r["gain_pct"])): r for r in csv.DictReader(open(ROOT / "outputs/m5_m6_onset_free/ocv_consistent_fused.csv"))}  # noqa: E501
-    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline", " & \\multicolumn{4}{c}{HUST} & \\multicolumn{2}{c}{XJTU}\\\\",
-             "Gain & AUC & Fused & Twin & SoC & AUC & Fused\\\\", "\\hline"]
+    clean = {r["dataset"]: r for r in csv.DictReader(open(ROOT / "outputs/m5_m6_onset_free/ocv_consistent_clean.csv"))}
+    lines = ["\\begin{tabular}{lrrrrrrrr}", "\\hline", " & \\multicolumn{4}{c}{HUST} & \\multicolumn{4}{c}{XJTU}\\\\",
+             "Gain & AUC & Fused & Twin & SoC & AUC & Fused & Twin & SoC\\\\", "\\hline"]
     for g in (1.0, 2.0, 5.0, 10.0, 25.0):
         h, x = rows[("HUST", g)], rows[("XJTU", g)]
-        lines.append(" & ".join([f"{g:g}\\%", f"{float(h['auc_fused']):.2f}", _pc(h["rate_fused"]), _pc(h["rate_twin"]),
-                                 _pc(h["rate_soc_check"]), f"{float(x['auc_fused']):.2f}", _pc(x["rate_fused"])]) + "\\\\")  # noqa: E501
+        lines.append(" & ".join([f"{g:g}\\%"] + [v for r in (h, x) for v in (f"{float(r['auc_fused']):.2f}", _pc(r["rate_fused"]),
+                                                                        _pc(r["rate_twin"]), _pc(r["rate_soc_check"]))]) + "\\\\")
+    lines.append("\\hline")
+    lines.append(" & ".join(["Clean (FA)"] + [v for ds in ("HUST", "XJTU") for v in ("-", _pc(clean[ds]["rate_fused"], 1),
+                                                                                   _pc(clean[ds]["rate_twin"], 1), _pc(clean[ds]["rate_soc_check"], 1))]) + "\\\\")
     lines += ["\\hline", "\\end{tabular}"]
     _write("adaptive_fused_table.tex", lines)
 
@@ -515,7 +521,7 @@ def unknown_table():
     lines = ["\\begin{tabular}{lrrrr}", "\\hline",
              "Method & Unseen rejected (mean) & (pooled) & Known rejected & Known acc. accepted\\\\", "\\hline"]
     for m, label in (("confidence", "Classifier confidence"), ("mahalanobis", "Mahalanobis distance"),
-                     ("isolation_forest", "Isolation forest"), ("combined", "Combined")):
+                     ("isolation_forest", "Isolation forest")):
         r = rows[(m, 0.05)]
         lines.append(" & ".join([label, _pc(r["held_rejected_mean"]), _pc(r["held_rejected_pooled"]),
                                  _pc(r["known_wrongly_rejected_mean"], 1), _pc(r["known_acc_accepted_mean"], 1)]) + "\\\\")  # noqa: E501
@@ -547,6 +553,135 @@ def few_shot_table_v12():
     _write("few_shot_table.tex", lines)
 
 
+# ---- Response to the faculty review of Draft 12 ----
+
+DSN = {"RWTH": "RWTH", "SDU": "SDU", "SNL_LFP": "SNL LFP", "UL_Purdue": "UL-Purdue", "HUST": "HUST", "XJTU": "XJTU",
+       "NASA_RANDOM": "NASA random usage", "XJTU_RW": "XJTU random walk"}
+
+
+def _rows(path):
+    return list(csv.DictReader(open(ROOT / path)))
+
+
+def whitebox_table():
+    """White-box attacker (the defender's own twin) against the fused detector, from outputs/m3_whitebox."""
+    get = {(r["dataset"], float(r["gain_pct"])): r for r in _rows("outputs/m3_whitebox/whitebox_fused.csv")}
+    lines = ["\\begin{tabular}{lrrrrrrr}", "\\hline", " & \\multicolumn{5}{c}{HUST} & \\multicolumn{2}{c}{XJTU}\\\\",
+             "Gain & AUC fused & AUC twin & AUC SoC & Fused & SoC & AUC fused & Fused\\\\", "\\hline"]
+    for g in (1.0, 2.0, 5.0, 10.0, 25.0):
+        h, x = get[("HUST", g)], get[("XJTU", g)]
+        lines.append(" & ".join([f"{g:g}\\%", f"{float(h['auc_fused']):.2f}", f"{float(h['auc_twin']):.2f}",
+                                 f"{float(h['auc_soc_check']):.2f}", _pc(h["rate_fused"]), _pc(h["rate_soc_check"]),
+                                 f"{float(x['auc_fused']):.2f}", _pc(x["rate_fused"])]) + "\\\\")
+    h, x = get[("HUST", 0.0)], get[("XJTU", 0.0)]
+    lines += ["\\hline", " & ".join(["Clean (FA)", "-", "-", "-", _pc(h["rate_fused"], 1), _pc(h["rate_soc_check"], 1), "-",
+                                     _pc(x["rate_fused"], 1)]) + "\\\\", "\\hline", "\\end{tabular}"]
+    _write("whitebox_table.tex", lines)
+
+
+def noisy_replay_table():
+    """Noisy replays against the repeat, noise-floor and low-pass repeat checks, from outputs/m3_noisy_replay."""
+    get = {(r["dataset"], r["case"], float(r["noise_mV"])): r for r in _rows("outputs/m3_noisy_replay/noisy_replay_summary.csv")}
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline", " & \\multicolumn{3}{c}{HUST} & \\multicolumn{3}{c}{XJTU}\\\\",
+             "Added noise & Repeat & Noise floor & Low-pass rep. & Repeat & Noise floor & Low-pass rep.\\\\", "\\hline"]
+    cols = ("rate_repeat", "rate_noise_floor", "rate_repeat_lowpass")
+    for n in (0.0, 0.25, 0.5, 1.0, 2.0, 5.0):
+        lines.append(" & ".join([f"Replay, {n:g} mV"] + [_pc(get[(ds, "replay", n)][c]) for ds in ("HUST", "XJTU") for c in cols]) + "\\\\")
+    lines += ["\\hline", " & ".join(["Clean (FA)"] + [_pc(get[(ds, "clean", 0.0)][c], 1) for ds in ("HUST", "XJTU") for c in cols]) + "\\\\",
+              "\\hline", "\\end{tabular}"]
+    _write("noisy_replay_table.tex", lines)
+
+
+def load_matched_table():
+    """Two previous cycles against load-matched history under randomized usage, from outputs/m3_load_matched."""
+    import statistics
+    rows = _rows("outputs/m3_load_matched/load_matched_summary.csv")
+    lines = ["\\begin{tabular}{llrrrr}", "\\hline", "Cells & History & Load distance & Fit error (mV) & AUC twin & AUC SoC\\\\", "\\hline"]
+    for ds in ("NASA_RANDOM", "XJTU_RW"):
+        for h, lab in (("previous", "two previous"), ("load_matched", "load-matched")):
+            g = [r for r in rows if r["dataset"] == ds and r["history"] == h and r["onset"] in ("start", "random", "earlier")]
+            lines.append(" & ".join([DSN[ds] if h == "previous" else "", lab, f"{float(g[0]['median_load_distance']):.1f}",
+                                     f"{float(g[0]['median_fit_rmse_mV']):.0f}",
+                                     f"{statistics.mean(float(r['auc_twin']) for r in g):.2f}",
+                                     f"{statistics.mean(float(r['auc_soc_check']) for r in g):.2f}"]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("load_matched_table.tex", lines)
+
+
+def twin_validity_table():
+    """Twin-validity check with fallback to the SoC and repeat checks, from outputs/m3_twin_validity."""
+    lines = ["\\begin{tabular}{llrrrrr}", "\\hline",
+             "Cells & Dataset & Twin invalid & FA fused & FA with check & Detected fused & Detected with check\\\\", "\\hline"]
+    for r in _rows("outputs/m3_twin_validity/twin_validity.csv"):
+        det = lambda k: "-" if r[k] in ("", "nan") else _pc(r[k], 1)  # noqa: E731
+        lines.append(" & ".join([{"test": "Test", "tier_c": "Tier C", "field": "Field"}[r["cells"]], DSN[r["dataset"]],
+                                 _pc(r["twin_invalid_share"]), _pc(r["fa_fused"], 1), _pc(r["fa_with_validity"], 1),
+                                 det("detect_fused"), det("detect_with_validity")]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("twin_validity_table.tex", lines)
+
+
+def soh_gate_fused_table():
+    """SoH shift and the fused gate on consecutive test cycles, from outputs/m2_gate_fused."""
+    units = {"voltage_bias_mV": " mV", "voltage_drift_mV": " mV", "current_gain_pct": "\\%", "current_offset_pct": "\\%",
+             "coordinated_pct": "\\%"}
+    rows = [r for r in _rows("outputs/m2_gate_fused/soh_gate_fused_summary.csv") if r["attack"] != "clean"]
+    get = {(r["dataset"], r["attack"], float(r["magnitude"])): r for r in rows}
+    keys = sorted({(r["attack"], float(r["magnitude"])) for r in rows})
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline", " & \\multicolumn{3}{c}{HUST} & \\multicolumn{3}{c}{XJTU}\\\\",
+             "Attack & Harmful & Harmful released & P95 released & Harmful & Harmful released & P95 released\\\\", "\\hline"]
+    for a, m in keys:
+        lab = FAM[a] + ("" if a == "voltage_freeze" else f" {m:g}{units[a]}")
+        cells = [lab]
+        for ds in ("HUST", "XJTU"):
+            r = get[(ds, a, m)]
+            p95 = r["p95_abs_shift_released_pp"]
+            cells += [_pc(r["harmful"]), _pc(r["harmful_released"]), "-" if p95 in ("", "nan") else f"{float(p95):.1f}"]
+        lines.append(" & ".join(cells) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("soh_gate_fused_table.tex", lines)
+
+
+def anchor_life_table():
+    """Anchor twin fitted once: false alarms by cycles since anchoring on the Tier C cells, from outputs/m3_long."""
+    rows = _rows("outputs/m3_long/anchor_life.csv")
+    bins = ["0-24", "25-49", "50-99", "100-199", "200-399", "400+"]
+    lines = ["\\begin{tabular}{ll" + "r" * len(bins) + "}", "\\hline",
+             "Threshold & Dataset & " + " & ".join(b.replace("-", " to ") for b in bins) + "\\\\", "\\hline"]
+    for gate, lab in (("pooled gate", "pooled"), ("strict (HUST) gate", "strict (HUST)")):
+        for k, ds in enumerate(("RWTH", "SDU", "SNL_LFP", "UL_Purdue")):
+            get = {r["cycles_since_anchor"]: r for r in rows if r["gate"] == gate and r["dataset"] == ds}
+            lines.append(" & ".join([lab if k == 0 else "", DSN[ds]] +
+                                    [_pc(get[b]["anchor_false_alarm"], 1) if b in get else "-" for b in bins]) + "\\\\")
+        lines.append("\\hline")
+    lines += ["\\end{tabular}"]
+    _write("anchor_life_table.tex", lines)
+
+
+def rebaseline_table():
+    """Re-baselines of the recovery rule and those the anchor check refuses, from outputs/m3_long."""
+    lines = ["\\begin{tabular}{llrrrr}", "\\hline", "Case & Dataset & Drift (mV/cycle) & Cycles & Re-baselines & Refused\\\\", "\\hline"]
+    for r in _rows("outputs/m3_long/rebaseline_check.csv"):
+        if r["case"].startswith("Tier C, pooled") or r["dataset"] == "XJTU":
+            continue
+        case = "Tier C, strict gate" if r["case"].startswith("Tier C") else "HUST 30-cycle runs"
+        lines.append(" & ".join([case, DSN[r["dataset"]], f"{float(r['rate_mV_per_cycle']):g}", r["cycles"], r["rebaselines"],
+                                 r["refused"]]) + "\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("rebaseline_table.tex", lines)
+
+
+def review_tables():
+    whitebox_table()
+    noisy_replay_table()
+    load_matched_table()
+    twin_validity_table()
+    soh_gate_fused_table()
+    anchor_life_table()
+    rebaseline_table()
+
+
+
 def draft12_tables():
     ekf_table()
     primary_table()
@@ -559,6 +694,7 @@ def draft12_tables():
     string_fused_table()
     unknown_table()
     few_shot_table_v12()
+    review_tables()
 
 
 def main():
@@ -584,7 +720,7 @@ def main():
     delay_table()
     poison_table()
     more_labs_table()
-    persistent_table()
+    persistent_table(cusum=("naive", "gated"))
     persistent_table("outputs/m3_persistent_runs", "persistent_runs_table.tex", cusum=("naive", "gated"))
     draft12_tables()
     print("figures and auc_table.tex written")
