@@ -1,12 +1,17 @@
 # EV-Battery-Framework: Secure & Explainable Predictive Intelligence for Electric Vehicles
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 199 Passed](https://img.shields.io/badge/tests-199%20passed-brightgreen.svg)]()
+[![Tests: 224 Passed](https://img.shields.io/badge/tests-224%20passed-brightgreen.svg)]()
 [![Corpus: 44GB Parquet](https://img.shields.io/badge/corpus-44GB%20Parquet-orange.svg)]()
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24819508.svg)](https://doi.org/10.5281/zenodo.24819508)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Detecting, explaining and repairing tampered battery sensor data with per-cell physics twins and data-driven health estimation, measured on real recordings from 353 cells.**
 
 > **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–26) holds the final method and every reported result, measured on held-out real cells; Section 0.7 adds the November 2026 revision for the research paper (detection without a known onset, persistent attacks, stronger baselines, trust-aware SOH). The paper itself is a LaTeX source in [`paper/`](paper/README.md). Sections 1–8 and 13 cover the repository, data, attack simulator, features and how to run everything. Sections 9–12 are short summaries of superseded work (Notebooks 04–11), and [`future_scope.md`](future_scope.md) lists the open items.
+
+
+> **Cite:** I. Rastogi, V. Dwivedi and V. Nehra, *ev-battery-tamper-twin* (v1.0.0), Zenodo, 2026, doi: [10.5281/zenodo.24819509](https://doi.org/10.5281/zenodo.24819509). All versions: [10.5281/zenodo.24819508](https://doi.org/10.5281/zenodo.24819508). See also [`CITATION.cff`](CITATION.cff).
 
 ---
 
