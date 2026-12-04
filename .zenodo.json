@@ -1,5 +1,5 @@
 {
-  "title": "EV-Battery-Framework: open-loop digital twin for tamper-aware state-of-health estimation, attack injector and data-conversion scripts",
+  "title": "ev-battery-tamper-twin: open-loop digital twin for tamper-aware state-of-health estimation, attack injector and data-conversion scripts",
   "upload_type": "software",
   "creators": [
     {"name": "Rastogi, Ishaan", "affiliation": "Amity University Uttar Pradesh"},

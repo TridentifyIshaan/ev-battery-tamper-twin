@@ -201,7 +201,7 @@ The codebase is organized as an end-to-end cyber-physical battery intelligence p
 ### Repository Tree Organization
 
 ```text
-EV-Battery-Framework/
+ev-battery-tamper-twin/
 ├── requirements.txt                         # Step 0: Python dependencies & runtime environment
 ├── requirements-lock.txt                    # Exact versions used for the reported local runs
 ├── ruff.toml                                # Lint settings
