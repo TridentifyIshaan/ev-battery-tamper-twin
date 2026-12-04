@@ -11,7 +11,7 @@
 > **Start here: [Section 0](#0-real-data-framework-final-results)** gives the paper's results and the notebook or script behind each table. The paper is a LaTeX source in [`paper/`](paper/README.md). Sections 1–8 and 13 cover the repository, data, attack simulator, features and how to run everything; Sections 9–12 summarise superseded work, and [`future_scope.md`](future_scope.md) lists the open items.
 
 
-> **Cite:** I. Rastogi, V. Dwivedi and V. Nehra, *ev-battery-tamper-twin* (v1.0.0), Zenodo, 2026, doi: [10.5281/zenodo.24819509](https://doi.org/10.5281/zenodo.24819509). All versions: [10.5281/zenodo.24819508](https://doi.org/10.5281/zenodo.24819508). See also [`CITATION.cff`](CITATION.cff).
+> **Cite:** I. Rastogi, V. Dwivedi and V. Nehra, *ev-battery-tamper-twin* (v1.0.1), Zenodo, 2026, doi: [10.5281/zenodo.24822230](https://doi.org/10.5281/zenodo.24822230). All versions: [10.5281/zenodo.24819508](https://doi.org/10.5281/zenodo.24819508). See also [`CITATION.cff`](CITATION.cff).
 
 ---
 
