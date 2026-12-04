@@ -1,0 +1,59 @@
+{
+ "HUST": {
+  "alpha": 0.00846730168958857,
+  "union_fpr_val": 0.009487666034155597,
+  "fade_max": 26.885527315300152,
+  "coef": {
+   "twin": {
+    "intercept": 16.062334205236567,
+    "slope_per_point": 0.0
+   },
+   "soc_check": {
+    "intercept": 2792.7972845367453,
+    "slope_per_point": 258.05183886726473
+   },
+   "repeat": {
+    "intercept": -0.13663267107847396,
+    "slope_per_point": 0.0
+   }
+  }
+ },
+ "XJTU": {
+  "alpha": 0.008089818398029818,
+  "union_fpr_val": 0.009230769230769232,
+  "fade_max": 25.35287761645621,
+  "coef": {
+   "twin": {
+    "intercept": 359.48132612313884,
+    "slope_per_point": 0.0
+   },
+   "soc_check": {
+    "intercept": 6359.774312717255,
+    "slope_per_point": 0.0
+   },
+   "repeat": {
+    "intercept": -0.20076227545941586,
+    "slope_per_point": 0.0
+   }
+  }
+ },
+ "pooled": {
+  "alpha": 0.005309142198557309,
+  "union_fpr_val": 0.009389671361502348,
+  "fade_max": 26.885527315300152,
+  "coef": {
+   "twin": {
+    "intercept": 344.69062008852745,
+    "slope_per_point": 0.0
+   },
+   "soc_check": {
+    "intercept": 6179.3322067394665,
+    "slope_per_point": 300.6008533108636
+   },
+   "repeat": {
+    "intercept": 1.6718781907985045,
+    "slope_per_point": 0.0
+   }
+  }
+ }
+}

@@ -671,8 +671,54 @@ def rebaseline_table():
     _write("rebaseline_table.tex", lines)
 
 
+def whitebox_string_table():
+    """White-box attacker on simulated six-cell HUST strings, from outputs/m3_whitebox/whitebox_string.csv."""
+    rows = _rows("outputs/m3_whitebox/whitebox_string.csv")
+    get = {(r["attack"], float(r["gain_pct"])): r for r in rows}
+    ind, rew = "whitebox, pack sensor independent", "whitebox, pack frame rewritten"
+    lines = ["\\begin{tabular}{lrrrrrr}", "\\hline",
+             " & \\multicolumn{2}{c}{Both attacks} & \\multicolumn{2}{c}{Pack sensor independent}"
+             " & \\multicolumn{2}{c}{Pack frame rewritten}\\\\",
+             "Gain & Twin & SoC & String sum & Fused & String sum & Fused\\\\", "\\hline"]
+    for g in sorted({float(r["gain_pct"]) for r in rows if r["attack"] == ind}):
+        a, b = get[(ind, g)], get[(rew, g)]
+        lines.append(" & ".join([f"{g:g}\\%", _pc(a["rate_twin"]), _pc(a["rate_soc_check"]), _pc(a["rate_string_sum"]),
+                                 _pc(a["rate_fused"]), _pc(b["rate_string_sum"]), _pc(b["rate_fused"])]) + "\\\\")
+    c = get[("clean", 0.0)]
+    lines += ["\\hline", " & ".join(["Clean (FA)", _pc(c["rate_twin"], 1), _pc(c["rate_soc_check"], 1),
+                                     _pc(c["rate_string_sum"], 1), _pc(c["rate_fused"], 1), "-", "-"]) + "\\\\",
+              "\\hline", "\\end{tabular}"]
+    _write("whitebox_string_table.tex", lines)
+
+
+def sdu_table():
+    """SDU false alarms by SoH range and by test protocol, and SoH-aware thresholds, from outputs/m3_soh_aware."""
+    br = _rows("outputs/m3_soh_aware/sdu_false_alarm_breakdown.csv")
+    lines = ["\\begin{tabular}{llrrrrr}", "\\hline", "Grouping & Group & Cells & Cycles & FA fused & FA twin & FA SoC\\\\",
+             "\\hline"]
+    for by, name in (("soh_range", "SoH (\\%)"), ("charge_A", "Charge current (A)")):
+        first = True
+        for r in (r for r in br if r["by"] == by):
+            lines.append(" & ".join([name if first else "", r["group"].replace("-", " to "), r["cells"], r["cycles"],
+                                     _pc(r["fa"], 1), _pc(r["fa_twin"], 1), _pc(r["fa_soc"], 1)]) + "\\\\")
+            first = False
+        lines.append("\\hline")
+    sm = {(r["cells"], r["dataset"]): r for r in _rows("outputs/m3_soh_aware/soh_aware_summary.csv")}
+    lines += ["\\multicolumn{7}{l}{SoH-aware thresholds: FA fixed $\\rightarrow$ SoH-aware}\\\\"]
+    for (cells, ds) in (("tier_c", "SDU"), ("tier_c", "SNL_LFP"), ("tier_c", "UL_Purdue"), ("test", "HUST"), ("test", "XJTU")):
+        r = sm[(cells, ds)]
+        tag = "Tier C" if cells == "tier_c" else "Test"
+        lines.append(f"\\multicolumn{{7}}{{l}}{{{tag} {DSN[ds]}: {_pc(r['fa_fixed'], 1)} $\\rightarrow$ {_pc(r['fa_soh_aware'], 1)}"
+                     + ("" if r["detect_fixed"] in ("", "nan") else
+                        f"; detected {_pc(r['detect_fixed'], 1)} $\\rightarrow$ {_pc(r['detect_soh_aware'], 1)}") + "}\\\\")
+    lines += ["\\hline", "\\end{tabular}"]
+    _write("sdu_table.tex", lines)
+
+
 def review_tables():
     whitebox_table()
+    whitebox_string_table()
+    sdu_table()
     noisy_replay_table()
     load_matched_table()
     twin_validity_table()

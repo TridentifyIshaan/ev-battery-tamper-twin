@@ -7,7 +7,12 @@ same dataset (consecutive cycles, HUST and XJTU) and evaluated on the test cells
 * noise floor: log ratio of the received cycle's sample-to-sample voltage noise
   (1.4826 MAD of the first differences) to the median of its two history cycles;
 * low-pass repeat: the archive repeat distance after a moving median over 9 samples of the
-  received and of every earlier cycle, so added white noise is removed before matching.
+  received and of every earlier cycle, so added white noise is removed before matching;
+* whiteness: the drop of the lag-1 autocorrelation of the first voltage differences against the
+  median of the two history cycles. Recorded voltage changes smoothly, so successive differences
+  are positively correlated (about +0.2 to +0.5); added white noise pulls the correlation towards
+  -0.5. Unlike the noise floor it tests the shape of the noise, not its level;
+* noise floor or whiteness: both under one 1 % budget (a common per-check quantile level).
 
 Cases: every clean cycle, and replays of the cycle received 1, 4, 10 or 24 cycles earlier,
 mapped onto the received timestamps, with 0, 0.25, 0.5, 1, 2 or 5 mV of white noise.
@@ -42,6 +47,13 @@ def floor(v):
     return 1.4826 * float(np.median(np.abs(d - np.median(d)))) + 1e-6
 
 
+def lag1(v):
+    d = np.diff(v)
+    d = d - d.mean()
+    den = float(np.dot(d, d))
+    return float(np.dot(d[:-1], d[1:]) / den) if den > 0 else 0.0
+
+
 def score_cell(stream, cell, split):
     seq = _received_sequence(stream, cell)
     raw, low = RepeatArchive(), RepeatArchive()
@@ -49,10 +61,12 @@ def score_cell(stream, cell, split):
         raw.add(t, v)
         low.add(t, median_filter(v, W, mode="nearest"))
     nf = [floor(v) for _, _, (_, v, _) in seq]
+    wh = [lag1(v) for _, _, (_, v, _) in seq]
     rows = []
     for p in range(2, len(seq)):
         t, v, _ = seq[p][2]
         ref = np.median(nf[p - 2:p])
+        ref_w = float(np.median(wh[p - 2:p]))
         rng = np.random.default_rng([p, zlib.crc32(cell.encode())])
         cases = [("clean", 0, 0.0, v)]
         for g in GAPS:
@@ -64,6 +78,7 @@ def score_cell(stream, cell, split):
             rows.append({"cell": cell, "dataset": cell.split("/")[0], "split": split, "position": p, "case": kind,
                          "gap": g, "noise_mV": s,
                          "noise_floor": float(np.log10(floor(vv) / ref)),
+                         "whiteness": ref_w - lag1(vv),
                          "repeat": raw.scores(t, vv, upto=p)["distance"],
                          "repeat_lowpass": low.scores(t, median_filter(vv, W, mode="nearest"), upto=p)["distance"]})
     return rows
@@ -81,7 +96,7 @@ def main():
     df = pd.DataFrame([r for p in parts for r in p])
     df.to_parquet(OUT / "noisy_replay_scores.parquet", index=False)
 
-    checks = ("repeat", "noise_floor", "repeat_lowpass")
+    checks = ("repeat", "noise_floor", "repeat_lowpass", "whiteness")
     rows = []
     for ds, g in df.groupby("dataset"):
         val, te = g[(g.split == "val") & (g.case == "clean")], g[g.split == "test"]
@@ -91,6 +106,9 @@ def main():
         both = max(a for a in alphas if ((val.noise_floor > threshold_at_fpr(val.noise_floor, a))
                                          | (val.repeat_lowpass > threshold_at_fpr(val.repeat_lowpass, a))).mean() <= 0.01)
         tb = {c: threshold_at_fpr(val[c].dropna(), both) for c in ("noise_floor", "repeat_lowpass")}
+        both_w = max(a for a in alphas if ((val.noise_floor > threshold_at_fpr(val.noise_floor, a))
+                                           | (val.whiteness > threshold_at_fpr(val.whiteness, a))).mean() <= 0.01)
+        tw = {c: threshold_at_fpr(val[c].dropna(), both_w) for c in ("noise_floor", "whiteness")}
         cl = te[te.case == "clean"]
         for (kind, s), h in [(("clean", 0.0), cl)] + list(te[te.case == "replay"].groupby(["case", "noise_mV"])):
             r = {"dataset": ds, "case": kind, "noise_mV": s, "n": len(h)}
@@ -99,6 +117,7 @@ def main():
                 if kind == "replay":
                     r[f"auc_{c}"] = roc_auc(cl[c].dropna(), h[c].dropna())
             r["rate_both_new"] = float(((h.noise_floor > tb["noise_floor"]) | (h.repeat_lowpass > tb["repeat_lowpass"])).mean())
+            r["rate_floor_or_whiteness"] = float(((h.noise_floor > tw["noise_floor"]) | (h.whiteness > tw["whiteness"])).mean())
             rows.append(r)
     res = pd.DataFrame(rows)
     res.to_csv(OUT / "noisy_replay_summary.csv", index=False)

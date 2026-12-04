@@ -31,7 +31,7 @@
 \maketitle
 
 \begin{abstract}
-This supplement holds the results that support the main paper but are not needed to follow it: the registered dataset views, the earlier stored-cycle and known-onset evaluation, diagnosis with a known onset and the rejection of unseen attack families, reconstruction of quarantined gaps and the poisoning test, the detection delay, few-shot transfer of the SoH estimator, the SoH gate, further detail on the genuinely aged control cells, and further analyses: a white-box attacker, noisy replays, load-matched history under randomized usage, the anchor twin over full lives and the anchor check before a re-baseline, and a twin-validity check. Sections of the main paper are referred to as ``main Section~VI-C''.
+This supplement holds the results that support the main paper but are not needed to follow it: the registered dataset views, the earlier stored-cycle and known-onset evaluation, diagnosis with a known onset and the rejection of unseen attack families, reconstruction of quarantined gaps and the poisoning test, the detection delay, few-shot transfer of the SoH estimator, the SoH gate, further detail on the genuinely aged control cells, and further analyses: a white-box attacker on single cells and on strings, noisy replays, load-matched history under randomized usage, the anchor twin over full lives and the anchor check before a re-baseline, a twin-validity check, and SoH-aware thresholds with a study of the SDU false alarms. Sections of the main paper are referred to as ``main Section~VI-C''.
 \end{abstract}
 
 \section{Dataset Views and Trust Tiers}
@@ -490,7 +490,7 @@ Gradient boosting was trained on the source training cells plus $k$ training cel
 
 \section{Attacks Beyond the Threat Model of the Main Results}
 \label{sec:beyond}
-\textit{White-box attacker.} The attacker of the main results does not know the twin. Here the attacker knows the fitted twin of each cycle and applies a current gain $g$ from the first sample while rewriting the voltage as $V + \hat V(I_{\mathrm{f}}) - \hat V(I)$, so that the twin residual is unchanged. On HUST the twin is then blind by construction (AUC 0.50, Table~\ref{tab:whitebox}), and the fused detector flagged 4 to 50\% of cycles for gains of 1 to 25\%, all through the SoC check, whose charge lookup the attacker did not fit; on XJTU it flagged 5 to 20\%. An attacker who also fits the charge lookup would escape both checks, so against a white-box attacker the defence must rest on what the attacker cannot read or rewrite: a pack sensor on the string sum, authenticated sensing, or the check-up anchor.
+\textit{White-box attacker.} The attacker of the main results does not know the twin. Here the attacker knows the fitted twin of each cycle and applies a current gain $g$ from the first sample while rewriting the voltage as $V + \hat V(I_{\mathrm{f}}) - \hat V(I)$, so that the twin residual is unchanged. On HUST the twin is then blind by construction (AUC 0.50, Table~\ref{tab:whitebox}), and the fused detector flagged 4 to 50\% of cycles for gains of 1 to 25\%, all through the SoC check, whose charge lookup the attacker did not fit; on XJTU it flagged 5 to 20\%. An attacker who also fits the charge lookup would escape both checks, so against a white-box attacker the defence must rest on what the attacker cannot read or rewrite.
 
 \begin{table}[!t]
 \caption{White-box attacker (current gain, voltage rewritten through the fitted twin) on consecutive test cycles: AUC of the fused detector and its components, and share of cycles flagged at the 1\% budget.}
@@ -501,7 +501,18 @@ Gradient boosting was trained on the source training cells plus $k$ training cel
 \end{adjustbox}
 \end{table}
 
-\textit{Noisy replays.} A replayed cycle with added Gaussian noise defeats the repeat check, which looks for near-identical cycles. Two checks were tried (Table~\ref{tab:noisyreplay}): a noise-floor check, which flags a cycle whose sample-to-sample voltage noise is far above the cell's own, and the repeat check on low-passed voltage (nine-sample median). On HUST the noise floor flagged 19\% of replays with 0.5~mV noise, 86\% with 1~mV and all with 2 and 5~mV, at 0.8\% clean false alarms; with the repeat check, which still flags 10\% at 0.25~mV, the escape band is now noise of about 0.5~mV. On XJTU, whose recorded voltage is noisier, the noise floor flagged only 2 to 6\%. Low-passing did not help the repeat check. The noise-floor check is not part of the fused detector of the main results.
+\textit{White-box attacker on a string.} On the simulated six-cell HUST strings of main Section~VI-H, the same attacker falsifies the shared current sensor and rewrites every cell's voltage through that cell's own twin (Table~\ref{tab:wbstring}). The per-cell twins stayed at their clean level and the SoC check caught 0 to 96\% as on single cells, but the string sum against an independent pack-voltage sensor flagged every attacked cycle at every gain from 1 to 25\%, because the rewritten cell voltages no longer add up to the measured pack voltage. If the attacker can also rewrite the pack-voltage frame, the string sum stays at its clean level and only the SoC check remains. An independent, ideally authenticated, pack-voltage measurement therefore defeats this attacker, and the attack surface reduces to that one sensor.
+
+\begin{table}[!t]
+\caption{White-box attacker on simulated six-cell HUST strings (current gain from the first sample, every cell voltage rewritten through its own twin): share of attacked string cycles flagged at the 1\% validation thresholds of main Table~XII, with an independent pack-voltage sensor and with the pack frame rewritten as well.}
+\label{tab:wbstring}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{whitebox_string_table.tex}
+\end{adjustbox}
+\end{table}
+
+\textit{Noisy replays.} A replayed cycle with added Gaussian noise defeats the repeat check, which looks for near-identical cycles. Two checks were tried (Table~\ref{tab:noisyreplay}): a noise-floor check, which flags a cycle whose sample-to-sample voltage noise is far above the cell's own, and the repeat check on low-passed voltage (nine-sample median). On HUST the noise floor flagged 19\% of replays with 0.5~mV noise, 86\% with 1~mV and all with 2 and 5~mV, at 0.8\% clean false alarms; with the repeat check, which still flags 10\% at 0.25~mV, the escape band is now noise of about 0.5~mV. On XJTU, whose recorded voltage is noisier, the noise floor flagged only 2 to 6\%. Low-passing did not help the repeat check. A whiteness check, the drop of the lag-1 autocorrelation of the voltage differences (recorded differences are positively correlated, about $+0.2$ to $+0.5$, and added white noise pulls them towards $-0.5$), did not work either: mapping a replayed cycle onto the received timestamps smooths it and raises the correlation more than the added noise lowers it (AUC 0.07 to 0.17 on HUST up to 2~mV). The noise-floor check is not part of the fused detector of the main results.
 
 \begin{table}[!t]
 \caption{Replays with added voltage noise on consecutive test cycles: share flagged by the repeat check, a noise-floor check and the repeat check on low-passed voltage, each at its 1\% validation threshold.}
@@ -580,7 +591,18 @@ On all 1,322 stored cycles of the 60 Tier C cells that have two earlier stored c
 \end{adjustbox}
 \end{table}
 
-\textit{The SDU cells.} The 15 SDU cells are all labelled as in their first use phase in the source, and they were cycled between 3.0 and 4.2~V, so they are not LFP cells. They are sampled every 10~s, spend 21\% of the time at rest and use seven current levels, and they are cycled far deeper into life than the other control cells. Their false alarms (15\% for the fused detector) fall on late-life cycles through the SoC check, consistent with a charge lookup that ages faster than two history cycles describe. SDU trains no SoH model, its SoH labels come from capacity, and detection does not use the chemistry.
+\textit{The SDU cells.} The 15 SDU cells are all labelled as in their first use phase in the source, and they were cycled between 3.0 and 4.2~V, so they are not LFP cells. They are sampled every 10~s, spend 21\% of the time at rest and use seven current levels, and they are cycled far deeper into life than the other control cells. SDU trains no SoH model, its SoH labels come from capacity, and detection does not use the chemistry.
+
+\textit{SDU false alarms and SoH-aware thresholds.}\label{sec:sdu} The fused detector's 15.4\% false alarms on SDU do not grow with age: they are 14 to 17\% in every SoH range, including above 95\% (Table~\ref{tab:sdu}). They depend on the test protocol instead: the six cells charged at 1.1~A (cycles of about 3.4~h, over 1,000 cycles each) raised 26.9\%, all of the twin's alarms among them, while the other protocols raised 0 to 20\%, mostly through the SoC check. Thresholds that rise with capacity fade, fitted on the validation cells by a linear quantile regression of each component's clean score on $100 - \mathrm{SoH}$ under the same 1\% union budget and held constant below the lowest validation SoH (73\%), therefore did not help: SDU fell only from 15.4 to 14.2\%, the other control cells did not change, and clean false alarms on the HUST test cells rose from 0.8 to 1.8\%. The SDU false alarms point to a protocol whose cycles the two history cycles describe poorly, not to ageing.
+
+\begin{table}[!t]
+\caption{Clean false alarms (FA) of the pooled fused detector on the SDU control cells by SoH range and by test protocol (median charge current), with the components that raised them, and the effect of SoH-aware thresholds.}
+\label{tab:sdu}
+\centering\footnotesize
+\begin{adjustbox}{max width=\columnwidth}
+\input{sdu_table.tex}
+\end{adjustbox}
+\end{table}
 
 \textit{Temperature.} A temperature-dependent ohmic term, $R_0\,(1 + \beta\,(T - T_{\mathrm{ref}}))$, was fitted on the residual of the two history cycles and removed from the evaluated cycle's residual, on the XJTU test cells and the 903 Tier C cycles that record temperature.
 \label{sec:temperature}

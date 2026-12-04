@@ -50,7 +50,7 @@ These are the results of the paper (`paper/main.pdf`, supplement `paper/suppleme
 | Slow drift and full-life refit | [48](notebooks/48_long_drift_and_full_life_refit.ipynb) | `outputs/m3_long/` | Tables VIII, IX |
 | **M5 + M6** onset-free diagnosis and repair; adaptive attacker | [49](notebooks/49_onset_free_diagnosis_repair_adaptive.ipynb) | `outputs/m5_m6_onset_free/` | Table X |
 | Simulated six-cell strings | [27](notebooks/27_cross_cell_consistency.ipynb) | `outputs/m3_string/` | Table XII |
-| White-box attacker, noisy replays, load-matched history, twin validity, fused SoH gate, anchor over full life | `tools/whitebox_attacker.py`, `noisy_replay_checks.py`, `load_matched_history.py`, `twin_validity.py`, `soh_gate_fused.py`, `anchor_life_analysis.py` | `outputs/m3_whitebox/` and siblings | Supplement S9 to S12 |
+| White-box attacker on cells and strings, noisy replays, load-matched history, twin validity, fused SoH gate, anchor over full life, SoH-aware thresholds | `tools/whitebox_attacker.py`, `whitebox_string.py`, `soh_aware_thresholds.py`, `noisy_replay_checks.py`, `load_matched_history.py`, `twin_validity.py`, `soh_gate_fused.py`, `anchor_life_analysis.py` | `outputs/m3_whitebox/` and siblings | Supplement S9 to S12 |
 
 Library code is in `src/battery_loader/` (`bundle.py`, `soh_curves.py`, `twin.py`, `detect.py`, `fused.py`, `baselines.py`). Notebooks not listed here re-check or extend these steps and feed the supplement.
 
@@ -81,7 +81,7 @@ The twin, an open-loop charge-consistency (SoC) check and an archive repeat chec
 | XJTU (4), sharp end-of-discharge knee | 0.70 / 0.62 / 0.71 | 0.91 |
 | NASA randomized usage (28) | 0.52 / 0.50 / 0.53 | 0.95 |
 
-False alarms on 60 genuinely aged, never-attacked control cells: RWTH 0 %, SNL LFP 3.3 %, UL-Purdue 1.4 %, but 15.4 % on the long-cycled SDU cells.
+False alarms on 60 genuinely aged, never-attacked control cells: RWTH 0 %, SNL LFP 3.3 %, UL-Purdue 1.4 %, but 15.4 % on the SDU cells, concentrated in one test protocol rather than in late life (thresholds that rise with SoH do not remove them; supplement S12).
 
 ### 0.5 Diagnosis and repair (Table X)
 
@@ -89,7 +89,7 @@ Alarmed attacks are attributed to their family with 95.8 % accuracy without a kn
 
 ### 0.6 Limits
 
-Detection is weak on cells with a sharp end-of-discharge knee (XJTU) and at chance under randomized usage. A replay with about 0.5 mV of added noise, an attacker who fits both the twin and the charge lookup, and a drift at the rate of genuine ageing escape. All attacks are injected in software. Details and the supporting analyses are in the supplement.
+Detection is weak on cells with a sharp end-of-discharge knee (XJTU) and at chance under randomized usage. A replay with about 0.5 mV of added noise, an attacker who fits both the twin and the charge lookup (unless an independent pack-voltage sensor is present, which catches it on every cycle on simulated strings), and a drift at the rate of genuine ageing escape. All attacks are injected in software. Details and the supporting analyses are in the supplement.
 
 Earlier exploratory results (stored-cycle protocol, known onset, Notebooks 14 to 26) are kept in the git history and summarised in the supplement.
 

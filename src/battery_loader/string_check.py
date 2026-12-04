@@ -249,6 +249,19 @@ def evaluate_string(streams: pd.DataFrame, members: Sequence[str], targets: Sequ
                     onset, dev_ = onset_for(mode, len(t), rng)
                     vv = v.copy()
                     dpack = zero.copy()
+                    if fam == "whitebox_pct":
+                        # White-box attacker: scales the shared current from the first sample and
+                        # rewrites every cell's voltage through that cell's own fitted twin, so every
+                        # per-cell twin residual is unchanged (onset ignored).
+                        ia = i_str * (1.0 + mag / 100.0)
+                        for c in range(n):
+                            dv = twins[c].predict(t, ia) - twins[c].predict(t, i_str)
+                            vv[:, c] = v[:, c] + dv
+                            if pack_rewritten:
+                                dpack = dpack + dv
+                        rows.append({**base, "mode": mode, "attack": name, "magnitude": mag, "target": "",
+                                     "onset_frac": 0.0, **string_scores(vv, ia, dpack)})
+                        continue
                     ia = apply_attack(v[:, 0], i_str, fam, mag, onset, 0.0, dev_)[1]
                     if fam == "coordinated_pct":
                         for c in range(n):
