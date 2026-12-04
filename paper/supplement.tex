@@ -1,4 +1,4 @@
-% Supplementary material for paper/main.tex (Draft 12). Build this first:
+% Supplementary material for paper/main.tex. Build this first:
 %   cd paper && tectonic --keep-intermediates supplement.tex && tectonic main.tex
 % Same rule as main.tex: every number must match the saved outputs under outputs/.
 \documentclass[journal]{IEEEtran}
@@ -31,7 +31,7 @@
 \maketitle
 
 \begin{abstract}
-This supplement holds the results that support the main paper but are not needed to follow it: the registered dataset views, the earlier stored-cycle and known-onset evaluation, diagnosis with a known onset and the rejection of unseen attack families, reconstruction of quarantined gaps and the poisoning test, the detection delay, few-shot transfer of the SoH estimator, the SoH gate, further detail on the genuinely aged control cells, and the analyses added in response to the review of Draft 12: a white-box attacker, noisy replays, load-matched history under randomized usage, the anchor twin over full lives and the anchor check before a re-baseline, and a twin-validity check. Sections of the main paper are referred to as ``main Section~VI-C''.
+This supplement holds the results that support the main paper but are not needed to follow it: the registered dataset views, the earlier stored-cycle and known-onset evaluation, diagnosis with a known onset and the rejection of unseen attack families, reconstruction of quarantined gaps and the poisoning test, the detection delay, few-shot transfer of the SoH estimator, the SoH gate, further detail on the genuinely aged control cells, and further analyses: a white-box attacker, noisy replays, load-matched history under randomized usage, the anchor twin over full lives and the anchor check before a re-baseline, and a twin-validity check. Sections of the main paper are referred to as ``main Section~VI-C''.
 \end{abstract}
 
 \section{Dataset Views and Trust Tiers}
@@ -454,7 +454,7 @@ These delays are for the twin alone on the stored cycles of the earlier protocol
 
 \section{Few-Shot Transfer of the SoH Estimator}
 \label{sec:fewshot}
-Gradient boosting was trained on the source training cells plus $k$ training cells of the target dataset, or on the $k$ target cells alone, with the target's voltage window, and tested on the target's test cells; each $k$ was drawn 10 times (Table~\ref{tab:fewshot}). With 1 to 4 target cells the error varied by up to $\pm 7$~pp between draws (Farasis to XJTU: 1.6 to 19~pp at $k=4$), so a single draw is not informative. Only Stanford to HUST and Farasis to XJTU reached about 2~pp, at 16 target cells; HUST to Stanford levelled off at 2.1~pp and XJTU to Farasis at 3.3 to 3.5~pp, its own in-dataset figure being 3.4~pp. The target cells alone matched or beat the pooled model from $k=8$, so the benefit comes from target data. Adding only the first 5 to 50 labelled cycles of every target training cell left 5.4 to 12.4~pp, because early life covers only the top of the SoH range. At $k=0$ there is no draw: each value is one deterministic fit on the source cells. These values differ from Draft 11 (8.2 to 7.7~pp for Stanford to HUST, 27.2 to 23.6~pp for Farasis to XJTU) because the experiment was rerun on the rebuilt cycle data of Draft 12 (for example 17,406 instead of 17,407 Farasis source cycles), which changes the source training set; they also differ from the 10 to 29\% of main Section~VI-A, which uses each source dataset's own voltage window.
+Gradient boosting was trained on the source training cells plus $k$ training cells of the target dataset, or on the $k$ target cells alone, with the target's voltage window, and tested on the target's test cells; each $k$ was drawn 10 times (Table~\ref{tab:fewshot}). With 1 to 4 target cells the error varied by up to $\pm 7$~pp between draws (Farasis to XJTU: 1.6 to 19~pp at $k=4$), so a single draw is not informative. Only Stanford to HUST and Farasis to XJTU reached about 2~pp, at 16 target cells; HUST to Stanford levelled off at 2.1~pp and XJTU to Farasis at 3.3 to 3.5~pp, its own in-dataset figure being 3.4~pp. The target cells alone matched or beat the pooled model from $k=8$, so the benefit comes from target data. Adding only the first 5 to 50 labelled cycles of every target training cell left 5.4 to 12.4~pp, because early life covers only the top of the SoH range. At $k=0$ there is no draw: each value is one deterministic fit on the source cells. These values differ from the 10 to 29\% of main Section~VI-A, which uses each source dataset's own voltage window.
 
 \begin{table*}[!t]
 \caption{SoH RMSE (pp) on the target test cells, mean $\pm$ s.d. over 10 random draws of the $k$ target training cells (one draw when $k$ is all of them), for the source training cells plus the target cells and for the target cells alone, against the model trained on the target's own training set (Own).}
@@ -467,7 +467,7 @@ Gradient boosting was trained on the source training cells plus $k$ training cel
 
 \section{Trust-Aware SoH}
 \label{sec:gate}
-\textit{Fused gate on consecutive cycles.} The SoH estimators of HUST and XJTU were retrained on the training cells, and every consecutive test cycle was scored clean and under each attack from the first sample, with the $Q(V)$ curves rebuilt from the received samples and the charge integrated from the received current. The gate is the fused detector of the main paper at its 1\% budget, so an estimate is released only when none of the twin, the SoC check and the repeat check alarms (Table~\ref{tab:gatefused}). On HUST it released a harmful estimate (shift above 1~pp) on 0 to 6\% of attacked cycles for every attack except a 10~mV bias (11\%), and the 95th percentile of the shift over released estimates was 1.5 to 5.0~pp. On XJTU, where detection is weak, 29 to 59\% of attacked cycles released a harmful estimate; only the voltage freeze was always withheld. The gate therefore bounds the SoH distortion by what the detector misses, and is useful only where the detector is.
+\textit{Fused gate on consecutive cycles.} The SoH estimators of HUST and XJTU were retrained on the training cells, and every consecutive test cycle was scored clean and under each attack from the first sample, with the $Q(V)$ curves rebuilt from the received samples and the charge integrated from the received current. The gate is the fused detector of the main paper at its 1\% budget, so an estimate is released only when none of the twin, the SoC check and the repeat check alarms (Table~\ref{tab:gatefused}, Fig.~\ref{fig:sohgate}). On HUST it released a harmful estimate (shift above 1~pp) on 0 to 6\% of attacked cycles for every attack except a 10~mV bias (11\%), and the 95th percentile of the shift over released estimates was 1.5 to 5.0~pp. On XJTU, where detection is weak, 29 to 59\% of attacked cycles released a harmful estimate; only the voltage freeze was always withheld. The gate therefore bounds the SoH distortion by what the detector misses, and is useful only where the detector is.
 
 \begin{table}[!t]
 \caption{SoH gated by the fused detector on consecutive HUST and XJTU test cycles: share of attacked cycles whose estimate moved by more than 1~pp (harmful), share harmful and released by the gate, and 95th percentile of the shift (pp) over released estimates (- where none was released).}
@@ -478,12 +478,12 @@ Gradient boosting was trained on the source training cells plus $k$ training cel
 \end{adjustbox}
 \end{table}
 
-\textit{Twin alone on stored cycles.} With the twin alone on the stored cycles of the earlier protocol (299 HUST and 85 XJTU cycles, Fig.~\ref{fig:sohgate}), a 50~mV bias moved SoH by a median of 8.8~pp and a voltage freeze by 4.5~pp on HUST, and every such estimate was withheld; for a 25~mV bias 88\% were withheld and 3.3\% of cycles released a harmful estimate. A 2\% gain shifted SoH harmfully on 28\% of cycles, all released, because the twin alone does not see a gain; the fused gate above withholds most of them through the SoC check.
+\textit{Twin alone on stored cycles.} With the twin alone on the stored cycles of the earlier protocol (299 HUST and 85 XJTU cycles), a 50~mV bias moved SoH by a median of 8.8~pp and a voltage freeze by 4.5~pp on HUST, and every such estimate was withheld; for a 25~mV bias 88\% were withheld and 3.3\% of cycles released a harmful estimate. A 2\% gain shifted SoH harmfully on 28\% of cycles, all released, because the twin alone does not see a gain; the fused gate above withholds most of them through the SoC check.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.85\textwidth]{soh_gate.png}
-\caption{SoH shift caused by each attack against the onset-free twin score on stored HUST and XJTU test cycles (twin alone). Estimates right of the threshold are withheld by the gate; the dotted line marks a 1~pp shift.}
+\caption{SoH shift caused by each attack family (magnitudes pooled) on consecutive HUST and XJTU test cycles, gated by the fused detector: grey estimates are withheld on an alarm, red ones are released. The dotted line marks a 1~pp shift.}
 \label{fig:sohgate}
 \end{figure*}
 
@@ -580,7 +580,7 @@ On all 1,322 stored cycles of the 60 Tier C cells that have two earlier stored c
 \end{adjustbox}
 \end{table}
 
-\textit{The SDU cells.} The 15 SDU cells are all labelled as in their first use phase in the source, and they were cycled between 3.0 and 4.2~V, so they are neither second-life nor LFP cells as Draft 12 stated. They are sampled every 10~s, spend 21\% of the time at rest and use seven current levels, and they are cycled far deeper into life than the other control cells. Their false alarms (15\% for the fused detector) fall on late-life cycles through the SoC check, consistent with a charge lookup that ages faster than two history cycles describe. The data loader still assigns SDU the LFP voltage grid for $Q(V)$; SDU trains no SoH model, and its SoH labels come from capacity, not from that grid.
+\textit{The SDU cells.} The 15 SDU cells are all labelled as in their first use phase in the source, and they were cycled between 3.0 and 4.2~V, so they are not LFP cells. They are sampled every 10~s, spend 21\% of the time at rest and use seven current levels, and they are cycled far deeper into life than the other control cells. Their false alarms (15\% for the fused detector) fall on late-life cycles through the SoC check, consistent with a charge lookup that ages faster than two history cycles describe. SDU trains no SoH model, its SoH labels come from capacity, and detection does not use the chemistry.
 
 \textit{Temperature.} A temperature-dependent ohmic term, $R_0\,(1 + \beta\,(T - T_{\mathrm{ref}}))$, was fitted on the residual of the two history cycles and removed from the evaluated cycle's residual, on the XJTU test cells and the 903 Tier C cycles that record temperature.
 \label{sec:temperature}

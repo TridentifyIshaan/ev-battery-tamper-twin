@@ -40,10 +40,12 @@ V_GRID = {
     "NMC": np.linspace(2.5, 4.25, 64),
 }
 #: Cell chemistry per dataset (Stanford/HUST: A123 LFP; XJTU: NCM; Farasis: NMC pouch;
-#: Tier C: SDU, SNL_LFP, UL_Purdue LFP; RWTH NMC).
+#: Tier C: SNL_LFP, UL_Purdue LFP; RWTH NMC; SDU chemistry not stated in the source, cycled
+#: 3.0 to 4.2 V, so it takes the 4.2 V-class NMC grid; SDU trains no SoH model and detection
+#: does not read the chemistry).
 DATASET_CHEMISTRY = {
     "Stanford": "LFP", "HUST": "LFP", "XJTU": "NMC", "Farasis": "NMC",
-    "SDU": "LFP", "SNL_LFP": "LFP", "UL_Purdue": "LFP", "RWTH": "NMC",
+    "SDU": "NMC", "SNL_LFP": "LFP", "UL_Purdue": "LFP", "RWTH": "NMC",
     # Tier F attack substrate: CALCE INR18650-20R (NMC); NASA random walk 18650 (LCO, 3.2 to 4.2 V,
     # inside the NMC grid)
     "CALCE_DYNAMIC": "NMC", "NASA_RANDOM": "NMC",

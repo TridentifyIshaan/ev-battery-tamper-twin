@@ -2,7 +2,7 @@
 
     python3 paper/export_figures.py
 
-Diagrams are drawn by the SVG functions in scratch/build_research_paper.py and
+Diagrams are drawn by the SVG functions in paper/diagrams.py and
 converted to vector PDF with rsvg-convert (brew install librsvg); plots are copied
 from the saved pipeline outputs. Each figure file holds only that figure.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "paper" / "figures"
 
-spec = importlib.util.spec_from_file_location("builder", ROOT / "scratch" / "build_research_paper.py")
+spec = importlib.util.spec_from_file_location("builder", ROOT / "paper" / "diagrams.py")
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
@@ -24,12 +24,12 @@ CITES = {"murlidharan,naseri": "[2, 3]"}
 DIAGRAMS = {"threat_model": builder.svg_threat, "framework": builder.svg_framework}
 PLOTS = {"qv_curves.png": "outputs/paper_figures/qv_curves.png",
          "soh_results.png": "outputs/paper_figures/soh_results.png",
-         "residual_example.png": "outputs/m3_v2/m3_v2_residual_example.png",
-         "robustness.png": "outputs/robustness/robustness.png",
+         "residual_example.png": "outputs/paper_figures/residual_example.png",
+         "robustness.png": "outputs/paper_figures/robustness.png",
          "diagnosis.png": "outputs/paper_figures/diagnosis.png",
-         "ekf_vs_twin.png": "outputs/m3_theory/ekf_vs_twin.png",
+         "ekf_vs_twin.png": "outputs/paper_figures/ekf_vs_twin.png",
          "soh_gate.png": "outputs/paper_figures/soh_gate.png",
-         "tier_c_drift.png": "outputs/m3_tier_c/tier_c_drift.png",
+         "tier_c_drift.png": "outputs/paper_figures/tier_c_drift.png",
          "ekf_tradeoff.png": "outputs/paper_figures/ekf_tradeoff.png",
          "long_drift.png": "outputs/paper_figures/long_drift.png",
          "onset_free.png": "outputs/paper_figures/onset_free.png"}
@@ -306,7 +306,7 @@ def persistent_table(src="outputs/m3_persistent", out="persistent_table.tex", cu
     (ROOT / "paper" / out).write_text("\n".join(lines) + "\n")
 
 
-# ---- Draft 12 tables (primary protocol: onset-free, consecutive cycles, fused detector) ----
+# ---- Primary tables (primary protocol: onset-free, consecutive cycles, fused detector) ----
 
 FAM = {"voltage_bias_mV": "V bias", "voltage_drift_mV": "V drift", "current_gain_pct": "I gain",
        "current_offset_pct": "I offset", "coordinated_pct": "Coordinated", "voltage_freeze": "V freeze",
@@ -553,7 +553,7 @@ def few_shot_table_v12():
     _write("few_shot_table.tex", lines)
 
 
-# ---- Response to the faculty review of Draft 12 ----
+# ---- Additional analyses (white-box, noisy replay, load-matched, validity, gate, anchor) ----
 
 DSN = {"RWTH": "RWTH", "SDU": "SDU", "SNL_LFP": "SNL LFP", "UL_Purdue": "UL-Purdue", "HUST": "HUST", "XJTU": "XJTU",
        "NASA_RANDOM": "NASA random usage", "XJTU_RW": "XJTU random walk"}

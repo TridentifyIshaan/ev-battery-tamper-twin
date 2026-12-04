@@ -2,7 +2,7 @@
 
 **EV-Battery-Framework** · 17 October 2026, updated 4 November 2026
 
-This document lists the open items that can be carried out with the data already available (the Kaggle corpus, the Notebook 12 bundle and the Notebook 21 consecutive-cycle bundle), without new hardware or new data from providers. The completed method and every measured result are in [README Section 0](README.md#0-real-data-framework-final-results). Each item states the measured gap, why it is open, how it can be closed, and a rough effort estimate. The faculty comments on the research paper that are still open are tracked in more detail, with steps, in [`Ref Docs/Faculty_Comments_Work_Plan.md`](Ref%20Docs/Faculty_Comments_Work_Plan.md).
+This document lists the open items that can be carried out with the data already available (the Kaggle corpus, the Notebook 12 bundle and the Notebook 21 consecutive-cycle bundle), without new hardware or new data from providers. The completed method and every measured result are in [README Section 0](README.md#0-real-data-framework-final-results). Each item states the measured gap, why it is open, how it can be closed, and a rough effort estimate.
 
 ---
 

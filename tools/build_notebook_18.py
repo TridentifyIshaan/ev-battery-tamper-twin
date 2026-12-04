@@ -46,8 +46,9 @@ for ax, cell, grid, chem in ((axes[0], "HUST/10-4", "v_grid_lfp", "LFP"), (axes[
     fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap="viridis"), ax=ax, label="SOH (%)")
     ax.set_xlabel("discharged charge Q (Ah)"); ax.set_ylabel("V"); ax.set_title(f"{cell} ({chem}): Q(V) discharge curves")
     ax.grid(alpha=0.3)
-plt.tight_layout(); plt.savefig(OUT_DIR / "qv_curves.png", dpi=150); plt.close()
-display(Image(OUT_DIR / "qv_curves.png"))"""),
+# The paper uses qv_curves.png from tools/paper_plots_extra.py (plain labels); this copy keeps its own name.
+plt.tight_layout(); plt.savefig(OUT_DIR / "qv_curves_nb18.png", dpi=150); plt.close()
+display(Image(OUT_DIR / "qv_curves_nb18.png"))"""),
 md("""## 2. SOH test RMSE against the baselines"""),
 code("""m = pd.read_csv(OUTPUTS / "m2_v2" / "m2_v2_test_metrics.csv").set_index("dataset").loc[["Stanford", "HUST", "XJTU", "Farasis"]]
 x = np.arange(len(m))

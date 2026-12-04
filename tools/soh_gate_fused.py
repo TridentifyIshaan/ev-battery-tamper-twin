@@ -1,4 +1,4 @@
-"""Trust-aware SoH with the fused detector on consecutive cycles (faculty review of Draft 12, #11).
+"""Trust-aware SoH with the fused detector on consecutive cycles.
 
 Supplementary Section S9 gated SoH with the twin alone on stored cycles. Here the gate is the
 fused detector of Notebook 45 (twin, SoC check, repeat check; 1 % union budget per dataset)

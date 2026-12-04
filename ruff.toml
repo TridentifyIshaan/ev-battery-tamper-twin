@@ -1,4 +1,4 @@
-# Lint settings for the project. Run: ruff check src tests tools scratch
+# Lint settings for the project. Run: ruff check src tests tools paper
 line-length = 120
 
 [lint]
@@ -8,7 +8,10 @@ select = ["E", "F", "W"]
 # Notebook builders hold notebook text (Markdown and code cells) as long string literals;
 # wrapping them would change the generated notebooks.
 "tools/build_notebook_*.py" = ["E501"]
-# PDF builders hold the guide and report prose as long string literals.
-"scratch/*.py" = ["E501"]
+# Plotting and paper-export scripts: compact one-line plot setup and long table / SVG strings.
+"tools/paper_plots*.py" = ["E501", "E702"]
+"paper/*.py" = ["E501", "E702"]
+# Analysis scripts with long pandas chains.
+"tools/{adaptive_clean_rates,load_matched_history,noisy_replay_checks,soh_gate_fused,whitebox_attacker}.py" = ["E501"]
 # Re-export section placed after the module's own definitions on purpose.
 "src/battery_loader/models_m2.py" = ["E402"]

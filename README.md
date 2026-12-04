@@ -6,7 +6,26 @@
 
 > **Detecting, explaining and repairing tampered battery sensor data with per-cell physics twins and data-driven health estimation, measured on real recordings from 353 cells.**
 
-> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–26) holds the final method and every reported result, measured on held-out real cells; Section 0.7 adds the November 2026 revision for the research paper (detection without a known onset, persistent attacks, stronger baselines, trust-aware SOH). The paper itself is a LaTeX source in [`paper/`](paper/README.md), and [`Ref Docs/Faculty_Comments_Work_Plan.md`](Ref%20Docs/Faculty_Comments_Work_Plan.md) lists the faculty comments still open. Sections 1–8 and 13 cover the repository, data, attack simulator, features and how to run everything. Sections 9–12 are short summaries of superseded work (Notebooks 04–11); their full account, the long file-by-file guide and the weekly log up to 15 October are in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md). [`EV_Battery_Framework_Notebook_Guide.pdf`](Needs%20to%20be%20updated/EV_Battery_Framework_Notebook_Guide.pdf) is a plain-language walkthrough of Notebooks 01–05 and 12–16 (it predates Notebooks 17–26 and is in `Needs to be updated/`), and [`future_scope.md`](future_scope.md) lists the open items.
+> **Start here: [Section 0, the real-data framework](#0-real-data-framework-final-results)** (Notebooks 12–26) holds the final method and every reported result, measured on held-out real cells; Section 0.7 adds the November 2026 revision for the research paper (detection without a known onset, persistent attacks, stronger baselines, trust-aware SOH). The paper itself is a LaTeX source in [`paper/`](paper/README.md). Sections 1–8 and 13 cover the repository, data, attack simulator, features and how to run everything. Sections 9–12 are short summaries of superseded work (Notebooks 04–11), and [`future_scope.md`](future_scope.md) lists the open items.
+
+---
+
+## Table of Contents
+0. [Real-Data Framework (Final Results)](#0-real-data-framework-final-results)
+1. [Repository Structure & Sequential File Execution Guide](#1-repository-structure--sequential-file-execution-guide)
+2. [Executive Overview & Core Thesis](#2-executive-overview--core-thesis)
+3. [End-to-End System Architecture (The 8-Stage Pipeline)](#3-end-to-end-system-architecture-the-8-stage-pipeline)
+4. [The Two Independent Judges Principle (M1 vs. M2)](#4-the-two-independent-judges-principle-m1-vs-m2)
+5. [Universal Dataset Corpus & Strict Trust Tiers](#5-universal-dataset-corpus--strict-trust-tiers)
+6. [Tier F Attack & Sensor Fault Simulator](#6-tier-f-attack--sensor-fault-simulator)
+7. [Feature Factory & Physical Consistency Oracle](#7-feature-factory--physical-consistency-oracle)
+8. [Model M1: Physics & Chemistry Trust Anchor Calibration](#8-model-m1-physics--chemistry-trust-anchor-calibration)
+9. [Model M2 Phase I: Tabular Bake-Off & The Fatal Shortcomings of GBDTs (superseded, summary)](#9-model-m2-phase-i-tabular-bake-off--the-fatal-shortcomings-of-gbdts)
+10. [Model M2 Phase II: Deep Learning & State-Space Models (superseded, summary)](#10-model-m2-phase-ii-deep-learning--state-space-models)
+11. [Model M3: Hybrid Physics-AI Fusion & Dual-Judge Arbitration (superseded, summary)](#11-model-m3-hybrid-physics-ai-fusion--dual-judge-arbitration)
+12. [Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction (superseded, summary)](#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction)
+13. [Codebase Architecture & Turnkey Execution](#13-codebase-architecture--turnkey-execution)
+14. [Future Scope](#14-future-scope)
 
 ---
 
@@ -148,7 +167,7 @@ All stages together take well under 0.1 s per cycle, against cycles that last ab
 
 ### 0.7 Paper revision: onset, persistent attacks, stronger baselines, trust-aware SOH (November 2026)
 
-Added in response to the faculty review of Research Paper Draft 6. Same split, thresholds at 1 % false alarms on clean validation cycles, test cells scored once. Library code: `detect.py` (onset-free scoring, refit strategies, `ekf_trace`), `baselines.py`, `soh_curves.stream_curves`; the consecutive-cycle data comes from a second Kaggle export (Notebook 21: 390 cells, six runs of ten consecutive cycles per cell, in `outputs/real_bundle_runs/`).
+Same split, thresholds at 1 % false alarms on clean validation cycles, test cells scored once. Library code: `detect.py` (onset-free scoring, refit strategies, `ekf_trace`), `baselines.py`, `soh_curves.stream_curves`; the consecutive-cycle data comes from a second Kaggle export (Notebook 21: 390 cells, six runs of ten consecutive cycles per cell, in `outputs/real_bundle_runs/`).
 
 **Detection without a known onset** ([Notebook 19](notebooks/19_detection_without_known_onset.ipynb), `outputs/m3_onset/`). Sections 0.3 and 0.6 standardise the residual on the clean part of the cycle before an onset at 30 %. The onset-free score takes its reference only from the two history cycles and scores the whole cycle. With the attack still at 30 % the mean HUST AUC over the main settings is 0.935 (0.932 with a known onset); with the attack from the first sample, at a random point or in an earlier cycle it is 0.86–0.87, against 0.61–0.67 for the default EKF. Current gain errors present from the first sample are hard to detect (AUC 0.32 for 2 %, 0.70 for 5 %, 0.68 for 5 % coordinated). Clean false alarms: twin 1.5 %, EKF 6.2 % (HUST); Tier C 0–2.4 % (twin), 0–1.9 % (combined).
 
@@ -171,29 +190,9 @@ The tuned EKF (process noise 10× lower, measurement noise 10× higher) detects 
 
 **Trust-aware SOH** ([Notebook 25](notebooks/25_trust_aware_soh.ipynb), `outputs/m2_gate/`). Each HUST and XJTU test cycle (299 and 85) was scored clean and under attack with Q(V) curves rebuilt from the cycle's samples (charge integrated from the possibly falsified current). The SOH gate withholds the estimate when the onset-free twin flags the cycle. On HUST a 50 mV bias moved SOH by a median 8.8 points and a voltage freeze by 4.5 points, and all of these estimates were withheld; small current attacks pass the gate (2 % gain: median shift 0.45 points, harmful shift above 1 point on 28 % of cycles, all released). On XJTU the gate withholds only the voltage freeze.
 
-**Twin near the cut-off voltages** ([Notebook 22](notebooks/22_twin_near_cutoff.ipynb), `outputs/m1_cutoff/`). Extra knots in the outer 20 % of the charge range plus a 10 % voltage-edge mask raise onset-free AUC (HUST 0.86–0.94 → 0.89–0.99; XJTU 0.56–0.67 → 0.61–0.69) but raise clean false alarms to about 5 % (Tier C up to 8.6 %); XJTU stays near chance. Kept as an option, not the reported twin.
 
 ---
 
-## Table of Contents
-0. [Real-Data Framework (Final Results)](#0-real-data-framework-final-results)
-1. [Repository Structure & Sequential File Execution Guide](#1-repository-structure--sequential-file-execution-guide)
-2. [Executive Overview & Core Thesis](#2-executive-overview--core-thesis)
-3. [End-to-End System Architecture (The 8-Stage Pipeline)](#3-end-to-end-system-architecture-the-8-stage-pipeline)
-4. [The Two Independent Judges Principle (M1 vs. M2)](#4-the-two-independent-judges-principle-m1-vs-m2)
-5. [Universal Dataset Corpus & Strict Trust Tiers](#5-universal-dataset-corpus--strict-trust-tiers)
-6. [Tier F Attack & Sensor Fault Simulator](#6-tier-f-attack--sensor-fault-simulator)
-7. [Feature Factory & Physical Consistency Oracle](#7-feature-factory--physical-consistency-oracle)
-8. [Model M1: Physics & Chemistry Trust Anchor Calibration](#8-model-m1-physics--chemistry-trust-anchor-calibration)
-9. [Model M2 Phase I: Tabular Bake-Off & The Fatal Shortcomings of GBDTs (superseded, summary)](#9-model-m2-phase-i-tabular-bake-off--the-fatal-shortcomings-of-gbdts)
-10. [Model M2 Phase II: Deep Learning & State-Space Models (superseded, summary)](#10-model-m2-phase-ii-deep-learning--state-space-models)
-11. [Model M3: Hybrid Physics-AI Fusion & Dual-Judge Arbitration (superseded, summary)](#11-model-m3-hybrid-physics-ai-fusion--dual-judge-arbitration)
-12. [Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction (superseded, summary)](#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction)
-13. [Codebase Architecture & Turnkey Execution](#13-codebase-architecture--turnkey-execution)
-14. [Project Chronology & Milestone Log](#14-project-chronology--milestone-log)
-15. [Future Scope](#15-future-scope)
-
----
 
 ## 1. Repository Structure & Sequential File Execution Guide
 
@@ -210,15 +209,11 @@ EV-Battery-Framework/
 ├── tools/                                   # Step 0: Data preparation tooling & notebook builders
 │   ├── ingest_batteryarchive.py             # Converts Battery Archive ZIPs into standard Parquet
 │   ├── check_duplicates.py                  # Anti-leakage cross-dataset duplicate checker
-│   ├── export_m2_int8.py                    # INT8 export of the Notebook 05 models
 │   └── build_notebook_12.py … _26.py        # Generate Notebooks 12–26 (nbformat)
-├── scratch/                                 # Document builders
-│   ├── build_notebook_guide.py              # Builds EV_Battery_Framework_Notebook_Guide.pdf (Chrome + pypdf)
-│   ├── build_quality_checklist.py           # Builds Software_Quality_Checklist.pdf
-│   └── build_research_paper.py              # Diagram SVGs used by paper/export_figures.py
 ├── paper/                                   # Research paper (IEEE, LaTeX; build with Tectonic)
 │   ├── main.tex, main.pdf                   # Source and current build
 │   ├── export_figures.py                    # Copies plots, draws diagrams, writes tables from outputs/
+│   ├── diagrams.py                          # SVG of Fig. 1 and Supplementary Fig. S1
 │   └── figures/, *_table.tex                # Generated; never edited by hand
 ├── src/battery_loader/                      # Core Package: Telemetry ingestion & model engine
 │   ├── schema.py                            # Step 1: CellRef, TrustTier, Canonical columns
@@ -247,11 +242,6 @@ EV-Battery-Framework/
 │   ├── real_m3.py                           # Real-data window loader & calibration (first real-data check)
 │   └── standin.py                           # Format-faithful stand-in cells for tests and dry runs
 ├── notebooks/                               # Notebook pipelines (run in numeric order)
-│   ├── 01_attack_simulation_tier_f.ipynb    # Step 2: Adversarial attack sweeps on Tier F
-│   ├── 02_features_and_tier_c_corpus.ipynb  # Step 3: Feature extraction & Tier C harvesting
-│   ├── 03_m1_physics_calibration.ipynb      # Step 4: Offline M1 physics calibration on Tier T
-│   ├── 04_m2_baseline_bakeoff.ipynb         # Step 5: Kaggle GBDT baseline tournament & OOM test
-│   ├── 05_m2_deep_learning_ssm.ipynb       # Step 5: Window-based deep M2 (superseded by 13)
 │   ├── 12_real_data_bundle_export.ipynb     # Real data: Kaggle export of the real-data bundle
 │   ├── 13_m2_soh_from_aligned_curves.ipynb  # Real data: M2 SOH from partial aligned curves
 │   ├── 14_m3_twin_detection.ipynb           # Real data: M1 per-cell twin + M3 detection
@@ -262,7 +252,6 @@ EV-Battery-Framework/
 │   ├── 19_detection_without_known_onset.ipynb  # Onset-free detection (history reference)
 │   ├── 20_persistent_attack_and_refit.ipynb # Persistent attacks, refit strategies (stored cycles)
 │   ├── 21_consecutive_cycle_bundle_export.ipynb  # Kaggle export of runs of consecutive cycles
-│   ├── 22_twin_near_cutoff.ipynb            # Twin options near the cut-off voltages
 │   ├── 23_stronger_baselines.ipynb          # Tuned EKF, bias EKF, SoC check, isolation forest
 │   ├── 24_ekf_absorbs_current_error.ipynb   # Check of the EKF absorption proposition
 │   ├── 25_trust_aware_soh.ipynb             # SoH shift under attack and the SoH gate
@@ -299,10 +288,6 @@ EV-Battery-Framework/
 │   ├── test_soh_labels.py                   # Per-window SOH labels across all four dataset formats
 │   ├── test_window_cache.py                 # Parallel extraction, skipped-cell reporting, cache reuse
 │   └── test_export_m2.py                    # P2 ONNX FP32 fidelity & INT8 quantization tests
-├── diagrams/                                # System Architecture & Specification Visuals
-│   ├── Architecture/                        # 12 SVG blueprints (M1-M6, pipeline, threat model, repo flow)
-│   ├── Data Structure/                      # 7 PNG diagrams (trust tiers, capability matrix)
-│   └── Tests/                               # 4 PNG diagrams (schema funnels, test distribution)
 ├── outputs/                                 # Execution artifacts & generated reports
 │   ├── real_bundle/                         # Notebook 12 bundle (manifest tracked; download the rest from Kaggle)
 │   ├── m2_v2/                               # Notebook 13: SOH results, baselines, cross-dataset, figure
@@ -314,27 +299,18 @@ EV-Battery-Framework/
 │   ├── m3_onset/                            # Notebook 19: onset-free detection
 │   ├── m3_persistent/, m3_persistent_runs/  # Notebooks 20, 26: persistent attacks and refit strategies
 │   ├── real_bundle_runs/                    # Notebook 21 consecutive-cycle bundle (manifest tracked)
-│   ├── m1_cutoff/                           # Notebook 22: twin options near the cut-off voltages
 │   ├── m3_baselines/                        # Notebook 23: stronger detection baselines
 │   ├── m3_theory/                           # Notebook 24: EKF absorption check
 │   ├── m2_gate/                             # Notebook 25: trust-aware SOH
-│   └── m2_phase2/                           # Notebook 05: deep-model checkpoints & evaluation report
-├── Ref Docs/                                # Research Foundation & Academic Defense
-│   ├── Academic_Defense_Guide.md            # Comprehensive defense guide & reviewer FAQ
-│   ├── Faculty_Comments_Work_Plan.md        # Open faculty comments on Draft 6, with steps
-│   └── Research Paper Drafts/               # Drafts 5 and 6 (PDF)
-├── Needs to be updated/                     # Documents that predate the November 2026 work
-│   ├── EV_Battery_Framework_Notebook_Guide.pdf  # Plain-language walkthrough of Notebooks 01–05 and 12–16
-│   └── Project Architecture Overview.pdf
-├── Software_Quality_Checklist.pdf           # Quality checklist, evaluated against measured evidence
 ├── future_scope.md                          # Open items doable with the available data (gap, cause, next step, effort)
-├── DEVELOPMENT_HISTORY.md                   # Superseded work (Notebooks 04–11), long file guide, weekly log to 15 Oct
+├── LICENSE, LICENSE-results.md               # MIT (code); CC BY 4.0 (saved results and figures)
+├── CITATION.cff, .zenodo.json               # How to cite; Zenodo archive metadata
 └── README.md                                # Complete unified project master documentation
 ```
 
 ### Files in Order of Use
 
-The tree above gives each file's role. The final pipeline is `bundle.py` → `soh_curves.py` (M2) → `twin.py` + `detect.py` (M1, M3) → Notebooks 15–16 (M4/M5, M6), with the shared loader, schema and attack code underneath. Notebooks 17–26 re-check and extend it (Sections 0.6–0.7), and `paper/export_figures.py` turns their outputs into the paper's figures and tables. A longer file-by-file explanation, written during development, is in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#complete-file-by-file-explanation-in-sequence-of-usage).
+The tree above gives each file's role. The final pipeline is `bundle.py` → `soh_curves.py` (M2) → `twin.py` + `detect.py` (M1, M3) → Notebooks 15–16 (M4/M5, M6), with the shared loader, schema and attack code underneath. Notebooks 17–26 re-check and extend it (Sections 0.6–0.7), and `paper/export_figures.py` turns their outputs into the paper's figures and tables.
 
 ---
 
@@ -589,7 +565,7 @@ Evaluates whether incoming telemetry conforms to textbook laws of nature. Produc
 
 > This is the first M1, a laboratory model calibrated once and frozen. On real cells the final M1 is a physics twin fitted to each cell's own recent cycles ([Section 0.3](#0-real-data-framework-final-results)); the calibration and the consistency oracle below are kept because they shaped that design.
 
-Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](notebooks/03_m1_physics_calibration.ipynb) using 76 quarantined cells from Tier T (`CALCE_OCV`, `Oxford`, `CALB`, `NASA_AGING`).
+Model M1 was calibrated offline in Notebook 03 (removed; superseded by the per-cell twin of Notebook 14, still in the git history) using 76 quarantined cells from Tier T (`CALCE_OCV`, `Oxford`, `CALB`, `NASA_AGING`).
 
 ```
                     TIER T QUARANTINED BENCHMARK DATASETS
@@ -632,26 +608,23 @@ Model M1 is calibrated offline in [`notebooks/03_m1_physics_calibration.ipynb`](
 
 ## 9. Model M2 Phase I: Tabular Bake-Off & The Fatal Shortcomings of GBDTs
 
-> **Superseded.** Notebook 04 trained Random Forest (plus LightGBM / XGBoost when installed) on per-window statistics of the Tier V cells; scaled to all cells on Kaggle it ran out of memory. The final M2 is Notebook 13 ([Section 0.2](#0-real-data-framework-final-results)). Full account: [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#9-model-m2-phase-i-tabular-bake-off--the-fatal-shortcomings-of-gbdts).
+> **Superseded** (removed; still in the git history). Notebook 04 trained Random Forest (plus LightGBM / XGBoost when installed) on per-window statistics of the Tier V cells; scaled to all cells on Kaggle it ran out of memory. The final M2 is Notebook 13 ([Section 0.2](#0-real-data-framework-final-results)).
 
 ## 10. Model M2 Phase II: Deep Learning & State-Space Models
 
-> **Superseded.** Notebook 05 trained a TCN, a Bi-LSTM with attention and a Mamba state-space model on 512-sample windows. In the final Kaggle run (16 October 2026) the best network reached RMSE 9.89 % (R² 0.17) and a Random Forest on the same windows 8.24 % (R² 0.42). Its fixed cell split (seed 42; 206 / 44 / 44 Tier V cells) is still used by every later notebook. Full account: [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#10-model-m2-phase-ii-deep-learning--state-space-models).
+> **Superseded** (removed; still in the git history). Notebook 05 trained a TCN, a Bi-LSTM with attention and a Mamba state-space model on 512-sample windows. In the final Kaggle run (16 October 2026) the best network reached RMSE 9.89 % (R² 0.17) and a Random Forest on the same windows 8.24 % (R² 0.42). Its fixed cell split (seed 42; 206 / 44 / 44 Tier V cells) is still used by every later notebook.
 
 ## 11. Model M3: Hybrid Physics-AI Fusion & Dual-Judge Arbitration
 
-> **Superseded.** Notebooks 06–07 (removed; still in the git history) fused the laboratory-calibrated M1 with a data-driven M2 on synthetic drives. Checked on real windows, the design did not transfer (53 % / 14 % detection at 7 % false alarms), and it was replaced by the per-cell twin ([Section 0.3](#0-real-data-framework-final-results)). Full account: [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#11-model-m3-hybrid-physics-ai-fusion--dual-judge-arbitration).
+> **Superseded.** Notebooks 06–07 (removed; still in the git history) fused the laboratory-calibrated M1 with a data-driven M2 on synthetic drives. Checked on real windows, the design did not transfer (53 % / 14 % detection at 7 % false alarms), and it was replaced by the per-cell twin ([Section 0.3](#0-real-data-framework-final-results)).
 
 ## 12. Model M4, M5 & M6: Explainability, Diagnosis & State Reconstruction
 
-> **Superseded.** Notebooks 08–10 (removed; still in the git history) explained, diagnosed and repaired alarms on synthetic data. The final M4/M5 and M6 are Notebooks 15–16 ([Sections 0.4–0.5](#0-real-data-framework-final-results)). Full account: [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#12-model-m4-m5--m6-explainability-diagnosis--state-reconstruction).
+> **Superseded.** Notebooks 08–10 (removed; still in the git history) explained, diagnosed and repaired alarms on synthetic data. The final M4/M5 and M6 are Notebooks 15–16 ([Sections 0.4–0.5](#0-real-data-framework-final-results)).
 
 ---
 
 ## 13. Codebase Architecture & Turnkey Execution
-
-> **Note on Academic Defense & Reviewer Inquiries**:
-> For the comprehensive defense guide covering why pure deep learning fails, why Tier C is essential, quarantine protection against poisoning, and anti-leakage splitting, see the dedicated reference document: [Ref Docs/Academic_Defense_Guide.md](Ref%20Docs/Academic_Defense_Guide.md).
 
 ### Directory Organization
 
@@ -677,7 +650,7 @@ print(df.columns.tolist())
 #### 2. Running Tests and Code Checks (199 tests; 108 more need the 44 GB corpus)
 ```bash
 PYTHONPATH=src pytest tests/ -v
-ruff check src tests tools scratch                                   # settings in ruff.toml
+ruff check src tests tools paper                                   # settings in ruff.toml
 PYTHONPATH=src coverage run --source=src/battery_loader -m pytest -q tests && coverage report
 ```
 The same checks run on every push (`.github/workflows/checks.yml`). `requirements-lock.txt` records the exact package versions used for the reported local runs.
@@ -700,11 +673,6 @@ The framework is partitioned into two execution domains to maximize reproducibil
 
 | Notebook Pipeline | Environment | Data & Hardware Prerequisites | Runtime |
 | :--- | :--- | :--- | :--- |
-| **`01_attack_simulation_tier_f.ipynb`** | Cloud (Kaggle) | 44+ GB raw corpus (`Datasets/CALCE`, `NASA`), Kaggle Secrets | ~15 min |
-| **`02_features_and_tier_c_corpus.ipynb`** | Cloud (Kaggle) | 44+ GB raw corpus (`Datasets/SDU`, `RWTH`, `SNL`) | ~25 min |
-| **`03_m1_physics_calibration.ipynb`** | Cloud (Kaggle) | Quarantined Tier T laboratory sets (`CALCE`, `Oxford`) | ~10 min |
-| **`04_m2_baseline_bakeoff.ipynb`** | Cloud (Kaggle) | Extracted cycle features across 250 validation cells | ~20 min |
-| **`05_m2_deep_learning_ssm.ipynb`** | Cloud (Kaggle GPU) | CUDA GPU (T4/P100), PyTorch Mamba SSM streaming | ~45 min |
 | **`12_real_data_bundle_export.ipynb`** | Cloud (Kaggle CPU) | 44 GB corpus; writes the 205 MB bundle | ~17 min |
 | **`13_m2_soh_from_aligned_curves.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | minutes |
 | **`14_m3_twin_detection.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | tens of minutes |
@@ -715,7 +683,6 @@ The framework is partitioned into two execution domains to maximize reproducibil
 | **`19_detection_without_known_onset.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_v2/` | about 5 min |
 | **`20_persistent_attack_and_refit.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_onset/` | minutes |
 | **`21_consecutive_cycle_bundle_export.ipynb`** | Cloud (Kaggle CPU) | 44 GB corpus; writes `real_bundle_runs` | about 30 min |
-| **`22_twin_near_cutoff.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_onset/` | about 10 min |
 | **`23_stronger_baselines.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_onset/` | about 1 h |
 | **`24_ekf_absorbs_current_error.ipynb`** | **Local / Workstation** | `outputs/real_bundle/` | minutes |
 | **`25_trust_aware_soh.ipynb`** | **Local / Workstation** | `outputs/real_bundle/`, `outputs/m3_onset/` | about 10 min |
@@ -739,7 +706,6 @@ for nb in 13_m2_soh_from_aligned_curves 14_m3_twin_detection 15_m4_m5_real_diagn
           17_robustness_and_runtime; do
   jupyter nbconvert --to notebook --execute --output /tmp/$nb.ipynb notebooks/$nb.ipynb
 done
-python3 scratch/build_notebook_guide.py   # rebuilds the PDF guide
 ```
 Notebooks 18–40 are generated by `tools/build_notebook_NN.py` and executed in place (Notebook 26 also needs `outputs/real_bundle_runs/` from the Notebook 21 Kaggle run):
 ```bash
@@ -753,48 +719,10 @@ python3 paper/export_figures.py && (cd paper && tectonic main.tex)
 
 ---
 
-## 14. Project Chronology & Milestone Log
-
-### Weeks 16–17 · 25 October – 4 November 2026: Research Paper and Faculty Review
-* Research paper drafts 1–6 (Drafts 5 and 6 kept in `Ref Docs/Research Paper Drafts/`), then a LaTeX (IEEEtran) rebuild in `paper/` after the faculty review of Draft 6 (27 comments; hidden text in the old figure files removed).
-* Notebooks 19–26 for the review: detection without a known onset, persistent attacks and refit strategies on stored and on consecutive cycles (consecutive-cycle bundle from Kaggle, Notebook 21), twin options near the cut-off voltages, stronger baselines (tuned EKF, bias EKF, SoC check, isolation forest), a proposition and check of why the EKF absorbs current errors, and trust-aware SOH. Results in Section 0.7. The SoC check and a tuned EKF turned out stronger than the default EKF baseline, and the paper now says so.
-* Removed the superseded synthetic study (old Notebooks 04 local and 06–11; still in git history). Open faculty comments are in `Ref Docs/Faculty_Comments_Work_Plan.md`.
-* **Tests:** 199 passed, 108 skipped.
-
-### Week 15 · 24 October 2026: Robustness and Runtime (Notebook 17)
-* Confidence intervals for detection, multi-cycle detection and M4/M5; the twin's AUC exceeds the EKF's on every HUST attack with the paired 95 % interval above zero.
-* Five-fold cross-validation over all Tier V cells and leave-one-protocol-group-out: HUST generalises to unseen protocols, XJTU does not (SOH 3.6–8.4 % on a held-out protocol).
-* Runtime per cycle: all stages under 0.1 s on a laptop CPU; the twin is about five times faster than the EKF baseline. Results in Section 0.6.
-
-### Week 15 · 22–23 October 2026: Quality Pass
-* Software quality checklist (`Software_Quality_Checklist.pdf`): AI-generated draft, evaluated against measured evidence, then fixed (10 → 20 of 22 items pass).
-* 18 tests for the twin, detection and SOH-curve modules (coverage 66 → 77 %); pyflakes findings 46 → 0; `ruff.toml`; complete `requirements.txt` and `requirements-lock.txt`; GitHub Actions CI; README claims corrected.
-* README shortened from 1,631 to about 640 lines; superseded material moved to [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md).
-
-### Week 14 · 17 October 2026: Documentation Consolidation
-* Moved the synthetic study (Notebooks 06–11) to `notebooks/redundant/`; the active pipeline is Notebooks 01–05 and 12–16.
-* Replaced `improvements.md` with [`future_scope.md`](future_scope.md), which keeps only items that can be done with the available data, each with an effort estimate; the two data-bound limitations (no clock in Stanford/Farasis, no pack recordings) are stated in Section 15.
-* Rebuilt `EV_Battery_Framework_Notebook_Guide.pdf` for the real-data pipeline; updated this README and `Ref Docs/Academic_Defense_Guide.md`.
-
-### Week 14 · 16–17 October 2026: Redesign on Real Data (Notebooks 12–16)
-* Checked the synthetic M3–M6 design on real windows: it did not transfer (M3 53 % / 14 % detection at 7 % false alarms; M6 lost to interpolation). Rebuilt the framework on real data; final results are in Section 0.
-* **Notebook 12 (Kaggle):** real-data bundle of 353 cells / 524,504 cycles (aligned Q(V) curves, selected full-resolution cycles, audit). Fixes found on the way: Stanford's voltage-sorted discharge data and missing clock, XJTU's per-step clock resets, Farasis charge pulses splitting cycles.
-* **Notebooks 13–16:** M2 from partial aligned curves (test R² 0.96–0.97 on Stanford, HUST, XJTU); per-cell physics twin and residual detection (HUST AUC 0.84–1.00 across attacks, Tier C false alarms 0–1.4 %); M4/M5 with cell-grouped CV (M4 AUC 0.92 at 2.3 % false alarms; M5 97 % on alarms); M6 ≈5× better than interpolation on 15–30 min gaps. Open items are listed in `future_scope.md`.
-* **Strengthening pass (17 Oct):** full-discharge label rule (XJTU test RMSE 1.15 → 0.71 %, Farasis 7.93 → 3.14 %), ICA baseline and 5 seeds for M2; multi-cycle CUSUM detection (HUST: 5 % current gain 38 → 84 %, 25 mV bias 33 → 79 % at ~1 % false alarms); learned physical rules for the two-view check (29.5 → 92.9 % agreement).
-* **Tests:** 164 passed, 108 skipped.
-
-### Earlier milestones (20 July – 15 October 2026)
-
-Dataset acquisition and conversion, the loader and trust tiers, the attack simulator, features, M1 calibration, the Notebook 04–05 M2 work and the synthetic M3–M6 study are logged week by week in [`DEVELOPMENT_HISTORY.md`](DEVELOPMENT_HISTORY.md#project-chronology-up-to-15-october-2026).
-
----
-
-## 15. Future Scope
+## 14. Future Scope
 
 The open items that can be carried out with the available data (the XJTU twin, cross-dataset generalisation, Farasis, adaptive attackers, cross-cell consistency, detection delay, a wider literature comparison) are listed with their measured gap, cause, next step and effort in:
 
 👉 **[`future_scope.md`](future_scope.md)**
-
-The faculty comments on the research paper that are still open, with step-by-step instructions, are in [`Ref Docs/Faculty_Comments_Work_Plan.md`](Ref%20Docs/Faculty_Comments_Work_Plan.md).
 
 Two limitations need data that is not available and are stated as boundaries of this work: Stanford and Farasis have no usable clock (so detection, diagnosis and repair are measured on HUST and XJTU only), and every dataset records single cells, so pack-level checks are validated only in simulation.

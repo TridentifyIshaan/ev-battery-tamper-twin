@@ -23,5 +23,3 @@ cd paper && for f in supplement main supplement; do tectonic --keep-intermediate
   (`outputs/m3_persistent_runs/`).
 - Style rules: IEEE format, no notebook names in the text, no em or en dashes, only plots made by notebooks
   (diagrams may be drawn), and tables inside `adjustbox` so their borders fit the column.
-- Each finished version is also saved as a PDF in `Ref Docs/Research Paper Drafts/` (Draft 7 is the first LaTeX
-  build after the faculty review of Draft 6).

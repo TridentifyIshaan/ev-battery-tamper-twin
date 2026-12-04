@@ -19,4 +19,5 @@ keywords:
   - false data injection
   - digital twin
   - electric vehicles
-# Add `license:` once the authors have chosen one, and `doi:` once Zenodo has issued it (Ref Docs/Public_Release_Checklist.md).
+license: MIT
+# Add `doi:` once Zenodo has issued it . Saved results and figures: CC BY 4.0 (LICENSE-results.md).

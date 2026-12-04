@@ -1,4 +1,4 @@
-"""Load-matched history under randomized usage (faculty review of Draft 12, M25).
+"""Load-matched history under randomized usage.
 
 Under randomized usage (NASA random walk) the load changes every cycle, so the two previous
 cycles do not describe the evaluated one and every model-based detector is at chance
@@ -55,7 +55,7 @@ def score_cell(stream, cell):
         sig = np.array([signature(cyc[k][0], cyc[k][2]) for k in ks]) if ks else np.zeros((0, 7))
         prev_r0 = {"previous": None, "load_matched": None}
         for j in range(2, len(ks)):
-            mu, sd = sig[:j].mean(axis=0), sig[:j].std(axis=0) + 1e-9
+            sd = sig[:j].std(axis=0) + 1e-9
             dist = np.linalg.norm((sig[:j] - sig[j]) / sd, axis=1)
             picks = {"previous": [j - 2, j - 1], "load_matched": sorted(np.argsort(dist)[:2].tolist())}
             t, v, i, _ = cyc[ks[j]]

@@ -1,4 +1,4 @@
-"""Twin-validity check with fallback to the SoC and repeat checks (faculty review of Draft 12, #9).
+"""Twin-validity check with fallback to the SoC and repeat checks.
 
 The twin is not identifiable on some cells (RWTH: fit error about 130 mV on every cycle).
 Rule, fixed on validation cells only: the twin is valid for a cycle when its fit error on the

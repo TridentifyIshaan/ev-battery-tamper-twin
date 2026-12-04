@@ -1,4 +1,4 @@
-"""Anchor twin over full lives and the anchor check before a re-baseline (faculty review of Draft 12, #3, #4).
+"""Anchor twin over full lives and the anchor check before a re-baseline.
 
 Reads the saved per-cycle scores of Notebook 48 (outputs/m3_long) and writes
 outputs/m3_long/anchor_life.csv (anchor false alarms by cycles since anchoring) and

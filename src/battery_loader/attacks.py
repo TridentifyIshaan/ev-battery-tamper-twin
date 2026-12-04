@@ -10,7 +10,7 @@ Three rules shape everything here.
 **Only Tier F.** `inject` calls `assert_attackable` before touching a frame, so
 a Tier T calibration cell raises rather than being corrupted. If M1 were
 calibrated on data carrying our own injections, the M4 result would be
-circular. See README.md Section 2 and Ref Docs/Academic_Defense_Guide.md Q3.
+circular. See README.md Section 2.
 
 **Every attack is paired.** A corrupted window is emitted alongside the byte
 identical clean window it came from, under a shared `pair_id`. Detection rate

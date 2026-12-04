@@ -1,4 +1,4 @@
-"""White-box attacker against the fused detector (faculty review of Draft 12, M4 and #2).
+"""White-box attacker against the fused detector.
 
 The OCV-consistent attacker of Notebook 49 moves the voltage with a *typical* cell's curve.
 Here the attacker has read the same history cycles as the defender from the bus or cloud
@@ -15,7 +15,6 @@ import os
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 

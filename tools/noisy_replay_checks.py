@@ -1,4 +1,4 @@
-"""Noisy replays: a noise-floor check and a low-pass repeat check (faculty review of Draft 12, M30).
+"""Noisy replays: a noise-floor check and a low-pass repeat check.
 
 Adding 2 mV of white noise to a replayed cycle defeats the archive repeat check (Section VI-E).
 Two candidate checks, each calibrated at 1 % false alarms on clean validation cycles of the

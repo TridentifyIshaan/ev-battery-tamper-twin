@@ -1,4 +1,4 @@
-"""Adaptive attackers against the per-cell twin (faculty comment 10).
+"""Adaptive attackers against the per-cell twin.
 
 The attacks of ``detect.ATTACKS`` are blind to the defence. Three smarter attackers:
 

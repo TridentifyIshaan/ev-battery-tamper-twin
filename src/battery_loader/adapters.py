@@ -220,7 +220,7 @@ def oxford(src: DataSource, spec: DatasetSpec, paths: tuple[str, ...]) -> pd.Dat
     This matters for splitting. Treating each file as a cell would report 2 076
     cells, and a split on that id would put the same physical cell on both
     sides of train/test - the exact leakage the framework's "split by cell, never
-    by cycle" rule (see README.md Section 9 & Ref Docs/Academic_Defense_Guide.md Q4)
+    by cycle" rule (see README.md Section 9)
     exists to prevent.
 
     `time_s` stays as the lab recorded it: it restarts at zero in every segment,

@@ -1,4 +1,4 @@
-"""Paper figures redrawn from the saved outputs with plain labels (faculty review of Draft 12, M23, #4, #14).
+"""Paper figures redrawn from the saved outputs with plain labels.
 
 Writes outputs/paper_figures/{ekf_tradeoff,soh_results,long_drift,onset_free,diagnosis,soh_gate}.png;
 paper/export_figures.py copies them into paper/figures.
@@ -16,8 +16,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-O = ROOT / "outputs"
-OUT = O / "paper_figures"
+OUT_ROOT = ROOT / "outputs"
+OUT = OUT_ROOT / "paper_figures"
 OUT.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 10, "legend.fontsize": 8, "figure.dpi": 200})
 
@@ -30,8 +30,8 @@ PICKS = {"default (Draft 11)": ("default", "s"), "best SoC (val)": ("best SoC", 
 
 
 def ekf_tradeoff():
-    s = pd.read_csv(O / "m3_ekf_sweep/ekf_sweep_test_summary.csv")
-    picked = json.loads((O / "m3_ekf_sweep/ekf_sweep_config.json").read_text())["picked_on_validation"]
+    s = pd.read_csv(OUT_ROOT / "m3_ekf_sweep/ekf_sweep_test_summary.csv")
+    picked = json.loads((OUT_ROOT / "m3_ekf_sweep/ekf_sweep_config.json").read_text())["picked_on_validation"]
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
     for ax, ds in zip(axes[:2], ("HUST", "XJTU")):
         g = s[(s.dataset == ds) & s.setting.str.startswith("q")]
@@ -57,7 +57,7 @@ def ekf_tradeoff():
 
 
 def soh_results():
-    p = pd.read_parquet(O / "m2_v2/m2_v2_test_predictions.parquet")
+    p = pd.read_parquet(OUT_ROOT / "m2_v2/m2_v2_test_predictions.parquet")
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for ds, g in p.groupby("dataset"):
         axes[0].scatter(g.soh, g.soh_pred, s=2, alpha=0.3, label=ds)
@@ -78,8 +78,8 @@ def soh_results():
 
 
 def long_drift():
-    d = pd.read_parquet(O / "m3_long/long_drift_test_scores.parquet")
-    thr = json.loads((O / "m3_long/long_config.json").read_text())["thresholds"]
+    d = pd.read_parquet(OUT_ROOT / "m3_long/long_drift_test_scores.parquet")
+    thr = json.loads((OUT_ROOT / "m3_long/long_config.json").read_text())["thresholds"]
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.6), sharey=True)
     for ax, grp in zip(axes, ("HUST", "XJTU")):
         for k, (s, lab) in enumerate(STRAT.items()):
@@ -95,8 +95,8 @@ def long_drift():
 
 
 def onset_free():
-    a = pd.read_csv(O / "m5_m6_onset_free/ocv_consistent_fused.csv")
-    r = pd.read_csv(O / "m5_m6_onset_free/m6_onset_free_overall.csv")
+    a = pd.read_csv(OUT_ROOT / "m5_m6_onset_free/ocv_consistent_fused.csv")
+    r = pd.read_csv(OUT_ROOT / "m5_m6_onset_free/m6_onset_free_overall.csv")
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
     for k, (ds, g) in enumerate(a.groupby("dataset")):
         g = g.sort_values("gain_pct")
@@ -130,11 +130,11 @@ def _heat(ax, m, rows, cols, title):
 def diagnosis():
     names = {"SENSOR_VOLTAGE": "voltage sensor", "SENSOR_CURRENT": "current sensor", "COORDINATED": "coordinated",
              "CAN_BUS_COMM": "bus (freeze)"}
-    d = pd.read_parquet(O / "m4_m5_v2/m4_m5_v2_test.parquet")
+    d = pd.read_parquet(OUT_ROOT / "m4_m5_v2/m4_m5_v2_test.parquet")
     d = d[d.alarm.astype(bool) & d.origin.astype(str).isin(names)]
     labs = list(names)
     m = pd.crosstab(d.origin.astype(str), d.org_pred.astype(str), normalize="index").reindex(index=labs, columns=labs, fill_value=0.0)
-    c = pd.read_csv(O / "m5_m6_onset_free/m5_onset_free_confusion.csv", index_col=0)
+    c = pd.read_csv(OUT_ROOT / "m5_m6_onset_free/m5_onset_free_confusion.csv", index_col=0)
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.4))
     _heat(axes[0], m.to_numpy(), [names[x] for x in labs], [names[x] for x in labs],
           "Known onset, stored cycles: subsystem (% of row)")
@@ -144,7 +144,7 @@ def diagnosis():
 
 
 def soh_gate():
-    d = pd.read_parquet(O / "m2_gate_fused/soh_gate_fused_scores.parquet").dropna(subset=["soh_shift"])
+    d = pd.read_parquet(OUT_ROOT / "m2_gate_fused/soh_gate_fused_scores.parquet").dropna(subset=["soh_shift"])
     d = d[d.attack != "clean"]
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), sharey=True)
     for ax, ds in zip(axes, ("HUST", "XJTU")):

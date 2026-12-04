@@ -64,3 +64,21 @@ outputs/m3_persistent_runs/*.parquet
 # LaTeX intermediates of the supplement build
 paper/*.aux
 paper/*.out
+
+# Private review material - never public (faculty annotations, response letter, review checklist)
+paper/response_to_review.md
+paper/faculty_review_checklist.md
+*_annotated.pdf
+
+# Converted bundle caches (derived from third-party data; rebuilt by the export notebooks)
+outputs/real_bundle*/curves.npz
+
+# Private material: review letters, old drafts, internal guides, unrelated notebooks.
+# Kept on disk, never committed.
+private/
+
+# LaTeX build by-products
+paper/*.aux
+paper/*.out
+paper/*.log
+
