@@ -3,7 +3,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Tests: 224 Passed](https://img.shields.io/badge/tests-224%20passed-brightgreen.svg)]()
 [![Corpus: 46.83 GB Parquet](https://img.shields.io/badge/corpus-46.83%20GB%20Parquet-orange.svg)]()
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24852776.svg)](https://doi.org/10.5281/zenodo.24852776)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24853364.svg)](https://doi.org/10.5281/zenodo.24853364)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Detecting, diagnosing and repairing tampered battery telemetry with per-cell open-loop twins and data-driven state-of-health estimation, measured on real recordings from 391 cells.**
@@ -11,7 +11,7 @@
 > **Start here: [Section 0](#0-real-data-framework-final-results)** gives the paper's results and the notebook or script behind each table. The paper is a LaTeX source in [`paper/`](paper/README.md).
 
 
-> **Cite:** I. Rastogi, V. Dwivedi and V. Nehra, *ev-battery-tamper-twin* (v1.1.0), Zenodo, 2026, doi: [10.5281/zenodo.24852776](https://doi.org/10.5281/zenodo.24852776). See also [`CITATION.cff`](CITATION.cff).
+> **Cite:** I. Rastogi, V. Dwivedi and V. Nehra, *ev-battery-tamper-twin* (v1.1.1), Zenodo, 2026, doi: [10.5281/zenodo.24853364](https://doi.org/10.5281/zenodo.24853364). See also [`CITATION.cff`](CITATION.cff).
 
 ---
 
