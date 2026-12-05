@@ -271,7 +271,7 @@ def more_labs_table():  # noqa: E501
     base = ROOT / "outputs/m3_more_labs"
     auc = {(r["dataset"], r["detector"]): r for r in csv.DictReader(open(base / "more_labs_mean_auc.csv"))}
     fa = {(r["dataset"], r["detector"]): float(r["rate"]) for r in csv.DictReader(open(base / "more_labs_detection.csv")) if r["mode"] == "clean"}  # noqa: E501
-    names = [("RWTH", "RWTH (NMC)"), ("SDU", "SDU (LFP)"), ("SNL_LFP", "SNL (LFP)"), ("UL_Purdue", "UL-Purdue (LFP)")]
+    names = [("RWTH", "RWTH (NMC)"), ("SDU", "SDU"), ("SNL_LFP", "SNL (LFP)"), ("UL_Purdue", "UL-Purdue (LFP)")]
     head = "Dataset & Detector & 30\\% & Start & Random & Earlier & FA\\\\"
     lines = ["\\begin{tabular}{llrrrrr}", "\\hline", head, "\\hline"]
     for ds, label in names:
@@ -348,6 +348,12 @@ def ekf_table():
     _write("ekf_table.tex", lines)
 
 
+def _ci():
+    """Cell-bootstrap 95% intervals (tools/bootstrap_detection_ci.py)."""
+    rows = csv.DictReader(open(ROOT / "outputs/m3_primary/bootstrap_ci.csv"))
+    return {(r["group"], r["metric"], r["detector"], r["mode"]): (float(r["lo"]), float(r["hi"])) for r in rows}
+
+
 def primary_table():
     """Mean onset-free AUC by onset mode on every dataset with a clock, from outputs/m3_primary and outputs/m3_drive."""
     prim = {(r["group"], r["mode"]): r for r in csv.DictReader(open(ROOT / "outputs/m3_primary/primary_by_mode.csv"))}
@@ -355,6 +361,7 @@ def primary_table():
            if r["rule"] == "in-domain, holds apart"}
     groups = [("HUST", "HUST (13 test cells)", prim), ("XJTU", "XJTU (4)", prim), ("ONORI", "Onori UDDS (7)", None),
               ("XJTU-RW", "XJTU random walk (8)", prim), ("NASA_RANDOM", "NASA random usage (28)", prim)]
+    ci = _ci()
     cols = [("auc_fused", "Fused"), ("auc_twin", "Twin"), ("auc_soc_check", "SoC"), ("auc_ekf_default", "EKF def."),
             ("auc_ekf_best_soc", "EKF best SoC")]
     lines = ["\\begin{tabular}{llrrrrr}", "\\hline", "Cells & Onset & " + " & ".join(c for _, c in cols) + "\\\\", "\\hline"]  # noqa: E501
@@ -366,6 +373,8 @@ def primary_table():
             vals = [float(r[c]) for c, _ in cols]
             best = max(vals)
             cells = [f"\\textbf{{{v:.2f}}}" if v == best else f"{v:.2f}" for v in vals]
+            lo, hi = ci[(g, "auc", "fused", m)]
+            cells[0] += f" [{lo:.2f}, {hi:.2f}]"
             lines.append(" & ".join([label if i == 0 else "", ml] + cells) + "\\\\")
         lines.append("\\hline")
     lines += ["\\end{tabular}"]
@@ -395,6 +404,7 @@ def drive_table():
 
 def negative_control_table():
     """Clean false-alarm rates of every detector under the primary protocol, from outputs/m3_primary and m3_drive."""
+    ci = _ci()
     rows = list(csv.DictReader(open(ROOT / "outputs/m3_primary/negative_control.csv")))
     names = {"HUST": "HUST test", "XJTU": "XJTU test", "RWTH": "RWTH", "SDU": "SDU", "SNL_LFP": "SNL LFP",
              "UL_Purdue": "UL-Purdue", "NASA_RANDOM": "NASA random usage", "XJTU-RW": "XJTU random walk",
@@ -408,9 +418,15 @@ def negative_control_table():
             lines.append("\\hline")
         prev = r["cells"]
         thr = "own val." if r["reference"].startswith("HUST/XJTU validation of") else "pooled"
-        lines.append(" & ".join([names[r["group"]], thr, r["cycles"]] + [_pc(r[c], 1) for c in cols]) + "\\\\")
+        vals = [_pc(r[c], 1) for c in cols]
+        lo, hi = ci[(r["group"], "false_alarm", "fused", "clean")]
+        vals[0] += f" [{100 * lo:.1f}, {100 * hi:.1f}]"
+        lines.append(" & ".join([names[r["group"]], thr, r["cycles"]] + vals) + "\\\\")
     d = {r["rule"]: r for r in csv.DictReader(open(ROOT / "outputs/m3_drive/drive_false_alarms.csv"))}["in-domain, holds apart"]  # noqa: E501
-    lines += ["\\hline", " & ".join(["Onori UDDS test", "own val.", d["cycles"]] + [_pc(d[c], 1) for c in cols]) + "\\\\",  # noqa: E501
+    od = [_pc(d[c], 1) for c in cols]
+    lo, hi = ci[("ONORI", "false_alarm", "fused", "clean")]
+    od[0] += f" [{100 * lo:.1f}, {100 * hi:.1f}]"
+    lines += ["\\hline", " & ".join(["Onori UDDS test", "own val.", d["cycles"]] + od) + "\\\\",  # noqa: E501
               "\\hline", "\\end{tabular}"]
     _write("negative_control_table.tex", lines)
 

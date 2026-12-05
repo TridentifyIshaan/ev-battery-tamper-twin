@@ -112,7 +112,7 @@ class ZipSource(DataSource):
     """The corpus still inside Datasets.zip.
 
     Random access to a single member is cheap once the central directory is
-    read, so this is a practical way to work locally without unpacking 41 GB.
+    read, so this is a practical way to work locally without unpacking 46.83 GB.
     """
 
     def __init__(self, zip_path: str | os.PathLike):

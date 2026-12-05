@@ -357,7 +357,7 @@ Without a known onset on stored cycles (Table~\ref{tab:onset}), the history refe
 
 \section{Diagnosis With a Known Onset and Unseen Families}
 \label{sec:diag}
-With a known onset on stored cycles, a provenance classifier (M4) separated tampered from clean cycles with AUC 0.92 at 2.3\% false alarms, and on the 1,053 cycles flagged by the detector the family was named in 97.1\% and the subsystem in 96.3\% of cases (Table~\ref{tab:diagknown}). The classifier relies mainly on the same residual shift that the rule view reads (Fig.~\ref{fig:diag}), so the agreement between the two views is not independent evidence.
+With a known onset on stored cycles, a provenance classifier (M4) separated tampered from clean cycles with AUC 0.92 at 2.3\% false alarms, and on the 1,053 cycles flagged by the detector the family was named in 97.1\% and the subsystem in 96.3\% of cases (Table~\ref{tab:diagknown}; Fig.~\ref{fig:diag}, left). The classifier relies mainly on the same residual shift that the rule view reads, so the agreement between the two views is not independent evidence.
 
 \begin{table}[!t]
 \caption{Stored cycles, known onset: provenance and diagnosis on test cells (95\% bootstrap intervals).}
@@ -382,7 +382,7 @@ Agreement by subsystem & Bus freeze 100\%; current sensor 96\%; voltage sensor 9
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.85\textwidth]{diagnosis.png}
-\caption{Explanation of the known-onset diagnosis. Left: permutation importance of the provenance features as the drop in test AUC. Right: confusion matrix of the origin classifier on flagged test cycles.}
+\caption{Confusion matrices of the diagnosis (\% of each true row). Left: subsystem with a known onset, on flagged stored test cycles. Right: attack family without a known onset, on alarmed consecutive test cycles (the matrix behind Table~\ref{tab:diag}); the main confusion is a voltage bias named a drift.}
 \label{fig:diag}
 \end{figure*}
 

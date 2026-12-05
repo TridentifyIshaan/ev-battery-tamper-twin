@@ -1,6 +1,6 @@
 """Real-data bundle: a compact, downloadable extract of the Kaggle corpus.
 
-The 44 GB corpus only lives on Kaggle. `export_bundle` (run once there, from
+The 46.83 GB corpus only lives on Kaggle. `export_bundle` (run once there, from
 Notebook 12) reads every selected cell and writes the files that the real-data
 pipeline (Notebooks 13-16) reads locally:
 

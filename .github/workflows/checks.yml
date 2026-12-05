@@ -20,7 +20,7 @@ jobs:
           pip install -r requirements.txt
       - name: Lint (ruff, settings in ruff.toml)
         run: ruff check src tests tools paper
-      - name: Tests with coverage (corpus-dependent tests skip without the 44 GB dataset)
+      - name: Tests with coverage (corpus-dependent tests skip without the 46.83 GB dataset)
         env:
           PYTHONPATH: src
           MPLBACKEND: Agg
