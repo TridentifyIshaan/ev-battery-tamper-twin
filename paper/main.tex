@@ -36,7 +36,8 @@
 
 \author{Ishaan Rastogi, Vaishnavi Dwivedi, and Vibha Nehra\\
 \textit{Department of Computer Science and Engineering, Amity School of Engineering and Technology}\\
-Amity University Uttar Pradesh, Noida, India}
+Amity University Uttar Pradesh, Noida, India%
+\thanks{Corresponding author: Ishaan Rastogi (e-mail: ishaan.rastogi1@s.amity.edu). ORCID: I. Rastogi 0009-0009-6528-6680; V. Nehra 0000-0002-3409-3087.}}
 
 \maketitle
 
@@ -376,6 +377,18 @@ All datasets used are public (Table~\ref{tab:data} and its references). The code
 
 \appendix[Proof of Proposition 1]
 Write the true charge as $q_k$ and the Coulomb count from the falsified current as $(1+\varepsilon)q_k$, so the offset $x_k = -\varepsilon q_k$ grows by $a = -\varepsilon I\Delta t$ per sample over constant current. The EKF models $x$ as a random walk and measures $V_k = \mathrm{OCV}((1+\varepsilon)q_k + x_k) + \dots$, whose linearisation in $x$ has slope $H$; the predicted ohmic and RC drops use the falsified current and are off by $c = -\varepsilon(R_0 I + \sum_j R_j I_{f,j})$, constant over constant current. With $e_k = x_k - \hat x_k$ and steady-state gain $K$, the innovation is $\nu_k = He_k^- + c + n_k$, prediction adds the drift, $e_k^- = e_{k-1} + a$, and the update gives $e_k = (1 - KH)\,e_k^- - Kc$. For $0 < KH < 1$ this converges to $e^- = (a - Kc)/(KH)$, so the innovation converges to the constant mean $He^- + c = a/K$: the ohmic error is absorbed into the state as an extra offset $-c/H$, and $\hat x_k$ follows the ramp $-\varepsilon q_k$ with a constant lag~\cite{barshalom}. The open-loop twin has no state to correct; its prediction is $\hat V_k = \mathrm{OCV}((1+\varepsilon)q_k) + (1+\varepsilon)\big(R_0 I_k + \sum_j R_j I_{f,j}[k]\big)$, so to first order its residual departs by $-H\varepsilon q_k - \varepsilon(R_0 I_k + \sum_j R_j I_{f,j}[k])$, which grows with $q_k$ and with $H$. \hfill$\blacksquare$
+
+\section*{Funding}
+This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+\section*{CRediT Authorship Contribution Statement}
+\textbf{Ishaan Rastogi:} Conceptualization, Methodology, Software, Formal analysis, Investigation, Data curation, Visualization, Writing - original draft, Writing - review \& editing, Project administration. \textbf{Vaishnavi Dwivedi:} Conceptualization, Software, Investigation, Validation, Data curation, Writing - review \& editing. \textbf{Vibha Nehra:} Supervision, Writing - review \& editing.
+
+\section*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Declaration of Generative AI Use}
+During this work the authors used Claude (Anthropic) as a coding and writing assistant: to write and debug analysis code and notebooks, to generate tables and figures from the saved outputs, to edit the manuscript text for clarity, and to locate and check references and dataset licences. All methods, experiments and conclusions were designed, checked and approved by the authors, who reviewed and edited every output and take full responsibility for the content of the publication.
 
 \section*{Acknowledgment}
 The authors thank the Department of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University Uttar Pradesh, and the research groups that published the battery datasets used in this work.
