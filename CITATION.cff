@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or its attack benchmark on real aged cells, please cite it as below."
-title: "ev-battery-tamper-twin: open-loop digital twin for tamper-aware state-of-health estimation, attack injector and data-conversion scripts"
+title: "ev-battery-tamper-twin: open-loop digital twin for tamper-aware state-of-health estimation, attack injector and saved results"
 type: software
 authors:
   - family-names: "Rastogi"
@@ -20,7 +20,7 @@ keywords:
   - digital twin
   - electric vehicles
 license: MIT
-doi: 10.5281/zenodo.24819508
-version: v1.0.1
-date-released: 2026-12-04
-# Saved results and figures: CC BY 4.0 (LICENSE-results.md). The DOI above is the concept DOI (all versions); v1.0.1 is 10.5281/zenodo.24822230 (v1.0.0: 10.5281/zenodo.24819509).
+doi: 10.5281/zenodo.24852776
+version: v1.1.0
+date-released: 2026-12-05
+# Saved results and figures: CC BY 4.0 (LICENSE-results.md). The DOI above is the version DOI of v1.1.0, the version used for the paper.

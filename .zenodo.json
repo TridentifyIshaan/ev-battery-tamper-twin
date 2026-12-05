@@ -1,5 +1,5 @@
 {
-  "title": "ev-battery-tamper-twin: open-loop digital twin for tamper-aware state-of-health estimation, attack injector and data-conversion scripts",
+  "title": "ev-battery-tamper-twin: open-loop digital twin for tamper-aware state-of-health estimation, attack injector and saved results",
   "upload_type": "software",
   "creators": [
     {"name": "Rastogi, Ishaan", "affiliation": "Amity University Uttar Pradesh"},
@@ -8,5 +8,5 @@
   ],
   "license": "MIT",
   "keywords": ["battery management system", "state of health", "false data injection", "digital twin", "electric vehicles"],
-  "description": "Code, attack injector, data-conversion scripts and saved results behind the paper 'Open-Loop Digital Twin for Tamper-Aware State-of-Health Estimation in Electric Vehicle Battery Management Systems'. Saved results and figures are CC BY 4.0 (LICENSE-results.md). The battery datasets are not included; they are rebuilt from their original sources."
+  "description": "Code, attack injector, Battery Archive conversion script and saved results behind the paper 'Open-Loop Digital Twin for Tamper-Aware State-of-Health Estimation in Electric Vehicle Battery Management Systems'. Saved results and figures are CC BY 4.0 (LICENSE-results.md). The battery datasets are not included; they are rebuilt from their original sources."
 }
