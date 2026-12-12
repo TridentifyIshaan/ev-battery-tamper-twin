@@ -271,7 +271,7 @@ def more_labs_table():  # noqa: E501
     base = ROOT / "outputs/m3_more_labs"
     auc = {(r["dataset"], r["detector"]): r for r in csv.DictReader(open(base / "more_labs_mean_auc.csv"))}
     fa = {(r["dataset"], r["detector"]): float(r["rate"]) for r in csv.DictReader(open(base / "more_labs_detection.csv")) if r["mode"] == "clean"}  # noqa: E501
-    names = [("RWTH", "RWTH (NMC)"), ("SDU", "SDU"), ("SNL_LFP", "SNL (LFP)"), ("UL_Purdue", "UL-Purdue (LFP)")]
+    names = [("RWTH", "RWTH (NMC)"), ("SDU", "SDU (NMC)"), ("SNL_LFP", "SNL (LFP)"), ("UL_Purdue", "UL-Purdue (NCA)")]
     head = "Dataset & Detector & 30\\% & Start & Random & Earlier & FA\\\\"
     lines = ["\\begin{tabular}{llrrrrr}", "\\hline", head, "\\hline"]
     for ds, label in names:
